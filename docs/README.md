@@ -1,0 +1,122 @@
+# Documentação — CapCapacity
+
+Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, escrita **antes de iniciar a implementação**. O objetivo é fixar objetivos, decisões, fronteiras e expectativas para que o desenvolvimento avance de forma consistente e verificável.
+
+---
+
+## 1. Estado e âmbito desta documentação
+
+- **Fase:** planeamento e conceção. Não existe código de aplicação.
+- **Stack de referência:** Next.js (App Router) + TypeScript, tRPC, Prisma, Better Auth, PostgreSQL, Tailwind CSS + shadcn/ui.
+- **Objetivo:** servir de contrato interno entre quem concebe, implementa e revê o projeto.
+- **Manutenção:** qualquer decisão que altere comportamento deve ser refletida aqui **antes** de chegar ao código (ver [Princípios de Implementação](./04-principios-implementacao.md#13-documentação-e-evolução)).
+
+---
+
+## 2. Como ler (ordem sugerida)
+
+| # | Documento | Porquê ler |
+|---|---|---|
+| 01 | [Visão geral](./01-visao-geral.md) | Perceber o problema, o âmbito e o vocabulário |
+| 02 | [Stack](./02-stack.md) | Saber com que tecnologias trabalhamos |
+| 03 | [Arquitetura](./03-arquitetura.md) | Entender a forma da aplicação e as fronteiras |
+| 04 | [Princípios de implementação](./04-principios-implementacao.md) | Regras de trabalho e convenções |
+| 05 | [Funcionalidades](./05-funcionalidades.md) | O que o produto faz, por prioridade |
+| 06 | [Modelo de dados](./06-modelo-de-dados.md) | Como os dados são organizados |
+| 07 | [API](./07-api.md) | Contratos tRPC entre UI e servidor |
+| 08 | [Matching](./08-matching.md) | O motor de correspondência |
+| 09 | [Frontend](./09-frontend.md) | App Router, RSC vs Client Components |
+| 10 | [Segurança](./10-seguranca.md) | Autenticação, autorização e isolamento |
+| 11 | [Planeamento](./11-planeamento.md) | Em que ordem construímos |
+| 12 | [Decisões abertas](./12-decisoes-abertas.md) | O que ainda não está decidido |
+| 13 | [Revisão de consistência](./13-revisao-consistencia.md) | Como a documentação foi verificada |
+
+---
+
+## 3. Organização por eixos
+
+Os documentos estão agrupados nos cinco eixos do plano:
+
+| Eixo | Documentos |
+|---|---|
+| **Stack** | [02 — Stack](./02-stack.md) |
+| **Arquitetura a seguir** | [03 — Arquitetura](./03-arquitetura.md), [06 — Modelo de dados](./06-modelo-de-dados.md), [07 — API](./07-api.md), [08 — Matching](./08-matching.md), [09 — Frontend](./09-frontend.md) |
+| **Princípios de implementação** | [04 — Princípios](./04-principios-implementacao.md), [10 — Segurança](./10-seguranca.md) |
+| **Main features** | [05 — Funcionalidades](./05-funcionalidades.md) |
+| **Planeamento** | [11 — Planeamento](./11-planeamento.md), [12 — Decisões abertas](./12-decisoes-abertas.md) |
+| **Meta** | [01 — Visão geral](./01-visao-geral.md), [13 — Revisão de consistência](./13-revisao-consistencia.md) |
+
+---
+
+## 4. Regras de precedência (resolução de conflitos)
+
+Quando dois documentos divergirem, prevalece a seguinte ordem:
+
+1. [**04 — Princípios de implementação**](./04-principios-implementacao.md) e [**10 — Segurança**](./10-seguranca.md) (não negociáveis).
+2. [**03 — Arquitetura**](./03-arquitetura.md).
+3. [**06 — Modelo de dados**](./06-modelo-de-dados.md) e [**07 — API**](./07-api.md).
+4. Restantes documentos.
+5. [**11 — Planeamento**](./11-planeamento.md) (ordem de execução, não de desenho).
+
+Qualquer conflito detetado deve ser resolvido editando o documento de menor precedência e registado em [13 — Revisão de consistência](./13-revisao-consistencia.md).
+
+---
+
+## 5. Convenções desta documentação
+
+- **Idioma:** português (pt-PT), com termos técnicos em inglês quando são o nome canónico (ex.: `matching`, `tRPC`, `JSONB`).
+- **TypeScript/API:** `camelCase` para campos, variáveis e inputs tRPC.
+- **Base de dados:** tabelas em `snake_case` (via `@@map` no Prisma); colunas seguem o mapeamento do Prisma (`camelCase`), tal como o schema do Better Auth.
+- **Rotas:** `kebab-case` (ex.: `/app/necessidades/nova`).
+- **Níveis de obrigatoriedade:**
+  - **DEVE / NÃO DEVE** — requisito obrigatório.
+  - **DEVERIA** — recomendação forte, desvios devem ser justificados.
+  - **PODE** — opcional.
+- **Prioridade de funcionalidades:** `MVP`, `Pós-MVP`, `Futuro`.
+- **i18n:** nenhuma string visível ao utilizador é escrita diretamente em componentes; usa-se `next-intl` e ficheiros em `messages/`.
+- **Rastreabilidade:** cada documento termina com ligações para os documentos relacionados.
+
+---
+
+## 6. Glossário canónico
+
+Terminologia fixada para todo o projeto (detalhe em [01 — Visão geral](./01-visao-geral.md#8-glossário)):
+
+| Termo | Significado |
+|---|---|
+| **Capacidade** | Recurso produtivo, logístico ou de serviço que uma empresa pode disponibilizar. |
+| **Oferta (`offer`)** | Anúncio de capacidade disponibilizada. |
+| **Necessidade (`need`)** | Anúncio de capacidade procurada. |
+| **Categoria** | Classificação de capacidade que determina os atributos aplicáveis. |
+| **Atributo** | Propriedade configurável de uma categoria, guardada em `JSONB`. |
+| **Empresa / Organização** | Tenant do produto. Implementada como `organization` do Better Auth, com perfil em `company_profiles`. |
+| **Associação (`member`)** | Relação utilizador ↔ empresa com um papel, gerida pelo plugin de organizações do Better Auth. |
+| **Procedure** | Operação tRPC tipada, equivalente a um endpoint. |
+| **Matching** | Processo de encontrar correspondências entre ofertas e necessidades. |
+| **Compatibilidade / Cobertura / Confiança** | As três pontuações distintas do matching. |
+| **Desbloqueio (`unlock`)** | Conceder acesso a informação protegida (ex.: contactos). |
+| **Locale** | Idioma/região da interface (ex.: `pt`, `en`), resolvido por rota e usado em datas, números e emails. |
+
+---
+
+## 7. Rastreabilidade com o plano original
+
+O plano inicial está integralmente refletido nesta pasta, com a stack atualizada:
+
+| Secção do plano | Onde ficou |
+|---|---|
+| 1. Objetivo | [01 — Visão geral](./01-visao-geral.md) |
+| 2. Stack | [02 — Stack](./02-stack.md) |
+| 3. Arquitetura | [03 — Arquitetura](./03-arquitetura.md) |
+| 4. Frontend | [09 — Frontend](./09-frontend.md) |
+| 5. Base de dados | [06 — Modelo de dados](./06-modelo-de-dados.md) |
+| 6. Acesso à base de dados | [04 — Princípios](./04-principios-implementacao.md), [06](./06-modelo-de-dados.md) |
+| 7. Autenticação e segurança | [10 — Segurança](./10-seguranca.md) |
+| 8. Matching | [08 — Matching](./08-matching.md) |
+| 9. Monetização | [05 — Funcionalidades](./05-funcionalidades.md), [08](./08-matching.md) |
+| 10. IA | [08 — Matching](./08-matching.md), [12 — Decisões abertas](./12-decisoes-abertas.md) |
+| 11. Contratos da API | [07 — API](./07-api.md) |
+| 12. Ordem de implementação | [11 — Planeamento](./11-planeamento.md) |
+| 13. Decisões futuras | [12 — Decisões abertas](./12-decisoes-abertas.md) |
+| 14. Princípios | [04 — Princípios](./04-principios-implementacao.md) |
+| 15. Primeiro objetivo | [11 — Planeamento](./11-planeamento.md#4-primeiro-objetivo-concreto-marco-m1) |

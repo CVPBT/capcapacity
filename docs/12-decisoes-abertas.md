@@ -1,0 +1,219 @@
+# 12 — Decisões Abertas
+
+> Registo do que **ainda não está decidido**, com contexto, opções e o momento em que a decisão deve ser tomada. Complementa as decisões já registadas em [03 §12](./03-arquitetura.md#12-decisões-arquiteturais-registadas).
+
+---
+
+## 1. Como usar
+
+- Cada decisão tem um **ID estável** (D1, D2, …), **contexto**, **opções**, **critério** e **quando decidir**.
+- Quando uma decisão for tomada: marcar como resolvida, registar a escolha e a data, e remover as referências que já não se aplicam.
+- Nenhuma decisão aqui deve **bloquear** uma fase **antes** do momento indicado.
+
+---
+
+## 2. Resolvidas pela mudança de stack
+
+| ID | Tema | Decisão | Data |
+|---|---|---|---|
+| D1 | Ferramenta de migrações | **Prisma Migrate** (`migrate dev` / `migrate deploy`) | 2026-10-18 |
+| D2 | Router / framework HTTP | **Next.js route handlers** + **tRPC** | 2026-10-18 |
+| D3 | Integração build frontend ↔ servidor | **Next.js** com build próprio (sem Vite) | 2026-10-18 |
+| D6 | Hashing de palavras-passe | **Better Auth** (algoritmo seguro por omissão) | 2026-10-18 |
+| D7 | Armazenamento de sessões | **Better Auth** com sessões em base de dados | 2026-10-18 |
+| D21 | Gestor de pacotes | **pnpm** | 2026-10-18 |
+
+### D1. Ferramenta de migrações — resolvida
+- **Decisão:** Prisma Migrate.
+- **Consequência:** migrações em `prisma/migrations/`; SQL manual apenas para o que o Prisma não exprime (ex.: `GIN`).
+
+### D2. Router / framework HTTP — resolvida
+- **Decisão:** Next.js App Router para páginas e route handlers; tRPC para o contrato de domínio.
+- **Consequência:** não há framework HTTP separado nem REST/OpenAPI interno.
+
+### D3. Integração build frontend ↔ servidor — resolvida
+- **Decisão:** build do Next.js; sem Vite nem manifest manual.
+
+### D6. Hashing de palavras-passe — resolvida
+- **Decisão:** delegado no Better Auth.
+- **Nota:** `Argon2id` só se houver requisito de conformidade; nesse caso, configurar um *hasher* customizado.
+
+### D7. Armazenamento de sessões — resolvida
+- **Decisão:** sessões em base de dados, geridas pelo Better Auth (`session`).
+- **Consequência:** revogação e expiração geridas pela biblioteca; `activeOrganizationId` na sessão.
+
+### D21. Gestor de pacotes — resolvida
+- **Decisão:** **pnpm**.
+- **Consequência:** `pnpm-lock.yaml` versionado; `--frozen-lockfile` no CI e no `Dockerfile`.
+
+---
+
+## 3. Abertas por momento
+
+| Momento | Decisões |
+|---|---|
+| **Fase 1** | D4 (versões), D26 (runtime de deploy), D27 (i18n) |
+| **Fase 2** | D5 (estratégia de IDs), D24 (base de dados de teste) |
+| **Fase 3** | D8 (email em dev), D22 (papéis/access control), D25 (rate limiting) |
+| **Fase 4/5** | D9 (formato dos pesos), D10 (estratégia de cálculo), D23 (serialização de Decimal) |
+| **Fase 6** | D11 (pagamentos), D12 (modelo comercial) |
+| **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker) |
+| **Pós-MVP** | D17 (PostGIS), D18 (pgvector), D19 (serviço Python de IA), D20 (microserviços), D28 (tradução de conteúdo) |
+
+---
+
+## 4. Detalhe das decisões abertas
+
+### D4. Versões exatas das tecnologias
+- **Contexto:** fixar Node, Next.js, React, TypeScript, Prisma, Better Auth e PostgreSQL.
+- **Critério:** estabilidade, suporte e compatibilidade entre Prisma/Better Auth/Next.js.
+- **Quando:** Fase 1. **Impacto:** baixo/médio.
+
+### D5. Estratégia de identificadores
+- **Contexto:** IDs do domínio (`uuid` vs `cuid`) e convivência com IDs do Better Auth.
+- **Decisão-base já assumida:** `String` com `@default(uuid())` no domínio.
+- **Critério:** exposição segura, ordenação, desempenho de índice.
+- **Quando:** Fase 2. **Impacto:** baixo (migrável com esforço).
+
+### D8. Envio de email em desenvolvimento
+- **Contexto:** verificação e recuperação necessitam de email; convites também.
+- **Opções:** registo em log · *mail catcher* local (Mailhog) · fornecedor real desde o início.
+- **Critério:** não bloquear desenvolvimento; não introduzir dependência paga cedo.
+- **Quando:** Fase 3. **Impacto:** baixo.
+
+### D9. Formato dos pesos e regras de matching
+- **Contexto:** os pesos por categoria têm de ser configuráveis ([08 §8](./08-matching.md#8-pesos-e-configuração)).
+- **Opções:** coluna `JSONB` na categoria · tabela dedicada · ficheiro de configuração.
+- **Critério:** configurável sem código, versionável, testável.
+- **Quando:** Fase 4/5. **Impacto:** médio/alto.
+
+### D10. Estratégia de cálculo do matching
+- **Contexto:** quando calcular.
+- **Opções:** sob pedido · pré-cálculo em lote · híbrido.
+- **Critério:** latência aceitável, simplicidade, sem `jobs` distribuídos na 1ª versão.
+- **Quando:** Fase 5. **Impacto:** médio.
+
+### D11. Fornecedor de pagamentos
+- **Contexto:** integrar pagamentos.
+- **Opções:** Stripe · Paddle · outros (conforme geografia e fiscalidade).
+- **Critério:** suporte a subscrições, eventos assinados, disponibilidade na região.
+- **Quando:** Fase 6 / Pós-MVP. **Impacto:** alto.
+
+### D12. Modelo comercial
+- **Contexto:** subscrição vs. créditos vs. híbrido.
+- **Opções:** subscrição por organização · créditos de desbloqueio · combinado.
+- **Critério:** alinhamento com o valor percebido; simplicidade de implementação.
+- **Quando:** Fase 6. **Impacto:** alto.
+
+### D13. Plataforma de alojamento
+- **Contexto:** onde correr em produção.
+- **Opções:** Vercel · contentores geridos · VPS.
+- **Critério:** suporte a runtime Node com Prisma, ligações persistentes à BD, backups geridos.
+- **Quando:** Fase 7. **Impacto:** médio.
+
+### D14. Monitorização e alertas
+- **Opções:** ferramenta gerida · *self-hosted*.
+- **Quando:** Fase 7. **Impacto:** baixo/médio.
+
+### D15. Armazenamento de ficheiros
+- **Contexto:** imagens/anexos de ofertas e logótipos de organização (se aplicável).
+- **Quando:** Pós-MVP. **Impacto:** médio.
+
+### D16. Jobs em background
+- **Contexto:** envio de emails, recálculos, limpezas.
+- **Opções:** execução no próprio processo · tabela de *jobs* · fila dedicada.
+- **Quando:** Pós-MVP. **Impacto:** médio.
+
+### D17. PostGIS
+- **Contexto:** pesquisa geográfica avançada.
+- **Quando:** Pós-MVP, se surgir necessidade. **Impacto:** médio.
+
+### D18. pgvector
+- **Contexto:** pesquisa semântica com embeddings.
+- **Quando:** Pós-MVP. **Impacto:** médio.
+
+### D19. Serviço Python de IA
+- **Contexto:** extração/embeddings/modelos especializados.
+- **Quando:** só com necessidade real. **Impacto:** alto.
+
+### D20. Separação em microserviços
+- **Contexto:** escalar módulos independentemente.
+- **Quando:** só com necessidade organizacional/técnica demonstrada. **Impacto:** alto.
+
+### D22. Papéis e access control
+- **Contexto:** confirmar a configuração de `owner`/`admin`/`member`/`viewer` no Better Auth e o mapa de permissões por recurso.
+- **Critério:** cobrir o produto sem sobreposição; testável.
+- **Quando:** Fase 3. **Impacto:** médio.
+
+### D23. Serialização de `Decimal`
+- **Contexto:** as pontuações de matching são `Decimal(4,3)`.
+- **Opções:** converter para `number` nos DTOs · serializar como string.
+- **Critério:** precisão suficiente e simplicidade para a UI.
+- **Quando:** Fase 5. **Impacto:** baixo.
+
+### D24. Estratégia de base de dados de teste
+- **Contexto:** testes de integração contra PostgreSQL real.
+- **Opções:** base de dados dedicada por CI · Testcontainers.
+- **Critério:** isolamento, velocidade, simplicidade no CI.
+- **Quando:** Fase 2. **Impacto:** baixo/médio.
+
+### D25. Armazenamento do rate limiting
+- **Contexto:** sem `Redis` na primeira versão.
+- **Opções:** memória do processo · tabela na base de dados · serviço externo.
+- **Critério:** funcionar com uma instância; documentar limitação multi-instância.
+- **Quando:** Fase 3. **Impacto:** médio.
+
+### D26. Runtime de deploy
+- **Contexto:** Prisma e Better Auth precisam de runtime Node com acesso à base de dados.
+- **Decisão-base:** **Node runtime** (não Edge) para as rotas que usam Prisma/Better Auth. O `proxy.ts` (Next.js 16+) apenas resolve locale e proteção de rotas.
+- **Critério:** compatibilidade e ligações persistentes.
+- **Quando:** Fase 1/7. **Impacto:** médio.
+
+### D27. i18n: biblioteca e locales
+- **Contexto:** a UI arranca em português e inglês, com rotas `/[locale]`.
+- **Opções:** `next-intl` · `next-i18next` (*pages router*) · implementação própria.
+- **Decisão-base:** **`next-intl`** com `pt` (default) e `en`.
+- **Critério:** suporte a RSC, formatação `Intl`, negociação de locale e navegação ciente do locale.
+- **Quando:** Fase 1. **Impacto:** médio.
+
+### D28. Tradução de conteúdo
+- **Contexto:** catálogo (categorias/atributos) e conteúdo gerado por utilizadores.
+- **Opções:** `translations` (`JSONB`) com fallback · tabelas de tradução · não traduzir.
+- **Critério:** simplicidade com dois locales; fallback previsível.
+- **Quando:** Pós-MVP. **Impacto:** médio.
+
+### D29. Estratégia da imagem Docker
+- **Contexto:** desenvolvimento e produção.
+- **Decisões-base:** `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root, motores do Prisma no runtime, `prisma migrate deploy` num passo de *release*.
+- **Opções em aberto:** no desenvolvimento, só a base de dados em Compose ou a stack completa; em produção, migração em *job* de release ou passo separado.
+- **Quando:** Fase 1 (dev) e Fase 7 (produção). **Impacto:** médio.
+
+---
+
+## 5. Decisões já tomadas (por referência)
+
+Registadas em [03 §12](./03-arquitetura.md#12-decisões-arquiteturais-registadas): A1 monólito modular Next.js, A2 autorização em procedures + serviço, A3 dados por módulo, A4 RSC vs Client Components, A5 tRPC como contrato interno, A6 empresa = organização Better Auth + `company_profiles`, A7 Prisma como acesso a dados.
+
+Outras decisões assumidas nesta documentação:
+
+| Decisão | Documento |
+|---|---|
+| Modelo híbrido (colunas + `JSONB`) | [06 §1](./06-modelo-de-dados.md#1-visão-geral) |
+| `offers` e `needs` em tabelas separadas | [06 §4.2](./06-modelo-de-dados.md#42-domínio) |
+| Matching determinístico antes de IA | [08 §1](./08-matching.md#1-objetivos-e-não-objetivos) |
+| Separação `matches` ↔ `match_access` | [08 §9](./08-matching.md#9-persistência) |
+| tRPC apenas (sem REST/OpenAPI interno) | [07 §1](./07-api.md#1-princípios) |
+| App Router + RSC por defeito | [09 §2](./09-frontend.md#2-regra-de-fronteira-rsc-vs-client-components) |
+| i18n **por URL** (`/pt`, `/en`) com `next-intl` | [02 §3.4](./02-stack.md#34-internacionalização-i18n) |
+| Lint/formatação com **Biome** (sem ESLint/Prettier) | [02 §2](./02-stack.md#2-stack-por-camada) |
+| Docker multi-stage com `standalone` | [02 §7](./02-stack.md#7-infraestrutura-e-docker) |
+| PostgreSQL 18 | [02 §9](./02-stack.md#9-versões-mínimas-proposta) |
+| `proxy.ts` (Next.js 16+) em vez de middleware | [09 §4](./09-frontend.md#4-estrutura-de-pastas) |
+| Idioma inicial pt-PT | [09 §10](./09-frontend.md#10-i18n-e-formatação) |
+
+---
+
+## 6. Documentos relacionados
+
+- [03 — Arquitetura](./03-arquitetura.md) · [04 — Princípios de implementação](./04-principios-implementacao.md)
+- [11 — Planeamento](./11-planeamento.md) · [13 — Revisão de consistência](./13-revisao-consistencia.md)

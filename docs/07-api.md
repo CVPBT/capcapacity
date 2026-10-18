@@ -1,0 +1,298 @@
+# 07 — Contratos da API (tRPC)
+
+> Procedures tipadas, contexto, autorização, erros e paginação. O tRPC é o **único contrato interno** entre a UI e o servidor; não existe REST/OpenAPI no MVP.
+
+---
+
+## 1. Princípios
+
+1. **Tipos de ponta a ponta.** O cliente importa o tipo do `appRouter`; não há geração manual de clientes.
+2. **Validação na fronteira.** Todo o input é validado com Zod.
+3. **Autorização no servidor.** Nenhuma procedure confia em IDs, papéis ou preços enviados pelo cliente.
+4. **Procedures finas.** Regras de negócio vivem nos serviços, não nos routers.
+5. **Respostas consistentes.** Erros seguem o catálogo de [§4](#4-erros).
+
+---
+
+## 2. Routers e procedures
+
+```text
+src/server/api/
+├── trpc.ts        # init, contexto, procedure builders
+├── root.ts        # appRouter
+├── caller.ts      # caller para Server Components
+└── routers/
+    ├── category.ts
+    ├── company.ts
+    ├── offer.ts
+    ├── need.ts
+    ├── match.ts
+    ├── billing.ts
+    └── admin.ts
+```
+
+**Procedure builders:**
+
+| Builder | Requer | Usa para |
+|---|---|---|
+| `publicProcedure` | — | catálogo público, listagens públicas |
+| `protectedProcedure` | sessão válida | dados do próprio utilizador |
+| `organizationProcedure` | sessão + organização ativa + associação | ofertas, necessidades, matching, faturação |
+| `adminProcedure` | sessão + papel de administrador da plataforma | catálogo e moderação |
+
+**Contexto:**
+
+```ts
+type Context = {
+  db: PrismaClient;
+  session: Session | null;
+  user: User | null;
+  activeOrganizationId: string | null;
+  membership: { role: Role } | null;
+  locale: string;
+  headers: Headers;
+};
+```
+
+> `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
+
+---
+
+## 3. Autenticação e organizações
+
+Autenticação e gestão de organizações **não passam por tRPC**: usam diretamente o Better Auth.
+
+| Operação | Onde |
+|---|---|
+| Registo, login, logout | `authClient.signUp` / `signIn` / `signOut` |
+| Verificação de email, recuperação | Better Auth |
+| Criar organização, convidar, alterar papéis | `authClient.organization.*` |
+| Sessão no servidor | `auth.api.getSession({ headers })` |
+| Dados de domínio | Procedures tRPC |
+
+**Porquê:** evita reimplementar fluxos sensíveis e mantém uma única fonte de verdade para identidade e permissões. As procedures de domínio apenas **consomem** a sessão e a associação já validadas.
+
+> Emails geridos pelo Better Auth (verificação, recuperação, convites) são renderizados no **locale do destinatário** (`user.locale` ou locale do convite).
+
+---
+
+## 4. Erros
+
+O servidor lança `TRPCError` com um `code` estável e, quando aplicável, um `data.code` de domínio.
+
+```json
+{
+  "code": "BAD_REQUEST",
+  "message": "Dados inválidos",
+  "data": {
+    "code": "VALIDATION_FAILED",
+    "zodError": {
+      "fieldErrors": {
+        "monthlyCapacity": ["Deve ser > 0"]
+      }
+    }
+  }
+}
+```
+
+### 4.1 Catálogo
+
+| `code` tRPC | Quando |
+|---|---|
+| `BAD_REQUEST` | Input inválido (Zod) ou regra de negócio violada |
+| `UNAUTHORIZED` | Sem sessão válida |
+| `FORBIDDEN` | Sem papel suficiente |
+| `NOT_FOUND` | Inexistente **ou** fora do âmbito do utilizador |
+| `CONFLICT` | Email já usado, slug duplicado, desbloqueio duplicado |
+| `TOO_MANY_REQUESTS` | Rate limiting |
+| `INTERNAL_SERVER_ERROR` | Erro inesperado |
+
+**Regra:** devolver `NOT_FOUND` em vez de `FORBIDDEN` quando revelar a existência do recurso seria um vazamento.
+
+**i18n:** `message` serve para diagnóstico e não para apresentação. A UI traduz a partir de `code` (ou `data.code`) usando `errors.<code>` ([09 §10](./09-frontend.md#10-i18n-e-formatação)).
+
+---
+
+## 5. Listagens: paginação e filtros
+
+Paginação **por cursor**, adequada a feeds e resultados de matching.
+
+```ts
+input: {
+  cursor?: string;
+  limit?: number;      // máximo imposto no servidor (ex.: 100)
+  categoryId?: string;
+  status?: OfferStatus;
+  q?: string;
+}
+
+output: {
+  items: Offer[];
+  nextCursor: string | null;
+}
+```
+
+- Filtros explícitos no schema Zod.
+- Ordenação definida por procedure (não arbitrária pelo cliente).
+- Contagens agregadas (`total`) apenas quando a UI precisa (ex.: tabelas administrativas).
+
+---
+
+## 6. Procedures iniciais
+
+> Conjunto de partida; não é contrato definitivo. Todas as procedures de organização validam sessão, associação, papel e propriedade do recurso.
+
+### 6.1 Catálogo público
+| Procedure | Tipo | Descrição |
+|---|---|---|
+| `category.list` | query | Listar categorias |
+| `category.attributes` | query | Definições de atributos de uma categoria |
+| `company.publicProfile` | query | Perfil público de uma organização |
+| `offer.list` | query | Listar ofertas públicas (filtros + cursor) |
+| `offer.byId` | query | Detalhe público de uma oferta |
+
+### 6.2 Empresa (perfil de domínio)
+| Procedure | Tipo | Descrição |
+|---|---|---|
+| `company.profile` | query | Perfil da organização ativa |
+| `company.updateProfile` | mutation | Editar descrição e dados públicos |
+
+> Criar organização, convidar e gerir membros usam `authClient.organization.*` ([§3](#3-autenticação-e-organizações)).
+
+### 6.3 Ofertas
+| Procedure | Tipo | Descrição |
+|---|---|---|
+| `offer.create` | mutation | Criar oferta |
+| `offer.update` | mutation | Atualizar oferta |
+| `offer.archive` | mutation | Arquivar oferta |
+| `offer.mine` | query | Ofertas da organização ativa |
+
+### 6.4 Necessidades
+| Procedure | Tipo | Descrição |
+|---|---|---|
+| `need.create` | mutation | Criar necessidade |
+| `need.update` | mutation | Atualizar necessidade |
+| `need.archive` | mutation | Arquivar necessidade |
+| `need.mine` | query | Necessidades da organização ativa |
+
+### 6.5 Matching e acesso
+| Procedure | Tipo | Descrição |
+|---|---|---|
+| `match.list` | query | Correspondências da organização ativa |
+| `match.byId` | query | Detalhe com explicação |
+| `match.unlock` | mutation | Desbloquear contacto (verifica autorização) |
+
+### 6.6 Faturação e administração
+| Procedure | Tipo | Descrição |
+|---|---|---|
+| `billing.status` | query | Plano, limites e créditos |
+| `admin.category.create` | mutation | Criar categoria |
+| `admin.category.update` | mutation | Editar categoria |
+| `admin.attribute.create` | mutation | Criar definição de atributo |
+
+---
+
+## 7. Exemplo: criar oferta
+
+**Router**
+
+```ts
+export const offerRouter = router({
+  create: organizationProcedure
+    .input(createOfferSchema)
+    .mutation(({ ctx, input }) =>
+      offerService.create({
+        organizationId: ctx.activeOrganizationId,
+        actorRole: ctx.membership.role,
+        input,
+      }),
+    ),
+});
+```
+
+**Input (Zod)**
+
+```ts
+const createOfferSchema = z.object({
+  categoryId: z.string().uuid(),
+  title: z.string().min(3).max(120),
+  description: z.string().max(5000).optional(),
+  attributes: z.record(z.unknown()).default({}),
+});
+```
+
+**Regras:** `organizationId` vem do contexto (nunca do input); os `attributes` são validados contra as definições da categoria no serviço.
+
+---
+
+## 8. Exemplo: desbloquear contacto
+
+```ts
+unlock: organizationProcedure
+  .input(z.object({ matchId: z.string().uuid() }))
+  .mutation(({ ctx, input }) =>
+    matchService.unlock({
+      organizationId: ctx.activeOrganizationId,
+      actorRole: ctx.membership.role,
+      matchId: input.matchId,
+    }),
+  ),
+```
+
+- Verifica sessão, organização, plano/créditos e existência de acesso.
+- Só **depois** devolve os contactos.
+- Regista em `matchAccess`.
+- Idempotente: repetir não duplica acesso nem cobra de novo.
+
+Detalhe em [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos) e [08 §10](./08-matching.md#10-acesso-e-monetização).
+
+---
+
+## 9. Server Components vs. Client Components
+
+### 9.1 Server Component
+
+```ts
+const caller = await createCaller();
+const { items } = await caller.match.list({ limit: 20 });
+```
+
+### 9.2 Client Component
+
+```tsx
+const { data } = trpc.match.list.useQuery({ limit: 20 });
+const unlock = trpc.match.unlock.useMutation({
+  onSuccess: () => router.refresh(),
+});
+```
+
+**Regras:**
+
+- O caller de servidor usa o mesmo contexto (sessão/organização) do pedido.
+- Após mutações, invalidar queries e/ou `router.refresh()`.
+- Não duplicar a mesma área do DOM entre RSC e cliente ([09 §2](./09-frontend.md#2-regra-de-fronteira-rsc-vs-client-components)).
+
+---
+
+## 10. Tipos e "codegen"
+
+- Os tipos do cliente são **inferidos** do `appRouter`.
+- Não há ficheiro OpenAPI nem tipos de API escritos à mão.
+- O Prisma Client é gerado a partir do schema (`prisma generate`).
+- O CI corre `tsc --noEmit` para garantir que a UI e os routers continuam alinhados.
+
+---
+
+## 11. Rate limiting e proteção
+
+- Better Auth aplica rate limiting aos fluxos de autenticação.
+- Procedures sensíveis (`match.unlock`, pesquisa) têm limites adicionais no serviço.
+- Respostas `TOO_MANY_REQUESTS` com indicação de retry quando aplicável.
+- CSRF: verificação de `Origin` no handler tRPC + cookies `SameSite` ([10 §7](./10-seguranca.md#7-csrf)).
+
+---
+
+## 12. Documentos relacionados
+
+- [03 — Arquitetura](./03-arquitetura.md) · [06 — Modelo de dados](./06-modelo-de-dados.md)
+- [08 — Matching](./08-matching.md) · [09 — Frontend](./09-frontend.md) · [10 — Segurança](./10-seguranca.md)

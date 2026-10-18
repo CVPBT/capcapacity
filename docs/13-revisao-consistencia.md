@@ -1,0 +1,246 @@
+# 13 — Revisão de Consistência
+
+> Registo das passagens de revisão efetuadas sobre toda a documentação, dos problemas encontrados e das correções aplicadas. Serve de *checksum* do estado do desenho.
+
+---
+
+## 1. Objetivo
+
+Garantir que os documentos de `docs/`:
+
+1. Não se contradizem.
+2. Usam **terminologia única**.
+3. Têm **referências cruzadas válidas** (ficheiros existentes e âncoras corretas).
+4. Cobrem integralmente o plano original.
+5. Deixam explícito o que ainda não está decidido.
+
+---
+
+## 2. Metodologia
+
+| Verificação | Como foi feita |
+|---|---|
+| Links e âncoras | Verificação automática de todos os links relativos e âncoras `#…` contra os títulos reais |
+| Rastreabilidade com o plano | Correspondência secção-a-secção ([docs/README §7](./README.md#7-rastreabilidade-com-o-plano-original)) |
+| Terminologia | Pesquisa global de termos-chave e comparação com o glossário ([01 §8](./01-visao-geral.md#8-glossário)) |
+| Coerência de dados | Modelos Prisma, tabelas, estados e códigos de erro comparados entre documentos |
+| Coerência de âmbito | Funcionalidades `MVP` vs. `Pós-MVP` vs. `Futuro` comparadas entre [05](./05-funcionalidades.md) e [11](./11-planeamento.md) |
+| Precedência | Regras de conflito definidas em [docs/README §4](./README.md#4-regras-de-precedência-resolução-de-conflitos) |
+
+**Nota técnica:** as âncoras seguem a convenção do GitHub (*slug* em minúsculas, pontuação removida, cada espaço convertido individualmente em `-`). Daí nomes como `#3-etapa-1--filtros-obrigatórios` (com dois hífenes, por causa do travessão entre as palavras).
+
+---
+
+## 3. Revisão 1 — documentação inicial (2026-10-18)
+
+Âmbito: desenho inicial em Go + HTMX + React/Vite + REST/OpenAPI.
+
+**Problemas encontrados e resolvidos**
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | Âncoras de fase inconsistentes | Fases passaram a `### Fase N` |
+| 2 | Secção "O que não fazer agora" referenciada mas inexistente | Secção criada |
+| 3 | Referências erradas às secções do matching | Corrigidas |
+| 4 | Âncora de `F-NEED-04` com um hífen em falta | Corrigida |
+| 5 | Escala das pontuações ambígua | Padronizada em `0–1` |
+| 6 | Módulo `categories` ausente do plano | Adicionado |
+| 7 | Âncora do primeiro objetivo incorreta | Corrigida |
+
+**Resultado:** 0 links/âncoras inválidos; sem contradições conhecidas.
+
+---
+
+## 4. Revisão 2 — mudança de stack (2026-10-18)
+
+Âmbito: substituição de **Go + pgx/sqlc + REST/OpenAPI + HTMX + auth caseira** por **Next.js + TypeScript + tRPC + Prisma + Better Auth**.
+
+### 4.1 Alterações estruturais
+
+| Tema | Antes | Depois |
+|---|---|---|
+| Aplicação | Go + templates | Next.js App Router (uma app) |
+| Contrato | REST + OpenAPI | tRPC |
+| Acesso a dados | pgx + sqlc | Prisma + Prisma Migrate |
+| Autenticação | Caseira (Argon2id, sessões, tokens) | Better Auth |
+| Organizações | `companies` + `memberships` | `organization` + `member` + `company_profiles` |
+| Frontend | HTMX + React/Vite | RSC + Client Components |
+| Validação | Manual + regras SQL | Zod |
+| Identificadores | `snake_case` na API | `camelCase` em TS/API; tabelas `snake_case` |
+| Chave de tenant | `company_id` | `organizationId` |
+
+### 4.2 Problemas encontrados e resolvidos
+
+| # | Problema | Documentos afetados | Resolução |
+|---|---|---|---|
+| 1 | Referências a Go, pgx, sqlc e HTMX em todos os documentos | todos | Reescrita para Next.js/Prisma/Better Auth |
+| 2 | API descrita como REST/OpenAPI | 02, 03, 05, 07, 11 | [07](./07-api.md) reescrito como tRPC |
+| 3 | Modelo de dados com `users`/`companies`/`memberships` próprios | 01, 05, 06, 10 | Substituído pelo schema Better Auth + `company_profiles` |
+| 4 | `company_id` como fronteira de tenant | 03, 06, 10 | Passou a `organizationId` |
+| 5 | Papéis e convites descritos como implementação própria | 05, 10 | Delegados no plugin de organizações |
+| 6 | Hashing descrito como Argon2id obrigatório | 02, 10 | Delegado no Better Auth; Argon2id só por requisito |
+| 7 | Sessões descritas como implementação própria | 06, 10 | `session` do Better Auth; D7 resolvida |
+| 8 | Migrações descritas com Goose/golang-migrate | 02, 04, 06, 11 | Prisma Migrate; D1 resolvida |
+| 9 | Frontend dividido em HTMX/Vite | 01, 02, 03, 05, 09, 11 | App Router: RSC vs Client Components |
+| 10 | Códigos de erro em `problem+json` | 04, 07, 10 | `TRPCError` com catálogo de códigos |
+| 11 | Paginação `page/per_page` | 07 | Paginação por cursor |
+| 12 | Decisões abertas obsoletas (D1, D2, D3, D6, D7) | 12 | Marcadas como resolvidas; novas D21–D26 |
+| 13 | Âncora de documentação em 04 (`§12` vs `§13`) | docs/README | Corrigida para `§13` |
+
+### 4.3 Verificações que passaram
+
+- **Terminologia:** "empresa" e "organização" usados de forma consistente; o glossário explica a correspondência.
+- **Papéis:** `owner`, `admin`, `member`, `viewer` idênticos em [01](./01-visao-geral.md), [05](./05-funcionalidades.md), [06](./06-modelo-de-dados.md) e [10](./10-seguranca.md).
+- **Estados:** `DRAFT`, `ACTIVE`, `PAUSED`, `ARCHIVED` coerentes entre [05](./05-funcionalidades.md) e [06](./06-modelo-de-dados.md).
+- **Separação `matches` ↔ `matchAccess`:** coerente entre [06](./06-modelo-de-dados.md), [08](./08-matching.md) e [10](./10-seguranca.md).
+- **Fronteiras de módulos:** sem ciclos em [03 §5](./03-arquitetura.md#5-regras-de-dependência-entre-módulos).
+- **Âmbito:** tudo o que está `Pós-MVP`/`Futuro` em [05](./05-funcionalidades.md) está fora dos critérios de saída do MVP em [11](./11-planeamento.md).
+- **Regra crítica de segurança:** "nunca expor contactos antes de verificar acesso" repetida sem contradição em [07](./07-api.md), [08](./08-matching.md) e [10](./10-seguranca.md).
+- **Links e âncoras:** 0 problemas na verificação automática.
+
+---
+
+## 5. Revisão 3 — i18n, Docker e versões (2026-10-18)
+
+Âmbito: acrescentar **i18n** (`next-intl`, `pt`/`en`) e **Docker** como parte explícita da stack, atualizar para **PostgreSQL 18** e **Next.js 16+** (`proxy.ts`).
+
+### 5.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Stack | `next-intl` adicionado; Docker detalhado (multi-stage, `standalone`, não-root) |
+| Estrutura | `src/app/[locale]`, `src/i18n/`, `messages/`, `src/proxy.ts` |
+| Dados | `user.locale`; `categories.translations` e `attribute_definitions.translations` (`JSONB`) |
+| Matching | Explicações por `labelKey`/códigos em vez de frases traduzidas |
+| API | `locale` no contexto; erros por código; emails no locale do destinatário |
+| Funcionalidades | Novo épico `I18N` (F-I18N-01..04) |
+| Planeamento | i18n e Docker na Fase 1; emails localizados na Fase 3; catálogo traduzido `Pós-MVP` |
+| Decisões | Novas D27 (i18n), D28 (tradução de conteúdo), D29 (imagem Docker) |
+| Versões | PostgreSQL 18 (antes 16); Next.js 16+ com `proxy.ts` (antes `middleware.ts`) |
+
+### 5.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | Frases de explicação do matching guardadas como texto | Passaram a `labelKey` + parâmetros, traduzidos na UI |
+| 2 | Uso de `middleware.ts`, obsoleto no Next.js 16+ | Substituído por `proxy.ts` |
+| 3 | PostgreSQL 16 nas versões e no Compose | Atualizado para PostgreSQL 18 |
+| 4 | Rota de exemplo sem locale | Atualizada (`/pt/app/...`) |
+| 5 | i18n listado como fora de âmbito | Passou a dentro do âmbito (UI `pt`/`en`) |
+
+### 5.3 Verificações
+
+- 0 links/âncoras inválidos.
+- Terminologia de i18n consistente (`locale`, `labelKey`, `messages/`).
+- Fronteira de tenant e papéis inalterados (`organizationId`, `owner`/`admin`/`member`/`viewer`).
+
+---
+
+## 6. Revisão 4 — Biome, pnpm e i18n por URL (2026-10-18)
+
+Âmbito: substituir **ESLint + Prettier por Biome**, adotar **pnpm** e confirmar o **i18n por URL** (`/pt` e `/en`, ambos com prefixo).
+
+### 6.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Qualidade | **Biome** (lint + formatação) substitui ESLint + Prettier |
+| Pacotes | **pnpm** como gestor único; `--frozen-lockfile` no CI e no Docker |
+| i18n | Rotas **por URL** com prefixo em ambos os locales (`/pt`, `/en`) |
+| Decisões | D21 (gestor de pacotes) resolvida: pnpm |
+
+### 6.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | Stack e planeamento referenciavam ESLint/Prettier | Trocado por Biome em [02](./02-stack.md), [04](./04-principios-implementacao.md), [11](./11-planeamento.md) e [12](./12-decisoes-abertas.md) |
+| 2 | Gestor de pacotes indefinido (D21) | Resolvido com **pnpm** |
+| 3 | i18n podia sugerir prefixo opcional no locale por omissão | Explicitado prefixo **sempre** (`/pt`, `/en`) |
+
+### 6.3 Verificações
+
+- 0 links/âncoras inválidos.
+- Nenhuma referência a ESLint/Prettier em texto ativo.
+
+---
+
+## 7. Decisões de coerência adotadas
+
+| Tema | Decisão |
+|---|---|
+| Escala das pontuações | `Decimal(4,3)` em `0–1`; percentagem apenas na apresentação |
+| Serialização | `camelCase` em TS/API; tabelas `snake_case` via `@@map` |
+| Lint/formatação | **Biome** (sem ESLint/Prettier) |
+| Gestor de pacotes | **pnpm** (`--frozen-lockfile` no CI/Docker) |
+| Moeda/idioma | `pt` (default) e `en`; datas em ISO 8601 UTC |
+| i18n | Strings só em `messages/`; explicações e erros por chave/código |
+| Formato de erro | `TRPCError` com `code` estável ([07 §4](./07-api.md#4-erros)) |
+| Terminologia `matching` | Mantida em inglês como termo canónico; "compatibilidade" para a medida |
+| Numeração de documentos | Prefixos `01`–`13` para ordem de leitura estável |
+| Empresa vs. organização | "Empresa" é o termo de produto; `organization` é a implementação |
+
+---
+
+## 8. Matriz de rastreabilidade cruzada
+
+Como os documentos se referenciam (simplificado; setas = "referencia"):
+
+```mermaid
+graph TD
+    R[docs/README] --> V[01 Visão geral]
+    R --> S[02 Stack]
+    V --> A[03 Arquitetura]
+    S --> A
+    A --> P[04 Princípios]
+    P --> F[05 Funcionalidades]
+    F --> D[06 Modelo de dados]
+    F --> M[08 Matching]
+    D --> API[07 API tRPC]
+    A --> FE[09 Frontend]
+    P --> SEC[10 Segurança]
+    M --> BILL[05/08 Monetização]
+    SEC --> BILL
+    A --> PLAN[11 Planeamento]
+    PLAN --> DEC[12 Decisões abertas]
+    DEC --> A
+    R --> REV[13 Revisão]
+```
+
+Todas as setas acima correspondem a links válidos verificados.
+
+---
+
+## 9. Limitações desta revisão
+
+- Verifica **coerência documental**, não comportamento em execução (não há código).
+- Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
+- O schema Prisma é uma **proposta**; a implementação pode ajustar campos, mantendo os princípios.
+- O schema do Better Auth pode variar com a versão; a configuração real deve ser gerada/validada na Fase 3.
+- A escala `0–1` e o formato de `explanation` são convenções internas; alterá-los exige atualizar [06](./06-modelo-de-dados.md) e [08](./08-matching.md) em conjunto.
+- As traduções iniciais (`pt`/`en`) são **propostas**; os textos finais e a revisão linguística são trabalho de produto.
+
+---
+
+## 10. Quando repetir esta revisão
+
+Repetir sempre que:
+
+- Um documento for alterado de forma estrutural (novas secções/renumeração).
+- Uma decisão aberta ([12](./12-decisoes-abertas.md)) for tomada e promovida.
+- Uma fase do [planeamento](./11-planeamento.md) terminar.
+- Antes de iniciar a implementação de uma nova fase.
+
+**Registo:**
+
+| Data | Versão | Âmbito | Resultado |
+|---|---|---|---|
+| 2026-10-18 | 1 | Documentação inicial (Fase 0) | 7 problemas encontrados e resolvidos |
+| 2026-10-18 | 2 | Mudança para Next.js + tRPC + Prisma + Better Auth | 13 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
+| 2026-10-18 | 3 | i18n (`next-intl`), Docker, PostgreSQL 18, Next.js 16+ (`proxy.ts`) | 5 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
+| 2026-10-18 | 4 | Biome (sem ESLint/Prettier), pnpm, i18n por URL (`/pt`, `/en`) | 3 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
+
+---
+
+## 11. Documentos relacionados
+
+- [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)
