@@ -7,9 +7,11 @@ services:
       POSTGRES_PASSWORD: capcapacity
       POSTGRES_DB: capcapacity
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      # PostgreSQL 18+: o volume é montado em /var/lib/postgresql
+      # (o subdiretório por versão é gerido pela imagem).
+      - db_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U capcapacity -d capcapacity"]
       interval: 5s
