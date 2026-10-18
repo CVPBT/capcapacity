@@ -6,7 +6,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 
 ## 1. Estado e âmbito desta documentação
 
-- **Fase:** planeamento e conceção. Não existe código de aplicação.
+- **Fase:** Fase 0 (documentação) concluída e **Fase 1 (estrutura do projeto)** implementada. O desenho descrito nesta pasta continua a ser a referência.
 - **Stack de referência:** Next.js (App Router) + TypeScript, tRPC, Prisma, Better Auth, PostgreSQL, Tailwind CSS + shadcn/ui.
 - **Objetivo:** servir de contrato interno entre quem concebe, implementa e revê o projeto.
 - **Manutenção:** qualquer decisão que altere comportamento deve ser refletida aqui **antes** de chegar ao código (ver [Princípios de Implementação](./04-principios-implementacao.md#13-documentação-e-evolução)).

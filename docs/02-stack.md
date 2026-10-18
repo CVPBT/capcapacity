@@ -25,7 +25,7 @@ A stack é **TypeScript full-stack numa única aplicação Next.js**: o App Rout
 | Atributos flexíveis | **JSONB** (`Json` no Prisma) | Atributos variáveis de ofertas/necessidades |
 | Autenticação | **Better Auth** | Contas, sessões, email, organizações |
 | Estilos | **Tailwind CSS** | Utilitários e layout |
-| Componentes | **shadcn/ui** | Componentes acessíveis (Radix + Tailwind) |
+| Componentes | **shadcn/ui** | Componentes acessíveis (Base UI + Tailwind) |
 | i18n | **next-intl** | Traduções, rotas por locale e formatação |
 | Testes | **Vitest + Testing Library + Playwright** | Unitário, componentes e E2E |
 | Qualidade | **Biome, `tsc --noEmit`** | Lint, formatação e segurança de tipos |
@@ -63,7 +63,7 @@ Substitui a divisão entre páginas convencionais e interfaces dinâmicas:
 ### 3.3 Tailwind CSS + shadcn/ui
 
 - **Tailwind** garante consistência de espaçamento, tipografia, cor e estados.
-- **shadcn/ui** fornece componentes **copiados para o repositório** (não é dependência de runtime), construídos sobre Radix, logo acessíveis e estilizáveis.
+- **shadcn/ui** fornece componentes **copiados para o repositório** (o pacote `shadcn` fornece apenas o CSS base), construídos sobre **Base UI**, logo acessíveis e estilizáveis.
 - A camada de tokens é definida em [09 — Frontend](./09-frontend.md#6-design-system).
 
 ### 3.4 Internacionalização (i18n)

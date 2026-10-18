@@ -1,0 +1,15 @@
+{
+  "Metadata": {
+    "title": "CapCapacity — Plataforma B2B de Partilha de Capacidade",
+    "description": "Liga empresas com capacidade disponível a empresas que precisam dessa capacidade."
+  },
+  "HomePage": {
+    "title": "Partilha de capacidade entre empresas",
+    "subtitle": "Encontra capacidade disponível ou publica a que tens."
+  },
+  "LocaleSwitcher": {
+    "label": "Idioma",
+    "pt": "Português",
+    "en": "English"
+  }
+}

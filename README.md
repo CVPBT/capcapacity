@@ -1,34 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CapCapacity — Plataforma B2B de Partilha de Capacidade
 
-## Getting Started
+Plataforma B2B que liga empresas com **capacidade disponível** (produção, armazenamento, equipamentos, etc.) a empresas que **precisam dessa capacidade**.
 
-First, run the development server:
+> **Estado atual: Fase 1 (estrutura do projeto).** A aplicação base arranca com i18n (pt/en), health check e Docker. O modelo de dados, autenticação e domínio seguem nas fases seguintes. O desenho está consolidado em [`docs/`](./docs/README.md).
+
+## Stack
+
+**Next.js (App Router) + TypeScript · React Server/Client Components · tRPC · Prisma · Better Auth · PostgreSQL 18 · Tailwind CSS + shadcn/ui · next-intl · Biome · pnpm · Docker**
+
+## Começar por aqui
+
+1. [`docs/README.md`](./docs/README.md) — índice e ordem de leitura.
+2. [`docs/01-visao-geral.md`](./docs/01-visao-geral.md) — problema, âmbito e glossário.
+3. [`docs/11-planeamento.md`](./docs/11-planeamento.md) — fases e primeiro objetivo concreto.
+
+## Desenvolvimento
+
+### Requisitos
+
+- Node.js 20+ (LTS recomendado — ver `.nvmrc`)
+- pnpm 9+
+- Docker + Docker Compose
+
+### Comandos
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install          # instalar dependências
+pnpm dev              # servidor de desenvolvimento (http://localhost:3000)
+pnpm build            # build de produção
+pnpm start            # servir o build
+pnpm typecheck        # verificação de tipos (tsc --noEmit)
+pnpm lint             # Biome (lint + formatação, sem escrever)
+pnpm format           # Biome (formatação, escreve)
+pnpm test             # testes unitários (Vitest)
+pnpm test:e2e         # testes end-to-end (Playwright)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Rotas
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/pt` e `/en` — páginas (i18n **por URL**, ambos os locales com prefixo).
+- `/` — redireciona para o locale do utilizador (fallback `pt`).
+- `/api/health` — health check da aplicação.
 
-## Learn More
+### Docker
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+docker compose up --build   # app + PostgreSQL 18
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+A ligação à base de dados só é verificada no `/api/health` a partir da Fase 2 (Prisma).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Estrutura da documentação
 
-## Deploy on Vercel
+| Documento | Conteúdo |
+|---|---|
+| [01 — Visão geral](./docs/01-visao-geral.md) | Problema, âmbito, atores, glossário, riscos |
+| [02 — Stack](./docs/02-stack.md) | Tecnologias e justificações |
+| [03 — Arquitetura](./docs/03-arquitetura.md) | Monólito modular Next.js, módulos, fronteiras |
+| [04 — Princípios de implementação](./docs/04-principios-implementacao.md) | Convenções TypeScript, tRPC, Prisma, testes, DoD |
+| [05 — Funcionalidades](./docs/05-funcionalidades.md) | Catálogo de features (MVP vs. depois) |
+| [06 — Modelo de dados](./docs/06-modelo-de-dados.md) | Prisma, Better Auth, JSONB, índices, migrações |
+| [07 — API](./docs/07-api.md) | tRPC, procedures, erros, paginação |
+| [08 — Matching](./docs/08-matching.md) | Candidatos, scoring, explicações |
+| [09 — Frontend](./docs/09-frontend.md) | App Router, RSC vs Client, páginas, design system |
+| [10 — Segurança](./docs/10-seguranca.md) | Better Auth, sessões, autorização, isolamento |
+| [11 — Planeamento](./docs/11-planeamento.md) | Fases, marcos, critérios de saída |
+| [12 — Decisões abertas](./docs/12-decisoes-abertas.md) | O que falta decidir e quando |
+| [13 — Revisão de consistência](./docs/13-revisao-consistencia.md) | Registo das passagens de revisão |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Princípios em uma linha
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Começar simples sem sacrificar segurança; monólito modular em Next.js; PostgreSQL como fonte de verdade; Prisma como acesso a dados com SQL explícito quando necessário; atributos configuráveis por categoria; matching determinístico antes de IA; autorização sempre no servidor; nunca expor contactos protegidos sem verificar o acesso.

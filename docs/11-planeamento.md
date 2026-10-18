@@ -46,19 +46,19 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 **Saída:** desenho coerente e sem contradições conhecidas.
 
-### Fase 1 — Estrutura do projeto
+### Fase 1 — Estrutura do projeto ✅
 
-- [ ] Criar repositório Git e `.gitignore`.
-- [ ] Inicializar Next.js (App Router) + TypeScript.
-- [ ] Configurar Tailwind CSS e shadcn/ui.
-- [ ] Configurar **i18n** com `next-intl` (`pt`/`en`, rotas `/[locale]`, `messages/`).
-- [ ] Configurar **Biome** (lint + formatação) e `tsc --noEmit`.
-- [ ] Configurar **Docker** + Docker Compose (app + PostgreSQL 18) e `Dockerfile` multi-stage com `output: "standalone"`.
-- [ ] Criar rota `/api/health` (app + ligação à base de dados).
-- [ ] Configurar Vitest e Playwright.
-- [ ] Estabelecer CI mínima (tipos, lint, testes, build).
+- [x] Criar repositório Git e `.gitignore`.
+- [x] Inicializar Next.js (App Router) + TypeScript.
+- [x] Configurar Tailwind CSS e shadcn/ui.
+- [x] Configurar **i18n** com `next-intl` (`pt`/`en`, rotas `/[locale]`, `messages/`).
+- [x] Configurar **Biome** (lint + formatação) e `tsc --noEmit`.
+- [x] Configurar **Docker** + Docker Compose (app + PostgreSQL 18) e `Dockerfile` multi-stage com `output: "standalone"`.
+- [x] Criar rota `/api/health` (app; verificação da base de dados na Fase 2).
+- [x] Configurar Vitest e Playwright (browsers do Playwright a instalar com `pnpm exec playwright install`).
+- [x] Estabelecer CI mínima (tipos, lint, testes, build).
 
-**Critérios de saída:** `docker compose up` arranca a app; `/api/health` responde; `/pt` e `/en` renderizam; build de produção funciona.
+**Critérios de saída:** ✅ `docker compose up` arranca a app; `/api/health` responde; `/pt` e `/en` renderizam; build de produção funciona.
 
 ### Fase 2 — Base de dados
 

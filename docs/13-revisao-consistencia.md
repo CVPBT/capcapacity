@@ -164,7 +164,36 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 7. Decisões de coerência adotadas
+## 7. Revisão 5 — implementação da Fase 1 (2026-10-18)
+
+Âmbito: criar a base do projeto (Next.js 16, pnpm, Biome, `next-intl`, shadcn/ui, Docker) e corrigir o que a implementação revelou desatualizado.
+
+### 7.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Projeto | Next.js 16.4 (App Router), pnpm, Biome, Tailwind 4 + shadcn/ui |
+| i18n | `next-intl` 4 com `pt`/`en` **por URL** (`localePrefix: "always"`) |
+| Infra | `Dockerfile` multi-stage (`standalone`) + `docker-compose.yml` (PostgreSQL 18) |
+| Qualidade | Vitest + Playwright; CI com lint, tipos, testes e build |
+| shadcn/ui | A base atual usa **Base UI** (não Radix) |
+
+### 7.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | Documentação referia shadcn/ui sobre Radix | Atualizado para Base UI em [02](./02-stack.md) e [09](./09-frontend.md) |
+| 2 | shadcn/ui descrito como "não dependência de runtime" | Ajustado: o pacote `shadcn` fornece o CSS base ([02](./02-stack.md)) |
+| 3 | `proxy.ts` (Next 16) em vez de `middleware.ts` | Confirmado na implementação (já refletido) |
+
+### 7.3 Verificações
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam.
+- `/`, `/pt`, `/en` e `/api/health` verificados em execução local e em contentor Docker.
+
+---
+
+## 8. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -181,7 +210,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 8. Matriz de rastreabilidade cruzada
+## 9. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -210,7 +239,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 9. Limitações desta revisão
+## 10. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -221,7 +250,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 10. Quando repetir esta revisão
+## 11. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -238,9 +267,10 @@ Repetir sempre que:
 | 2026-10-18 | 2 | Mudança para Next.js + tRPC + Prisma + Better Auth | 13 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
 | 2026-10-18 | 3 | i18n (`next-intl`), Docker, PostgreSQL 18, Next.js 16+ (`proxy.ts`) | 5 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
 | 2026-10-18 | 4 | Biome (sem ESLint/Prettier), pnpm, i18n por URL (`/pt`, `/en`) | 3 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
+| 2026-10-18 | 5 | Implementação da Fase 1 (Next.js 16, i18n, Docker, shadcn/Base UI) | 3 problemas encontrados e resolvidos; lint/tipos/testes/build verdes |
 
 ---
 
-## 11. Documentos relacionados
+## 12. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

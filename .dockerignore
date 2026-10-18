@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.gitignore
+coverage
+playwright-report
+test-results
+docs
+e2e
+Dockerfile
+docker-compose.yml
+*.md
+.env*
+!.env.example

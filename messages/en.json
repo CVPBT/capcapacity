@@ -1,0 +1,15 @@
+{
+  "Metadata": {
+    "title": "CapCapacity — B2B Capacity Sharing Platform",
+    "description": "Connects companies that have available capacity with companies that need it."
+  },
+  "HomePage": {
+    "title": "Share capacity between companies",
+    "subtitle": "Find available capacity or publish the capacity you have."
+  },
+  "LocaleSwitcher": {
+    "label": "Language",
+    "pt": "Português",
+    "en": "English"
+  }
+}

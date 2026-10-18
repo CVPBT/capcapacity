@@ -174,7 +174,7 @@ const createOffer = trpc.offer.create.useMutation({
 ## 7. Acessibilidade
 
 - Navegação completa por teclado; foco visível.
-- Componentes Radix (via shadcn/ui) usados com rótulos corretos.
+- Componentes Base UI (via shadcn/ui) usados com rótulos corretos.
 - Formulários com `label` associado e erros anunciados.
 - Contraste adequado.
 - O atributo `lang` do `<html>` reflete o locale (definido no layout `[locale]`).
