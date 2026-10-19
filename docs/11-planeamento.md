@@ -99,7 +99,9 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 **Pós-MVP:** tradução do catálogo (categorias/atributos) ([F-I18N-03](./05-funcionalidades.md#f-i18n-03--catálogo-traduzido--pós-mvp)).
 
-**Critérios de saída:** ✅ publicar oferta e necessidade com atributos corretos; falta a UI de filtros públicos.
+**Pendente (UI):** detalhe público de oferta/necessidade, filtros públicos e edição/arquivo a partir da UI — os routers já suportam (`byId`, `listPublic` com `categoryId`, `update`, `archive`).
+
+**Critérios de saída:** ✅ publicar oferta e necessidade com atributos corretos; falta a UI pública de detalhe/filtros.
 
 ### Fase 5 — Matching
 
