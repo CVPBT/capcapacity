@@ -191,6 +191,12 @@ const createOffer = trpc.offer.create.useMutation({
 - Imagens com `next/image`.
 - Medir antes de otimizar.
 
+#### Área autenticada (`(app)`) — Partial Prerendering
+
+A área autenticada lê a sessão a cada pedido. Em vez de tornar a rota totalmente dinâmica, usa-se **Partial Prerendering**: a *shell* (header, nav) é pré-renderizada e a parte dependente da sessão é transmitida em *streaming* dentro de `<Suspense>` (as rotas aparecem como `◐` no build).
+
+O **gate de autenticação** (redirecionar quem não tem sessão) vive no `src/proxy.ts`, com `getSessionCookie` (verificação otimista do cookie). A validação real da sessão acontece sempre no servidor, nas páginas e ações.
+
 ---
 
 ## 9. Formulários dinâmicos

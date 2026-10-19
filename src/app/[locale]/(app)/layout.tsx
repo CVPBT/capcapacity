@@ -1,21 +1,19 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import LocaleSwitcher from "@/components/locale-switcher";
 import SignOutButton from "@/features/account/components/sign-out-button";
 import { Link } from "@/i18n/navigation";
 import { requireSession } from "@/server/auth/session";
-
-// Área autenticada: depende da sessão (headers/cookies), por isso não é
-// pré-renderizável. Optamos por bloquear no servidor (Cache Components).
-export const instant = false;
 
 type Props = {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 };
 
+// Shell estática; a parte que depende da sessão é transmitida em streaming
+// (Partial Prerendering), em vez de tornar toda a rota dinâmica.
 export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
-  const session = await requireSession(locale);
   const t = await getTranslations("Nav");
 
   return (
@@ -29,13 +27,29 @@ export default async function AppLayout({ children, params }: Props) {
             {t("organization")}
           </Link>
         </nav>
-        <div className="flex items-center gap-3 text-sm text-neutral-500">
-          <span>{session.user.email}</span>
-          <LocaleSwitcher />
-          <SignOutButton />
-        </div>
+
+        <Suspense
+          fallback={
+            <div className="h-8 w-56 animate-pulse rounded-md bg-neutral-100" />
+          }
+        >
+          <AppUser locale={locale} />
+        </Suspense>
       </header>
+
       <main className="py-8">{children}</main>
+    </div>
+  );
+}
+
+async function AppUser({ locale }: { locale: string }) {
+  const session = await requireSession(locale);
+
+  return (
+    <div className="flex items-center gap-3 text-sm text-neutral-500">
+      <span>{session.user.email}</span>
+      <LocaleSwitcher />
+      <SignOutButton />
     </div>
   );
 }

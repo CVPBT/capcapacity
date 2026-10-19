@@ -346,7 +346,37 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 13. Decisões de coerência adotadas
+## 13. Revisão 11 — área `(app)` com Partial Prerendering (2026-10-19)
+
+Âmbito: trocar `instant = false` por PPR (`Suspense`) e mover o gate de autenticação para o proxy.
+
+### 13.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Rendering | Área `(app)` passa de `ƒ (Dynamic)` para `◐ (Partial Prerender)` |
+| `(app)/layout.tsx` | Shell estática + `Suspense` em volta da parte com sessão (`AppUser`) |
+| `conta/page.tsx` | Conteúdo com sessão/BD dentro de `Suspense` |
+| `src/proxy.ts` | Compõe `next-intl` + gate otimista (`getSessionCookie`) para `/conta` e `/onboarding` |
+| Docs | [09 §8](./09-frontend.md#8-performance) e [10 §8](./10-seguranca.md#8-autorização-e-isolamento-entre-empresas) |
+
+### 13.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | `instant = false` tornava a área dinâmica | Substituído por PPR com `Suspense` |
+| 2 | `redirect()` durante *streaming* é frágil | Gate movido para o `src/proxy.ts` (antes do render) |
+| 3 | Ficheiros corrompidos (bytes NUL) após reinício do servidor | `proxy.ts`, layout e página reescritos |
+
+### 13.3 Verificações
+
+- `/pt/conta` e `/en/onboarding` sem cookie → 307 para `/…/entrar`; com cookie → 200.
+- Rotas `(app)` aparecem como `◐` no build.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (5/5) e `pnpm build` passam.
+
+---
+
+## 14. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -363,7 +393,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 14. Matriz de rastreabilidade cruzada
+## 15. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -392,7 +422,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 15. Limitações desta revisão
+## 16. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -403,7 +433,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 16. Quando repetir esta revisão
+## 17. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -426,9 +456,10 @@ Repetir sempre que:
 | 2026-10-19 | 8 | Removido o `Dockerfile` (imagem da app adiada até haver alojamento) | 2 problemas encontrados e resolvidos; checks verdes |
 | 2026-10-19 | 9 | Fase 2: schema (Better Auth + domínio), migração `init`, seed e testes de integração | 4 problemas encontrados e resolvidos; 5/5 testes verdes |
 | 2026-10-19 | 10 | Fase 3: Better Auth ligado (auth, sessões, organizações) + fluxo M1 | 4 problemas encontrados e resolvidos; checks verdes |
+| 2026-10-19 | 11 | Área `(app)` com Partial Prerendering (sem `instant = false`) | 3 problemas encontrados e resolvidos; checks verdes |
 
 ---
 
-## 17. Documentos relacionados
+## 18. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

@@ -1,12 +1,47 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { type NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "./i18n/routing";
 
+const intlMiddleware = createMiddleware(routing);
+
+// Segmentos protegidos (sem o prefixo de locale), do route group `(app)`.
+const PROTECTED_SEGMENTS = ["conta", "onboarding"];
+
+function getLocaleFromPathname(pathname: string): string | null {
+  for (const locale of routing.locales) {
+    if (pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)) {
+      return locale;
+    }
+  }
+  return null;
+}
+
+function getSegmentAfterLocale(pathname: string, locale: string): string {
+  return pathname.replace(`/${locale}`, "") || "/";
+}
+
 // Next.js 16: a antiga `middleware` passou a chamar-se `proxy`.
-export default createMiddleware(routing);
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const locale = getLocaleFromPathname(pathname);
+
+  if (locale) {
+    const segment = getSegmentAfterLocale(pathname, locale);
+    const isProtected = PROTECTED_SEGMENTS.some(
+      (item) => segment === `/${item}` || segment.startsWith(`/${item}/`),
+    );
+
+    // Gate otimista: redireciona se não existir cookie de sessão.
+    // (A validação da sessão é sempre feita no servidor, nas páginas/ações.)
+    if (isProtected && !getSessionCookie(request)) {
+      return NextResponse.redirect(new URL(`/${locale}/entrar`, request.url));
+    }
+  }
+
+  return intlMiddleware(request);
+}
 
 export const config = {
-  // Corresponder a todos os caminhos exceto:
-  // - rotas de API (`/api`), tRPC (`/trpc`), internas (`/_next`, `/_vercel`)
-  // - ficheiros com extensão (ex.: `favicon.ico`)
   matcher: "/((?!api|trpc|_next|_vercel|.*\\..*).*)",
 };

@@ -1,10 +1,28 @@
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { auth } from "@/server/auth";
 import { getSession } from "@/server/auth/session";
 
 export default async function AccountPage() {
+  const t = await getTranslations("Account");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <Suspense
+        fallback={
+          <div className="h-24 animate-pulse rounded-md bg-neutral-100" />
+        }
+      >
+        <AccountContent />
+      </Suspense>
+    </div>
+  );
+}
+
+async function AccountContent() {
   const t = await getTranslations("Account");
   const session = await getSession();
   const organizations = await auth.api.listOrganizations({
@@ -12,9 +30,7 @@ export default async function AccountPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-
+    <>
       <p className="text-sm text-neutral-600">
         {t("signedInAs")} <strong>{session?.user.email}</strong>
       </p>
@@ -42,6 +58,6 @@ export default async function AccountPage() {
           </p>
         )}
       </section>
-    </div>
+    </>
   );
 }

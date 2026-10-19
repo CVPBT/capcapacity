@@ -130,6 +130,8 @@ sessão válida?
 - Devolver `NOT_FOUND` (em vez de `FORBIDDEN`) quando revelar existência seria um vazamento.
 - **Testes explícitos** de tentativa de acesso a dados de outra empresa ([04 §11](./04-principios-implementacao.md#11-testes)).
 
+**Gate otimista (proxy):** o `src/proxy.ts` redireciona para o login quando não existe cookie de sessão nas rotas da área `(app)` (`getSessionCookie`). Isto melhora a experiência mas **não substitui** a validação da sessão/autorização no servidor — cada página e ação valida sempre.
+
 Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-atores-e-papéis)).
 
 ---
