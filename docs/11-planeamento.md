@@ -62,13 +62,16 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 ### Fase 2 — Base de dados
 
-- [ ] Configurar PostgreSQL no ambiente.
+- [x] Configurar PostgreSQL no ambiente (local Docker / PostgreSQL direto / Supabase).
+- [x] Configurar o adaptador Prisma 7 (`@prisma/adapter-pg`) e o cliente gerado (`src/generated/prisma`).
+- [x] Adicionar scripts `db:generate`, `db:migrate`, `db:deploy`, `db:push`, `db:studio`.
+- [x] Health check com verificação da ligação à base de dados.
 - [ ] Criar `prisma/schema.prisma` com as tabelas do Better Auth e o modelo de domínio inicial.
-- [ ] Configurar o adaptador Prisma.
 - [ ] Criar as primeiras migrações (`prisma migrate dev`).
 - [ ] Escrever `prisma/seed.ts` com categorias e atributos de exemplo.
 - [ ] Escrever testes de integração contra PostgreSQL real.
-- [ ] Adicionar scripts `db:migrate`, `db:seed`, `db:studio`.
+
+> A ligação está pronta para **Supabase ou Postgres direto** (perfis em [`.env.example`](../.env.example)); falta o modelo de domínio e as migrações.
 
 **Critérios de saída:** migrações aplicam num banco limpo; seed corre; testes de integração passam.
 

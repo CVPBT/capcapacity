@@ -193,7 +193,40 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 8. Decisões de coerência adotadas
+## 8. Revisão 6 — ligação à base de dados (Supabase / PostgreSQL direto) (2026-10-19)
+
+Âmbito: preparar o acesso a dados para funcionar com **Supabase** ou **PostgreSQL direto** (e local), com Prisma 7.
+
+### 8.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Prisma | v7 **Rust-free** com driver adapter `@prisma/adapter-pg` |
+| Configuração | `prisma.config.ts` (URL de migração via `DIRECT_URL`) |
+| Cliente | gerado em `src/generated/prisma`; instanciação preguiçosa em `src/server/db/client.ts` |
+| Ligações | perfis **local / direto / Supabase** em `.env.example` (`DATABASE_URL` + `DIRECT_URL`) |
+| Módulo | ESM (`"type": "module"`) exigido pela v7 |
+| Health | `/api/health` verifica a ligação (200/503) |
+| Scripts | `db:generate`, `db:migrate`, `db:deploy`, `db:push`, `db:studio` |
+
+### 8.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | Prisma 7 exige ESM e driver adapter | Adicionado `"type": "module"` e `@prisma/adapter-pg` |
+| 2 | `url`/`directUrl` no `datasource` deprecados na v7 | Movidos para `prisma.config.ts` |
+| 3 | `DIRECT_URL` ausente podia falhar no `generate`/build | Fallback para `DATABASE_URL` no config |
+| 4 | Health expunha o erro do Prisma | Mensagem genérica; erro só em log fora de produção |
+
+### 8.3 Verificações
+
+- `/api/health` → 200 com BD acessível; 503 com BD inacessível.
+- `prisma db execute` (CLI) liga via `prisma.config.ts`.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam.
+
+---
+
+## 9. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -210,7 +243,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 9. Matriz de rastreabilidade cruzada
+## 10. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -239,7 +272,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 10. Limitações desta revisão
+## 11. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -250,7 +283,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 11. Quando repetir esta revisão
+## 12. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -268,9 +301,10 @@ Repetir sempre que:
 | 2026-10-18 | 3 | i18n (`next-intl`), Docker, PostgreSQL 18, Next.js 16+ (`proxy.ts`) | 5 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
 | 2026-10-18 | 4 | Biome (sem ESLint/Prettier), pnpm, i18n por URL (`/pt`, `/en`) | 3 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
 | 2026-10-18 | 5 | Implementação da Fase 1 (Next.js 16, i18n, Docker, shadcn/Base UI) | 3 problemas encontrados e resolvidos; lint/tipos/testes/build verdes |
+| 2026-10-19 | 6 | Ligação à base de dados (Prisma 7, Supabase / direto / local) | 4 problemas encontrados e resolvidos; health verificado com e sem BD |
 
 ---
 
-## 12. Documentos relacionados
+## 13. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

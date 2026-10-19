@@ -18,6 +18,8 @@ jobs:
           cache: pnpm
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
+      - name: Gerar cliente Prisma
+        run: pnpm db:generate
       - name: Lint e formatação (Biome)
         run: pnpm lint
       - name: Tipos

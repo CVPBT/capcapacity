@@ -29,6 +29,7 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://capcapacity:capcapacity@db:5432/capcapacity
+      DIRECT_URL: postgresql://capcapacity:capcapacity@db:5432/capcapacity
       NEXT_PUBLIC_APP_URL: http://localhost:3000
     ports:
       - "3000:3000"

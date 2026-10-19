@@ -36,6 +36,23 @@ pnpm test             # testes unitários (Vitest)
 pnpm test:e2e         # testes end-to-end (Playwright)
 ```
 
+### Base de dados
+
+A app funciona com **qualquer PostgreSQL**: local (Docker), um Postgres direto ou **Supabase**. A escolha é feita pelas variáveis `DATABASE_URL` (app, com pooling) e `DIRECT_URL` (CLI Prisma, ligação direta para migrações). Ver os três perfis em [`.env.example`](./.env.example).
+
+```bash
+cp .env.example .env      # escolhe o perfil (A local / B direto / C Supabase)
+pnpm db:generate          # gera o cliente Prisma em src/generated/prisma
+pnpm db:push              # aplica o schema (protótipo)
+pnpm db:migrate           # cria/aplica migrações (dev)
+pnpm db:deploy            # aplica migrações (produção)
+pnpm db:studio            # explorar dados
+```
+
+O `/api/health` verifica também a ligação à base de dados (200 se OK, 503 se falhar).
+
+> Os modelos de domínio são adicionados na Fase 2; nesta fase a configuração serve para testar a ligação a Supabase ou a um Postgres direto.
+
 ### Rotas
 
 - `/pt` e `/en` — páginas (i18n **por URL**, ambos os locales com prefixo).

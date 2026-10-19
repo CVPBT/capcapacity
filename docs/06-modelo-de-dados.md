@@ -19,6 +19,23 @@ Modelo **híbrido**:
 4. Todo o recurso de negócio tem `organizationId` para isolamento.
 5. Novos atributos **não** implicam novas colunas — usam `attributeDefinitions` + `JSONB`.
 
+### 1.1 Ligações (local / direto / Supabase)
+
+A configuração vive em `prisma.config.ts` (v7) e em variáveis de ambiente:
+
+| Variável | Usada por | Descrição |
+|---|---|---|
+| `DATABASE_URL` | Aplicação (driver adapter `pg`) | Ligação com pooling (em Supabase: porta 6543, `?pgbouncer=true&sslmode=require`) |
+| `DIRECT_URL` | CLI Prisma (migrações e introspeção) | Ligação direta (em Supabase: porta 5432) |
+
+Perfis suportados:
+
+- **Local** — contentor `db` do Docker Compose (host na porta 5433).
+- **Direto** — servidor PostgreSQL próprio ou gerido.
+- **Supabase** — app via pooler (Supavisor), CLI via ligação direta.
+
+O cliente é gerado para `src/generated/prisma` (não versionado) com o provider `prisma-client` e instanciado de forma preguiçosa em `src/server/db/client.ts`, com o adapter `@prisma/adapter-pg`.
+
 ---
 
 ## 2. Diagrama de entidades
@@ -525,9 +542,11 @@ model MatchAccess {
 ## 9. Migrações
 
 - Ferramenta: **Prisma Migrate** ([D1](./12-decisoes-abertas.md#d1-ferramenta-de-migrações--resolvida)).
+- Configuração do CLI: `prisma.config.ts` (URL de migração vem de `DIRECT_URL`).
 - Localização: `prisma/migrations/`, nomes gerados pelo Prisma.
-- Desenvolvimento: `prisma migrate dev`.
-- Produção: `prisma migrate deploy`.
+- Desenvolvimento: `pnpm db:migrate` (`prisma migrate dev`).
+- Produção: `pnpm db:deploy` (`prisma migrate deploy`).
+- Na v7, `migrate dev` **não** corre `generate` nem o *seed* automaticamente: correr `pnpm db:generate` e o seed explicitamente.
 - Alterações que o Prisma não exprime (ex.: `GIN`, `CHECK` complexo) entram numa migração SQL editada e documentada.
 - Nunca editar uma migração já aplicada; criar uma nova.
 - Alterações destrutivas exigem plano de dados.

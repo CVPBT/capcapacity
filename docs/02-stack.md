@@ -121,25 +121,41 @@ Fonte principal de verdade. Modelo **híbrido**:
 - **Colunas relacionais** para dados estáveis e consultados frequentemente (`id`, `organizationId`, `categoryId`, `status`, timestamps).
 - **`JSONB`** para atributos variáveis por categoria (ex.: `materials`, `monthlyCapacity`, `certifications`).
 
-### 5.2 Prisma
+### 5.2 Prisma (ORM v7)
 
 **Porquê:** schema declarativo, client tipado, migrações versionadas e boa integração com TypeScript e Next.js.
 
+Na v7 o Prisma é **Rust-free** e usa **driver adapters**: o acesso ao PostgreSQL passa pelo `pg` através de `@prisma/adapter-pg`, e a configuração do CLI vive em `prisma.config.ts` (não no `datasource`).
+
 | Tarefa | Comando |
 |---|---|
-| Criar/alterar migração em desenvolvimento | `prisma migrate dev` |
-| Aplicar migrações em produção | `prisma migrate deploy` |
-| Gerar client | `prisma generate` |
-| Inspecionar dados | `prisma studio` |
-| *Seed* | `prisma db seed` |
+| Gerar/regenerar o client | `pnpm db:generate` |
+| Criar/alterar migração (dev) | `pnpm db:migrate` |
+| Aplicar migrações (produção) | `pnpm db:deploy` |
+| Aplicar o schema sem migração (protótipo) | `pnpm db:push` |
+| Inspecionar dados | `pnpm db:studio` |
 
-**Quando usar SQL explícito:** índices `GIN`, constraints que o Prisma não expresse, ou consultas que exijam otimização — sempre via migração SQL e documentado.
+**Ligações (local / direto / Supabase):**
 
-### 5.3 Migrações
+- `DATABASE_URL` — usada pela **aplicação** (com pooling em Supabase, porta 6543).
+- `DIRECT_URL` — usada pelo **CLI** para migrações/introspeção (ligação direta, porta 5432).
+- Em Postgres local ou direto, ambas as variáveis apontam para o mesmo servidor.
 
-Versionadas em `prisma/migrations/`, aplicadas de forma controlada. Não se edita uma migração já aplicada. Detalhe em [06 §9](./06-modelo-de-dados.md#9-migrações).
+**Quando usar SQL explícito:** índices `GIN`, constraints que o Prisma não expresse, ou consultas que exijam otimização — sempre via migração SQL.
 
-### 5.4 Capacidades reservadas para o futuro
+### 5.3 Bases de dados suportadas
+
+Qualquer PostgreSQL serve:
+
+- **Local** — contentor `db` do Docker Compose (host na porta 5433).
+- **Direto** — servidor PostgreSQL próprio/gerido.
+- **Supabase** — PostgreSQL gerido; a app usa o pooler (Supavisor) e o CLI usa a ligação direta.
+
+### 5.4 Migrações
+
+Versionadas em `prisma/migrations/`. Na v7, `migrate dev` **não** corre `generate` nem o *seed* automaticamente; correr `pnpm db:generate` e o seed explicitamente. Detalhe em [06 §9](./06-modelo-de-dados.md#9-migrações).
+
+### 5.5 Capacidades reservadas para o futuro
 
 `GIN` para `JSONB`, índices específicos de matching, `PostGIS` (geoespacial) e `pgvector` (semântica) **não** entram na primeira versão — ver [06](./06-modelo-de-dados.md#7-índices) e [12](./12-decisoes-abertas.md).
 

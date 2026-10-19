@@ -1,0 +1,18 @@
+// Schema do Prisma (ORM v7).
+//
+// Notas da v7:
+// - A ligação à base de dados (URL) é configurada em `prisma.config.ts`, não aqui.
+// - O cliente é gerado com o provider `prisma-client` (Rust-free) e um `output` explícito.
+//
+// Os modelos de domínio (Utilizador, Empresa, Oferta, Necessidade, etc.) são
+// adicionados na Fase 2. Este ficheiro existe já para permitir gerar o cliente
+// e validar a ligação a Supabase ou a um PostgreSQL direto.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
