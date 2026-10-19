@@ -87,6 +87,8 @@
 ### F-TEAM-05 · Múltiplas empresas por utilizador · `Pós-MVP`
 - **Descrição:** alternar entre organizações; a organização ativa vive na sessão do Better Auth.
 
+> **Restrição atual:** por agora, cada utilizador só pode ter **uma empresa** — bloqueado no servidor ao criar uma segunda e ao aceitar convites quando já pertence a uma.
+
 ---
 
 ## 5. CAT — Categorias e atributos

@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { ac, roles } from "@/lib/auth/access";
@@ -17,6 +18,12 @@ if (process.env.NODE_ENV !== "production") {
     "http://localhost:3001",
     "http://localhost:3002",
   );
+}
+
+// Restrição atual do produto: uma empresa por utilizador.
+async function userHasOrganization(userId: string): Promise<boolean> {
+  const memberships = await getPrisma().member.count({ where: { userId } });
+  return memberships > 0;
 }
 
 // Access control das organizações: papéis e permissões (`owner`, `admin`,
@@ -68,6 +75,10 @@ export const auth = betterAuth({
     organization({
       ac,
       roles,
+      // Um utilizador só pode criar uma empresa.
+      async allowUserToCreateOrganization(user) {
+        return !(await userHasOrganization(user.id));
+      },
       async sendInvitationEmail(data) {
         const inviteLink = `${appUrl}/pt/accept-invitation/${data.id}`;
 
@@ -85,6 +96,22 @@ export const auth = betterAuth({
             update: {},
             create: { organizationId: created.id },
           });
+        },
+        // Uma empresa por utilizador: bloquear a adição a uma segunda empresa.
+        beforeAddMember: async ({ user }) => {
+          if (await userHasOrganization(user.id)) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Cada utilizador só pode pertencer a uma empresa.",
+            });
+          }
+        },
+        beforeAcceptInvitation: async ({ user }) => {
+          if (await userHasOrganization(user.id)) {
+            throw new APIError("BAD_REQUEST", {
+              message:
+                "Já pertences a uma empresa. Cada utilizador só pode ter uma.",
+            });
+          }
         },
       },
     }),

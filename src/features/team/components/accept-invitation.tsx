@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export default function AcceptInvitation({
@@ -13,8 +13,21 @@ export default function AcceptInvitation({
 }) {
   const t = useTranslations("Team");
   const router = useRouter();
+  const { data: organizations, isPending: isLoadingOrganizations } =
+    authClient.useListOrganizations();
   const [pending, setPending] = useState(false);
   const [hasError, setHasError] = useState(false);
+
+  if (!isLoadingOrganizations && organizations && organizations.length > 0) {
+    return (
+      <div className="flex flex-col gap-2 text-sm">
+        <p className="text-neutral-600">{t("alreadyInCompany")}</p>
+        <Link href="/account" className="underline">
+          {t("goToAccount")}
+        </Link>
+      </div>
+    );
+  }
 
   async function onAccept() {
     setPending(true);

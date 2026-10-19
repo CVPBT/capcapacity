@@ -59,7 +59,9 @@
     "subtitle": "Name your company to start publishing capacity.",
     "companyName": "Company name",
     "create": "Create company",
-    "error": "Could not create the company."
+    "error": "Could not create the company.",
+    "alreadyHaveCompany": "You already have a company. For now, each user can only have one.",
+    "goToAccount": "Go to account"
   },
   "Team": {
     "title": "Team",
@@ -77,6 +79,8 @@
     "acceptTitle": "Accept invitation",
     "accept": "Accept invitation",
     "acceptError": "Could not accept the invitation.",
+    "alreadyInCompany": "You already belong to a company. For now, each user can only have one.",
+    "goToAccount": "Go to account",
     "roles": {
       "owner": "Owner",
       "admin": "Admin",

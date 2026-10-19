@@ -71,6 +71,7 @@ Uma plataforma que:
 - IA de extração/pesquisa semântica (prevista, não implementada).
 - `PostGIS`, `pgvector` e pesquisa geográfica avançada.
 - Microserviços, Kubernetes, `Redis` e sistemas de `jobs` distribuídos.
+- Múltiplas empresas por utilizador (Pós-MVP).
 - Mais de dois locales iniciais.
 
 > Ver [12 — Decisões abertas](./12-decisoes-abertas.md) para o que fica deliberadamente por decidir.

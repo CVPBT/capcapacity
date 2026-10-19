@@ -59,7 +59,9 @@
     "subtitle": "Dá um nome à tua empresa para começares a publicar capacidade.",
     "companyName": "Nome da empresa",
     "create": "Criar empresa",
-    "error": "Não foi possível criar a empresa."
+    "error": "Não foi possível criar a empresa.",
+    "alreadyHaveCompany": "Já tens uma empresa associada. Por agora, cada utilizador só pode ter uma.",
+    "goToAccount": "Ir para a conta"
   },
   "Team": {
     "title": "Equipa",
@@ -77,6 +79,8 @@
     "acceptTitle": "Aceitar convite",
     "accept": "Aceitar convite",
     "acceptError": "Não foi possível aceitar o convite.",
+    "alreadyInCompany": "Já pertences a uma empresa. Por agora, cada utilizador só pode ter uma.",
+    "goToAccount": "Ir para a conta",
     "roles": {
       "owner": "Proprietário",
       "admin": "Administrador",

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 function slugify(value: string) {
@@ -21,9 +21,22 @@ function slugify(value: string) {
 export default function CreateCompanyForm() {
   const t = useTranslations("Onboarding");
   const router = useRouter();
+  const { data: organizations, isPending: isLoadingOrganizations } =
+    authClient.useListOrganizations();
   const [name, setName] = useState("");
   const [hasError, setHasError] = useState(false);
   const [pending, setPending] = useState(false);
+
+  if (!isLoadingOrganizations && organizations && organizations.length > 0) {
+    return (
+      <div className="flex flex-col gap-2 text-sm">
+        <p className="text-neutral-600">{t("alreadyHaveCompany")}</p>
+        <Link href="/account" className="underline">
+          {t("goToAccount")}
+        </Link>
+      </div>
+    );
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

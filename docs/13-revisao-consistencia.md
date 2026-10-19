@@ -447,7 +447,28 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 17. Decisões de coerência adotadas
+## 17. Revisão 15 — uma empresa por utilizador (2026-10-19)
+
+Âmbito: impor a regra de produto “uma empresa por utilizador”.
+
+### 17.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Criação | `allowUserToCreateOrganization` bloqueia a segunda empresa |
+| Convites | `beforeAddMember` e `beforeAcceptInvitation` bloqueiam quem já tem empresa |
+| UI | onboarding e aceitar convite mostram aviso + link para a conta |
+| Docs | [F-TEAM-05](./05-funcionalidades.md#f-team-05--múltiplas-empresas-por-utilizador--pós-mvp) marcado como restrição atual |
+
+### 17.2 Verificações
+
+- 1ª empresa → 200; 2ª empresa → 403.
+- Convidado **sem** empresa aceita → 200; convidado **com** empresa → 400 com mensagem.
+- Testes e2e `one-company.spec.ts` (2/2).
+
+---
+
+## 18. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -464,7 +485,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 18. Matriz de rastreabilidade cruzada
+## 19. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -493,7 +514,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 19. Limitações desta revisão
+## 20. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -504,7 +525,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 20. Quando repetir esta revisão
+## 21. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -531,9 +552,10 @@ Repetir sempre que:
 | 2026-10-19 | 12 | tRPC montado (contexto, procedures, routers, handler, cliente) | verificado por HTTP e por page; checks verdes |
 | 2026-10-19 | 13 | Fase 3 concluída: access control, convites/equipa e testes de isolamento | 8/8 testes; checks verdes |
 | 2026-10-19 | 14 | Fase 4: ofertas/necessidades (validação, routers, formulário dinâmico, listagens) | 14/14 testes; checks verdes |
+| 2026-10-19 | 15 | Uma empresa por utilizador (criação e convites bloqueados no servidor) | 2/2 e2e; checks verdes |
 
 ---
 
-## 21. Documentos relacionados
+## 22. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

@@ -84,6 +84,7 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [x] Implementar convites e gestão de membros ([F-TEAM-03](./05-funcionalidades.md#f-team-03--convidar-e-gerir-membros--mvp)): página `equipa` (listar, convidar, alterar papel, remover) e `aceitar-convite/[id]`.
 - [x] Implementar `organizationProcedure` + helpers de papel (tRPC montado).
 - [x] Testes de isolamento entre organizações ([10 §8](./10-seguranca.md#8-autorização-e-isolamento-entre-empresas)).
+- [x] Restringir a **uma empresa por utilizador** (criação e aceitação de convites).
 - [x] Rate limiting e verificação de `Origin` (aplicados pelo Better Auth nas rotas de autenticação).
 
 **Critérios de saída:** ✅ o fluxo do [marco M1](#4-primeiro-objetivo-concreto-marco-m1) funciona end-to-end; ✅ testes de autorização passam.
