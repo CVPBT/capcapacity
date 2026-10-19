@@ -90,16 +90,16 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 ### Fase 4 — Ofertas e necessidades
 
-- [ ] Criar categorias e definições de atributos (seed/route handler) ([F-CAT-01/02](./05-funcionalidades.md#5-cat--categorias-e-atributos)).
-- [ ] Implementar ofertas ([F-OFF-01/02/03](./05-funcionalidades.md#6-off--ofertas)).
-- [ ] Implementar necessidades ([F-NEED-01/02](./05-funcionalidades.md#7-need--necessidades)).
-- [ ] Guardar atributos flexíveis em `JSONB` com validação Zod contra as definições.
-- [ ] Formulários dinâmicos por categoria (Client Components).
-- [ ] Pesquisa e filtros básicos ([F-DISC-01/02](./05-funcionalidades.md#8-disc--descoberta-e-pesquisa)).
+- [x] Criar categorias e definições de atributos (`category.list` / `category.attributes`; seed já existente) ([F-CAT-01/02](./05-funcionalidades.md#5-cat--categorias-e-atributos)).
+- [x] Implementar ofertas ([F-OFF-01/02/03](./05-funcionalidades.md#6-off--ofertas)): `offer.create/update/archive/listMine/listPublic/byId` + páginas de criar/listar.
+- [x] Implementar necessidades ([F-NEED-01/02](./05-funcionalidades.md#7-need--necessidades)): `need.*` (mesma forma) + páginas.
+- [x] Guardar atributos flexíveis em `JSONB` com validação contra as definições (forma por Zod; regras por tipo no serviço).
+- [x] Formulários dinâmicos por categoria (Client Components).
+- [ ] Pesquisa e filtros básicos ([F-DISC-01/02](./05-funcionalidades.md#8-disc--descoberta-e-pesquisa)): os routers já aceitam `categoryId`; falta a **UI pública** de listagem/filtros.
 
 **Pós-MVP:** tradução do catálogo (categorias/atributos) ([F-I18N-03](./05-funcionalidades.md#f-i18n-03--catálogo-traduzido--pós-mvp)).
 
-**Critérios de saída:** publicar oferta e necessidade com atributos corretos; filtros devolvem resultados coerentes.
+**Critérios de saída:** ✅ publicar oferta e necessidade com atributos corretos; falta a UI de filtros públicos.
 
 ### Fase 5 — Matching
 

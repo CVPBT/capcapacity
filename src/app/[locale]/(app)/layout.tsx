@@ -29,6 +29,12 @@ export default async function AppLayout({ children, params }: Props) {
           <Link href="/equipa" className="hover:underline">
             {t("team")}
           </Link>
+          <Link href="/app/ofertas" className="hover:underline">
+            {t("offers")}
+          </Link>
+          <Link href="/app/necessidades" className="hover:underline">
+            {t("needs")}
+          </Link>
         </nav>
 
         <Suspense

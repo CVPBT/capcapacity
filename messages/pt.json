@@ -16,6 +16,8 @@
     "account": "Conta",
     "organization": "Empresa",
     "team": "Equipa",
+    "offers": "Ofertas",
+    "needs": "Necessidades",
     "signIn": "Entrar",
     "signUp": "Criar conta"
   },
@@ -77,5 +79,25 @@
       "member": "Membro",
       "viewer": "Observador"
     }
+  },
+  "Listings": {
+    "offers": "Ofertas",
+    "needs": "Necessidades",
+    "myOffers": "As minhas ofertas",
+    "myNeeds": "As minhas necessidades",
+    "newOffer": "Nova oferta",
+    "newNeed": "Nova necessidade",
+    "category": "Categoria",
+    "title": "Título",
+    "description": "Descrição",
+    "attributes": "Atributos",
+    "status": "Estado",
+    "draft": "Rascunho",
+    "active": "Publicado",
+    "submit": "Guardar",
+    "empty": "Ainda não publicaste nada.",
+    "error": "Não foi possível guardar.",
+    "required": "obrigatório",
+    "chooseCategory": "Escolhe uma categoria"
   }
 }

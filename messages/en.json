@@ -16,6 +16,8 @@
     "account": "Account",
     "organization": "Company",
     "team": "Team",
+    "offers": "Offers",
+    "needs": "Needs",
     "signIn": "Sign in",
     "signUp": "Sign up"
   },
@@ -77,5 +79,25 @@
       "member": "Member",
       "viewer": "Viewer"
     }
+  },
+  "Listings": {
+    "offers": "Offers",
+    "needs": "Needs",
+    "myOffers": "My offers",
+    "myNeeds": "My needs",
+    "newOffer": "New offer",
+    "newNeed": "New need",
+    "category": "Category",
+    "title": "Title",
+    "description": "Description",
+    "attributes": "Attributes",
+    "status": "Status",
+    "draft": "Draft",
+    "active": "Published",
+    "submit": "Save",
+    "empty": "You haven't published anything yet.",
+    "error": "Could not save.",
+    "required": "required",
+    "chooseCategory": "Choose a category"
   }
 }

@@ -1,0 +1,83 @@
+import { z } from "zod";
+import {
+  organizationProcedure,
+  publicProcedure,
+  router,
+} from "@/server/api/trpc";
+import {
+  archiveNeed,
+  createNeed,
+  getNeedById,
+  listMineNeeds,
+  listPublicNeeds,
+  updateNeed,
+} from "@/server/modules/needs/service";
+
+const attributesSchema = z.record(z.string(), z.unknown());
+const statusSchema = z.enum(["DRAFT", "ACTIVE", "PAUSED"]);
+
+const createInput = z.object({
+  categoryId: z.string().min(1),
+  title: z.string().min(3).max(120),
+  description: z.string().max(5000).optional(),
+  attributes: attributesSchema.default({}),
+  status: statusSchema.default("DRAFT"),
+});
+
+const updateInput = createInput.partial().extend({
+  needId: z.string().min(1),
+});
+
+export const needRouter = router({
+  create: organizationProcedure.input(createInput).mutation(({ ctx, input }) =>
+    createNeed({
+      db: ctx.db,
+      organizationId: ctx.activeOrganizationId,
+      role: ctx.membership.role,
+      input,
+    }),
+  ),
+
+  update: organizationProcedure
+    .input(updateInput)
+    .mutation(({ ctx, input }) => {
+      const { needId, ...data } = input;
+
+      return updateNeed({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        role: ctx.membership.role,
+        needId,
+        input: data,
+      });
+    }),
+
+  archive: organizationProcedure
+    .input(z.object({ needId: z.string().min(1) }))
+    .mutation(({ ctx, input }) =>
+      archiveNeed({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        role: ctx.membership.role,
+        needId: input.needId,
+      }),
+    ),
+
+  listMine: organizationProcedure.query(({ ctx }) =>
+    listMineNeeds({ db: ctx.db, organizationId: ctx.activeOrganizationId }),
+  ),
+
+  listPublic: publicProcedure
+    .input(
+      z.object({
+        categoryId: z.string().optional(),
+        cursor: z.string().optional(),
+        limit: z.number().int().min(1).max(50).default(20),
+      }),
+    )
+    .query(({ ctx, input }) => listPublicNeeds({ db: ctx.db, ...input })),
+
+  byId: publicProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .query(({ ctx, input }) => getNeedById({ db: ctx.db, id: input.id })),
+});

@@ -423,7 +423,31 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 16. Decisões de coerência adotadas
+## 16. Revisão 14 — Fase 4: ofertas e necessidades (2026-10-19)
+
+Âmbito: publicar ofertas e necessidades com atributos flexíveis validados por categoria.
+
+### 16.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Validação | `validateAttributes` por tipo/regras (obrigatório, min/max, options) e testes |
+| Routers | `category.list/attributes`, `offer.*` e `need.*` (create/update/archive/listMine/listPublic/byId) |
+| Serviços | `offers` e `needs` com isolamento por `organizationId` e verificação de papel |
+| UI | formulário dinâmico por categoria + listagens `app/ofertas` e `app/necessidades` |
+| Proxy | segmento `app` adicionado às rotas protegidas |
+
+### 16.2 Verificações
+
+- Oferta válida criada com atributos em `JSONB`; oferta sem atributo obrigatório → `BAD_REQUEST`.
+- Necessidade criada e listada.
+- `viewer` não pode criar ofertas (teste de isolamento).
+- `/pt/app/ofertas` e `/pt/app/necessidades` 200 com sessão; 307 sem sessão.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (14/14) e `pnpm build` passam.
+
+---
+
+## 17. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -440,7 +464,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 17. Matriz de rastreabilidade cruzada
+## 18. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -469,7 +493,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 18. Limitações desta revisão
+## 19. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -480,7 +504,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 19. Quando repetir esta revisão
+## 20. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -506,9 +530,10 @@ Repetir sempre que:
 | 2026-10-19 | 11 | Área `(app)` com Partial Prerendering (sem `instant = false`) | 3 problemas encontrados e resolvidos; checks verdes |
 | 2026-10-19 | 12 | tRPC montado (contexto, procedures, routers, handler, cliente) | verificado por HTTP e por page; checks verdes |
 | 2026-10-19 | 13 | Fase 3 concluída: access control, convites/equipa e testes de isolamento | 8/8 testes; checks verdes |
+| 2026-10-19 | 14 | Fase 4: ofertas/necessidades (validação, routers, formulário dinâmico, listagens) | 14/14 testes; checks verdes |
 
 ---
 
-## 20. Documentos relacionados
+## 21. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

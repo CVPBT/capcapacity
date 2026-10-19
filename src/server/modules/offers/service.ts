@@ -1,0 +1,196 @@
+import { TRPCError } from "@trpc/server";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { assertRole } from "@/server/api/trpc";
+import {
+  AttributeValidationError,
+  validateAttributes,
+} from "@/server/modules/categories/attributes";
+
+export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
+
+export type CreateListingInput = {
+  categoryId: string;
+  title: string;
+  description?: string;
+  attributes?: Record<string, unknown>;
+  status?: ListingStatus;
+};
+
+export type UpdateListingInput = Partial<CreateListingInput>;
+
+type Db = PrismaClient;
+
+function assertCanWrite(role: string) {
+  assertRole(role, ["owner", "admin", "member"]);
+}
+
+function assertValidAttributes(
+  definitions: Parameters<typeof validateAttributes>[0],
+  attributes: Record<string, unknown>,
+) {
+  try {
+    return validateAttributes(definitions, attributes);
+  } catch (error) {
+    if (error instanceof AttributeValidationError) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Atributos inválidos",
+        cause: error,
+      });
+    }
+
+    throw error;
+  }
+}
+
+async function getCategoryWithDefinitions(db: Db, categoryId: string) {
+  const category = await db.category.findUnique({
+    where: { id: categoryId },
+    include: { attributeDefinitions: true },
+  });
+
+  if (!category) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Categoria inválida" });
+  }
+
+  return category;
+}
+
+export async function createOffer(args: {
+  db: Db;
+  organizationId: string;
+  role: string;
+  input: CreateListingInput;
+}) {
+  const { db, organizationId, role, input } = args;
+  assertCanWrite(role);
+
+  const category = await getCategoryWithDefinitions(db, input.categoryId);
+  const attributes = assertValidAttributes(
+    category.attributeDefinitions,
+    input.attributes ?? {},
+  );
+
+  return db.offer.create({
+    data: {
+      organizationId,
+      categoryId: category.id,
+      title: input.title,
+      description: input.description,
+      attributes: attributes as Prisma.InputJsonValue,
+      status: input.status ?? "DRAFT",
+    },
+  });
+}
+
+export async function updateOffer(args: {
+  db: Db;
+  organizationId: string;
+  role: string;
+  offerId: string;
+  input: UpdateListingInput;
+}) {
+  const { db, organizationId, role, offerId, input } = args;
+  assertCanWrite(role);
+
+  const existing = await db.offer.findFirst({
+    where: { id: offerId, organizationId },
+    select: { id: true, categoryId: true },
+  });
+
+  if (!existing) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  const attributes = input.attributes
+    ? assertValidAttributes(
+        (
+          await getCategoryWithDefinitions(
+            db,
+            input.categoryId ?? existing.categoryId,
+          )
+        ).attributeDefinitions,
+        input.attributes,
+      )
+    : undefined;
+
+  return db.offer.update({
+    where: { id: offerId },
+    data: {
+      categoryId: input.categoryId,
+      title: input.title,
+      description: input.description,
+      status: input.status,
+      attributes: attributes as Prisma.InputJsonValue | undefined,
+    },
+  });
+}
+
+export async function archiveOffer(args: {
+  db: Db;
+  organizationId: string;
+  role: string;
+  offerId: string;
+}) {
+  const { db, organizationId, role, offerId } = args;
+  assertCanWrite(role);
+
+  const existing = await db.offer.findFirst({
+    where: { id: offerId, organizationId },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  return db.offer.update({
+    where: { id: offerId },
+    data: { status: "ARCHIVED" },
+  });
+}
+
+export function listMineOffers(args: { db: Db; organizationId: string }) {
+  return args.db.offer.findMany({
+    where: { organizationId: args.organizationId },
+    include: { category: { select: { name: true, slug: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function listPublicOffers(args: {
+  db: Db;
+  categoryId?: string;
+  cursor?: string;
+  limit: number;
+}) {
+  const { db, categoryId, cursor, limit } = args;
+
+  const items = await db.offer.findMany({
+    where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
+    include: {
+      category: { select: { name: true, slug: true } },
+      organization: { select: { name: true, slug: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+
+  const next = items.length > limit ? items[limit] : undefined;
+
+  return {
+    items: items.slice(0, limit),
+    nextCursor: next?.id ?? null,
+  };
+}
+
+export function getOfferById(args: { db: Db; id: string }) {
+  return args.db.offer.findFirst({
+    where: { id: args.id, status: "ACTIVE" },
+    include: {
+      category: { select: { name: true, slug: true } },
+      organization: { select: { name: true, slug: true } },
+    },
+  });
+}

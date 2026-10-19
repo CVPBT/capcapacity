@@ -1,0 +1,83 @@
+import { z } from "zod";
+import {
+  organizationProcedure,
+  publicProcedure,
+  router,
+} from "@/server/api/trpc";
+import {
+  archiveOffer,
+  createOffer,
+  getOfferById,
+  listMineOffers,
+  listPublicOffers,
+  updateOffer,
+} from "@/server/modules/offers/service";
+
+const attributesSchema = z.record(z.string(), z.unknown());
+const statusSchema = z.enum(["DRAFT", "ACTIVE", "PAUSED"]);
+
+const createInput = z.object({
+  categoryId: z.string().min(1),
+  title: z.string().min(3).max(120),
+  description: z.string().max(5000).optional(),
+  attributes: attributesSchema.default({}),
+  status: statusSchema.default("DRAFT"),
+});
+
+const updateInput = createInput.partial().extend({
+  offerId: z.string().min(1),
+});
+
+export const offerRouter = router({
+  create: organizationProcedure.input(createInput).mutation(({ ctx, input }) =>
+    createOffer({
+      db: ctx.db,
+      organizationId: ctx.activeOrganizationId,
+      role: ctx.membership.role,
+      input,
+    }),
+  ),
+
+  update: organizationProcedure
+    .input(updateInput)
+    .mutation(({ ctx, input }) => {
+      const { offerId, ...data } = input;
+
+      return updateOffer({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        role: ctx.membership.role,
+        offerId,
+        input: data,
+      });
+    }),
+
+  archive: organizationProcedure
+    .input(z.object({ offerId: z.string().min(1) }))
+    .mutation(({ ctx, input }) =>
+      archiveOffer({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        role: ctx.membership.role,
+        offerId: input.offerId,
+      }),
+    ),
+
+  listMine: organizationProcedure.query(({ ctx }) =>
+    listMineOffers({ db: ctx.db, organizationId: ctx.activeOrganizationId }),
+  ),
+
+  listPublic: publicProcedure
+    .input(
+      z.object({
+        categoryId: z.string().optional(),
+        cursor: z.string().optional(),
+        limit: z.number().int().min(1).max(50).default(20),
+      }),
+    )
+    .query(({ ctx, input }) => listPublicOffers({ db: ctx.db, ...input })),
+
+  byId: publicProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .query(({ ctx, input }) => getOfferById({ db: ctx.db, id: input.id })),
+});

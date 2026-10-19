@@ -143,6 +143,8 @@ output: {
 
 > Conjunto de partida; não é contrato definitivo. Todas as procedures de organização validam sessão, associação, papel e propriedade do recurso.
 
+> **Implementado:** `me.get`, `organization.profile`/`updateProfile`, `category.list`/`attributes` e `offer.*`/`need.*` (`create`, `update`, `archive`, `listMine`, `listPublic`, `byId`).
+
 ### 6.1 Catálogo público
 | Procedure | Tipo | Descrição |
 |---|---|---|

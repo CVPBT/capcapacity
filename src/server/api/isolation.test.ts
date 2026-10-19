@@ -57,4 +57,18 @@ describe("isolamento entre organizações", () => {
       caller.organization.updateProfile({ description: "tentativa" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+
+  it("nega criação de oferta a um viewer", async () => {
+    const caller = appRouter.createCaller(
+      buildContext({
+        session,
+        activeOrganizationId: "org-1",
+        membership: { id: "member-1", role: "viewer" },
+      }),
+    );
+
+    await expect(
+      caller.offer.create({ categoryId: "cat-1", title: "Oferta de teste" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
 });
