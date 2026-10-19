@@ -376,7 +376,31 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 14. Decisões de coerência adotadas
+## 14. Revisão 12 — montagem do tRPC (2026-10-19)
+
+Âmbito: montar o tRPC (contexto, procedures, routers, handler e cliente) e ligar o `organizationProcedure`.
+
+### 14.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| tRPC | `src/server/api/trpc.ts` (contexto + `publicProcedure`/`protectedProcedure`/`organizationProcedure` e `assertRole`) |
+| Routers | `me` (`me.get`) e `organization` (`profile`, `updateProfile`) |
+| Handler | `/api/trpc/[trpc]` (`fetchRequestHandler`) |
+| Caller | `src/server/api/caller.ts` (RSC) |
+| Cliente | `src/lib/trpc/react.tsx` + provider no layout `[locale]` |
+| Serialização | `superjson` (a serialização de `Decimal` fica para a Fase 5 — D23) |
+| Dependências | `@trpc/server`, `@trpc/client`, `@trpc/react-query`, `@tanstack/react-query`, `superjson`, `zod` |
+
+### 14.2 Verificações
+
+- `GET /api/trpc/me.get` com cookie → 200 `{ user, activeOrganizationId, role: "owner" }`.
+- `/pt/conta` mostra o papel (via caller) e mantém o gate do proxy (sem cookie → 307).
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (5/5) e `pnpm build` passam.
+
+---
+
+## 15. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -393,7 +417,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 15. Matriz de rastreabilidade cruzada
+## 16. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -422,7 +446,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 16. Limitações desta revisão
+## 17. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -433,7 +457,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 17. Quando repetir esta revisão
+## 18. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -457,9 +481,10 @@ Repetir sempre que:
 | 2026-10-19 | 9 | Fase 2: schema (Better Auth + domínio), migração `init`, seed e testes de integração | 4 problemas encontrados e resolvidos; 5/5 testes verdes |
 | 2026-10-19 | 10 | Fase 3: Better Auth ligado (auth, sessões, organizações) + fluxo M1 | 4 problemas encontrados e resolvidos; checks verdes |
 | 2026-10-19 | 11 | Área `(app)` com Partial Prerendering (sem `instant = false`) | 3 problemas encontrados e resolvidos; checks verdes |
+| 2026-10-19 | 12 | tRPC montado (contexto, procedures, routers, handler, cliente) | verificado por HTTP e por page; checks verdes |
 
 ---
 
-## 18. Documentos relacionados
+## 19. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

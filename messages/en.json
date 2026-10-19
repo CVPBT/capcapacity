@@ -42,6 +42,7 @@
   "Account": {
     "title": "Account",
     "signedInAs": "Signed in as",
+    "role": "Role",
     "organization": "Active company",
     "noOrganization": "You don't have a company yet.",
     "goToOnboarding": "Create company"

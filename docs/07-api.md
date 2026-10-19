@@ -45,16 +45,17 @@ src/server/api/
 ```ts
 type Context = {
   db: PrismaClient;
-  session: Session | null;
-  user: User | null;
-  activeOrganizationId: string | null;
-  membership: { role: Role } | null;
-  locale: string;
+  session: { session: Session; user: User } | null;
   headers: Headers;
+  locale: Locale; // "pt" | "en"
+  activeOrganizationId: string | null;
+  membership: { id: string; role: string } | null;
 };
 ```
 
 > `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
+
+> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me` e `organization`, handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. Os restantes routers entram com as fases (ofertas, necessidades, matching).
 
 ---
 

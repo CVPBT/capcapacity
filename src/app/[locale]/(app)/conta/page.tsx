@@ -2,8 +2,8 @@ import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
+import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
-import { getSession } from "@/server/auth/session";
 
 export default async function AccountPage() {
   const t = await getTranslations("Account");
@@ -24,15 +24,20 @@ export default async function AccountPage() {
 
 async function AccountContent() {
   const t = await getTranslations("Account");
-  const session = await getSession();
-  const organizations = await auth.api.listOrganizations({
-    headers: await headers(),
-  });
+  const caller = await createCaller();
+  const [me, organizations] = await Promise.all([
+    caller.me.get(),
+    auth.api.listOrganizations({ headers: await headers() }),
+  ]);
 
   return (
     <>
       <p className="text-sm text-neutral-600">
-        {t("signedInAs")} <strong>{session?.user.email}</strong>
+        {t("signedInAs")} <strong>{me.user.email}</strong>
+      </p>
+
+      <p className="text-sm text-neutral-600">
+        {t("role")}: <strong>{me.role ?? "—"}</strong>
       </p>
 
       <section className="flex flex-col gap-2">

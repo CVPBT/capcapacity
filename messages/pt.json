@@ -42,6 +42,7 @@
   "Account": {
     "title": "Conta",
     "signedInAs": "Sessão iniciada como",
+    "role": "Papel",
     "organization": "Empresa ativa",
     "noOrganization": "Ainda não tens empresa associada.",
     "goToOnboarding": "Criar empresa"
