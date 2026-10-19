@@ -2,9 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useRouter } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
@@ -112,7 +115,7 @@ export default function ListingForm({
         await createNeed.mutateAsync(payload);
       }
 
-      router.push(kind === "offer" ? "/app/offers" : "/app/needs");
+      router.push(kind === "offer" ? "/company/offers" : "/company/needs");
       router.refresh();
     } catch {
       setHasError(true);
@@ -185,9 +188,9 @@ export default function ListingForm({
       case "OBJECT": {
         const objectValue = values[definition.key];
         return (
-          <textarea
+          <Textarea
             id={id}
-            className="min-h-20 rounded-md border border-neutral-300 p-2 font-mono text-sm"
+            className="min-h-20 font-mono"
             value={
               objectText[definition.key] ??
               (objectValue === undefined ? "" : JSON.stringify(objectValue))
@@ -216,10 +219,9 @@ export default function ListingForm({
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Label htmlFor="categoryId">{t("category")}</Label>
-        <select
+        <Select
           id="categoryId"
           required
-          className="h-9 rounded-md border border-neutral-300 bg-white px-2"
           value={categoryId}
           onChange={(event) => {
             setCategoryId(event.target.value);
@@ -235,7 +237,7 @@ export default function ListingForm({
               {category.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -252,9 +254,8 @@ export default function ListingForm({
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="description">{t("description")}</Label>
-        <textarea
+        <Textarea
           id="description"
-          className="min-h-24 rounded-md border border-neutral-300 p-2 text-sm"
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
@@ -280,20 +281,17 @@ export default function ListingForm({
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="status">{t("status")}</Label>
-        <select
+        <Select
           id="status"
-          className="h-9 rounded-md border border-neutral-300 bg-white px-2"
           value={status}
           onChange={(event) => setStatus(event.target.value as Status)}
         >
           <option value="DRAFT">{t("draft")}</option>
           <option value="ACTIVE">{t("active")}</option>
-        </select>
+        </Select>
       </div>
 
-      {hasError ? (
-        <p className="text-sm text-destructive">{t("error")}</p>
-      ) : null}
+      {hasError ? <Alert variant="danger" title={t("error")} /> : null}
 
       <Button type="submit" disabled={pending || !categoryId}>
         {t("submit")}

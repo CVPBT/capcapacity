@@ -30,7 +30,7 @@ export default function SignInForm() {
       return;
     }
 
-    router.push("/account");
+    router.push("/company");
     router.refresh();
   }
 

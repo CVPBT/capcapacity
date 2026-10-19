@@ -55,22 +55,19 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/forgot-password` | Recuperação de palavra-passe | RSC + form cliente | Público |
 | `/reset-password` | Definição de nova palavra-passe | RSC + form cliente | Público |
 | `/onboarding` | Onboarding (criar empresa) | RSC + form cliente | Autenticado |
-| `/account` | Definições de conta | RSC + form cliente | Autenticado |
-| `/account/sessions` | Sessões ativas | RSC + tabela cliente | Autenticado |
-| `/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
-| `/company` | Perfil da empresa | RSC + form cliente | Autenticado |
+| `/account` | Definições de conta, segurança e privacidade | RSC + form cliente | Autenticado |
+| `/company` | Perfil da empresa (nome, descrição, website, localização) | RSC + form cliente | Autenticado |
+| `/company/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
+| `/company/offers` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
+| `/company/offers/new` | Criar oferta (formulário dinâmico) | Client | Autenticado |
+| `/company/offers/[id]/edit` | Editar oferta | Client | Autenticado |
+| `/company/needs` | Necessidades da empresa | RSC + filtros cliente | Autenticado |
+| `/company/needs/new` | Criar necessidade | Client | Autenticado |
+| `/company/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
+| `/discover` | Correspondências da empresa, filtráveis por publicação | Client | Autenticado |
 | `/subscription` | Subscrição e faturação | RSC | Autenticado |
 | `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
-| `/app/offers` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
-| `/app/offers/new` | Criar oferta (formulário dinâmico) | Client | Autenticado |
-| `/app/offers/[id]/edit` | Editar oferta | Client | Autenticado |
-| `/app/needs` | Necessidades da empresa | RSC + filtros cliente | Autenticado |
-| `/app/needs/new` | Criar necessidade | Client | Autenticado |
-| `/app/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
 | `/app/search` | Pesquisa avançada | Client | Autenticado |
-| `/app/matches` | Resultados de matching | Client | Autenticado |
-| `/app/matches/[id]` | Detalhe e explicação | Client | Autenticado |
-| `/app/compare` | Comparação de compatibilidade | Client | Autenticado |
 | `/app/notifications` | Notificações interativas / chat | Client | Futuro |
 | `/admin` | Painel administrativo | RSC | Admin |
 | `/admin/categories` | Catálogo | RSC + tabela cliente | Admin |
@@ -148,7 +145,7 @@ const { data, isLoading } = trpc.offer.list.useQuery({ limit: 20 });
 const createOffer = trpc.offer.create.useMutation({
   onSuccess: () => {
     router.refresh();
-    router.push("/app/offers");
+    router.push("/company/offers");
   },
 });
 ```
@@ -164,6 +161,10 @@ const createOffer = trpc.offer.create.useMutation({
 ---
 
 ## 6. Design system
+
+> A fundação visual, os tokens e as regras de contraste estão em
+> [14 — Fundação visual](./14-design-system.md). A fonte de verdade dos tokens
+> é `src/app/globals.css`.
 
 - **Tailwind** define espaçamento, tipografia, cor e estados.
 - **shadcn/ui** fornece a base de componentes (botões, diálogos, formulários, tabelas), copiada para o repositório e adaptável.

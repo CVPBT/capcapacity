@@ -22,7 +22,7 @@ export default function AcceptInvitation({
     return (
       <div className="flex flex-col gap-2 text-sm">
         <p className="text-neutral-600">{t("alreadyInCompany")}</p>
-        <Link href="/account" className="underline">
+        <Link href="/company" className="underline">
           {t("goToAccount")}
         </Link>
       </div>
@@ -50,7 +50,7 @@ export default function AcceptInvitation({
     }
 
     setPending(false);
-    router.push("/account");
+    router.push("/company");
     router.refresh();
   }
 

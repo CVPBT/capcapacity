@@ -5,9 +5,12 @@ export default async function TeamPage() {
   const t = await getTranslations("Team");
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-h3">{t("title")}</h2>
+        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      </div>
       <TeamManager />
-    </div>
+    </section>
   );
 }

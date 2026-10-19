@@ -1,8 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import LocaleSwitcher from "@/components/locale-switcher";
+import { AppNav } from "@/components/shared/app-nav";
+import { Brand } from "@/components/shared/brand";
+import { Skeleton } from "@/components/ui/skeleton";
 import SignOutButton from "@/features/account/components/sign-out-button";
-import { Link } from "@/i18n/navigation";
 import { requireSession } from "@/server/auth/session";
 
 type Props = {
@@ -17,37 +19,55 @@ export default async function AppLayout({ children, params }: Props) {
   const t = await getTranslations("Nav");
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
-        <nav className="flex items-center gap-4 text-sm">
-          <Link href="/account" className="hover:underline">
-            {t("account")}
-          </Link>
-          <Link href="/onboarding" className="hover:underline">
-            {t("organization")}
-          </Link>
-          <Link href="/team" className="hover:underline">
-            {t("team")}
-          </Link>
-          <Link href="/app/offers" className="hover:underline">
-            {t("offers")}
-          </Link>
-          <Link href="/app/needs" className="hover:underline">
-            {t("needs")}
-          </Link>
-        </nav>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-[78rem] px-5 sm:px-8">
+          <div className="flex h-16 items-center gap-4">
+            <Brand />
 
-        <Suspense
-          fallback={
-            <div className="h-8 w-56 animate-pulse rounded-md bg-neutral-100" />
-          }
-        >
-          <AppUser locale={locale} />
-        </Suspense>
+            <div className="hidden flex-1 lg:block">
+              <Suspense fallback={<NavFallback />}>
+                <AppNav />
+              </Suspense>
+            </div>
+
+            <div className="ml-auto flex items-center gap-3">
+              <Suspense
+                fallback={<Skeleton className="hidden h-7 w-44 sm:block" />}
+              >
+                <AppUser locale={locale} />
+              </Suspense>
+            </div>
+          </div>
+
+          <div className="pb-3 lg:hidden">
+            <Suspense fallback={<NavFallback />}>
+              <AppNav />
+            </Suspense>
+          </div>
+        </div>
       </header>
 
-      <main className="py-8">{children}</main>
+      <main className="mx-auto w-full max-w-[78rem] flex-1 px-5 py-8 sm:px-8 sm:py-10">
+        {children}
+      </main>
+
+      <footer className="border-t border-border bg-surface">
+        <div className="mx-auto flex max-w-[78rem] items-center justify-between gap-4 px-5 py-4 text-xs text-muted-foreground sm:px-8">
+          <p>CapCapacity</p>
+          <p>{t("clientArea")}</p>
+        </div>
+      </footer>
     </div>
+  );
+}
+
+function NavFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-9 w-56 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none"
+    />
   );
 }
 
@@ -55,9 +75,13 @@ async function AppUser({ locale }: { locale: string }) {
   const session = await requireSession(locale);
 
   return (
-    <div className="flex items-center gap-3 text-sm text-neutral-500">
-      <span>{session.user.email}</span>
-      <LocaleSwitcher />
+    <div className="flex items-center gap-3 text-sm text-muted-foreground">
+      <span className="hidden max-w-44 truncate text-xs sm:block">
+        {session.user.email}
+      </span>
+      <div className="hidden sm:block">
+        <LocaleSwitcher />
+      </div>
       <SignOutButton />
     </div>
   );
