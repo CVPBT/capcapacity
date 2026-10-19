@@ -16,6 +16,55 @@ async function userHasOrganization(userId: string): Promise<boolean> {
   return memberships > 0;
 }
 
+// Apagar a conta não pode deixar empresas órfãs: se for o último membro, a
+// empresa (e publicações) é eliminada; se houver mais membros, garante que
+// fica pelo menos um `owner`.
+async function releaseOrganizations(userId: string): Promise<void> {
+  const db = getPrisma();
+  const memberships = await db.member.findMany({
+    where: { userId },
+    select: {
+      role: true,
+      organization: {
+        select: {
+          id: true,
+          members: {
+            where: { userId: { not: userId } },
+            select: { id: true, role: true },
+            orderBy: { createdAt: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  for (const membership of memberships) {
+    const { organization } = membership;
+
+    if (organization.members.length === 0) {
+      await db.organization.delete({ where: { id: organization.id } });
+      continue;
+    }
+
+    const hasOwner = organization.members.some(
+      (member) => member.role === "owner",
+    );
+
+    if (membership.role === "owner" && !hasOwner) {
+      const successor =
+        organization.members.find((member) => member.role === "admin") ??
+        organization.members[0];
+
+      if (successor) {
+        await db.member.update({
+          where: { id: successor.id },
+          data: { role: "owner" },
+        });
+      }
+    }
+  }
+}
+
 // Access control das organizações: papéis e permissões (`owner`, `admin`,
 // `member`, `viewer`) definidos em `@/lib/auth/access`.
 
@@ -57,6 +106,12 @@ export const auth = betterAuth({
         required: false,
         input: true,
         defaultValue: "pt",
+      },
+    },
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => {
+        await releaseOrganizations(user.id);
       },
     },
   },
