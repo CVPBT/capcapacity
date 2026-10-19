@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import ArchiveButton from "@/features/listings/components/archive-button";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
 
@@ -10,7 +11,7 @@ export default async function MyOffersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t("myOffers")}</h1>
-        <Link href="/app/ofertas/nova" className="text-sm underline">
+        <Link href="/app/offers/new" className="text-sm underline">
           {t("newOffer")}
         </Link>
       </div>
@@ -38,12 +39,26 @@ async function OffersList() {
   return (
     <ul className="flex flex-col gap-2">
       {offers.map((offer) => (
-        <li key={offer.id} className="rounded-md border p-3">
-          <div className="flex items-center justify-between gap-3">
+        <li
+          key={offer.id}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+        >
+          <div>
             <span className="font-medium">{offer.title}</span>
-            <span className="text-xs text-neutral-500">{offer.status}</span>
+            <p className="text-sm text-neutral-500">
+              {offer.category.name} ·{" "}
+              <span className="text-xs">{offer.status}</span>
+            </p>
           </div>
-          <p className="text-sm text-neutral-500">{offer.category.name}</p>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/app/offers/${offer.id}/edit`}
+              className="text-sm underline"
+            >
+              {t("edit")}
+            </Link>
+            <ArchiveButton kind="offer" id={offer.id} />
+          </div>
         </li>
       ))}
     </ul>

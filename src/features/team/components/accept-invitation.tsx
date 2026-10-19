@@ -37,7 +37,7 @@ export default function AcceptInvitation({
     }
 
     setPending(false);
-    router.push("/conta");
+    router.push("/account");
     router.refresh();
   }
 

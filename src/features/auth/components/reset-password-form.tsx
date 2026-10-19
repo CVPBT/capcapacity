@@ -41,7 +41,7 @@ export default function ResetPasswordForm() {
       return;
     }
 
-    router.push("/entrar");
+    router.push("/sign-in");
     router.refresh();
   }
 

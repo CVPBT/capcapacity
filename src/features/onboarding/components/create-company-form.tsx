@@ -44,7 +44,7 @@ export default function CreateCompanyForm() {
     await authClient.organization.setActive({ organizationId: data.id });
 
     setPending(false);
-    router.push("/conta");
+    router.push("/account");
     router.refresh();
   }
 

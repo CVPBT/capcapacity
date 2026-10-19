@@ -84,7 +84,7 @@ export default function SignUpForm() {
       </Button>
       <p className="text-sm text-neutral-500">
         {t("haveAccount")}{" "}
-        <Link href="/entrar" className="underline">
+        <Link href="/sign-in" className="underline">
           {t("signIn")}
         </Link>
       </p>

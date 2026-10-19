@@ -45,33 +45,37 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | Rota | Página | Tipo | Acesso |
 |---|---|---|---|
 | `/` | Landing page | RSC | Público |
-| `/empresas/[slug]` | Perfil público de empresa | RSC | Público |
-| `/ofertas/[id]` | Página pública de oferta | RSC | Público |
-| `/registar` | Registo | RSC + form cliente | Público |
-| `/entrar` | Login | RSC + form cliente | Público |
-| `/recuperar` | Recuperação de palavra-passe | RSC + form cliente | Público |
-| `/verificar-email` | Verificação de email | RSC | Público |
+| `/offers` | Listagem pública de ofertas | Client | Público |
+| `/offers/[id]` | Página pública de oferta | RSC | Público |
+| `/needs` | Listagem pública de necessidades | Client | Público |
+| `/needs/[id]` | Página pública de necessidade | RSC | Público |
+| `/companies/[slug]` | Perfil público de empresa | RSC | Público |
+| `/sign-up` | Registo | RSC + form cliente | Público |
+| `/sign-in` | Login | RSC + form cliente | Público |
+| `/forgot-password` | Recuperação de palavra-passe | RSC + form cliente | Público |
+| `/reset-password` | Definição de nova palavra-passe | RSC + form cliente | Público |
 | `/onboarding` | Onboarding (criar empresa) | RSC + form cliente | Autenticado |
-| `/conta` | Definições de conta | RSC + form cliente | Autenticado |
-| `/conta/sessoes` | Sessões ativas | RSC + tabela cliente | Autenticado |
-| `/equipa` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
-| `/empresa` | Perfil da empresa | RSC + form cliente | Autenticado |
-| `/subscricao` | Subscrição e faturação | RSC | Autenticado |
-| `/app/ofertas` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
-| `/app/ofertas/nova` | Criar oferta (formulário dinâmico) | Client | Autenticado |
-| `/app/ofertas/[id]` | Editar oferta | Client | Autenticado |
-| `/app/necessidades` | Necessidades da empresa | RSC + filtros cliente | Autenticado |
-| `/app/necessidades/nova` | Criar necessidade | Client | Autenticado |
-| `/app/necessidades/[id]` | Editar necessidade | Client | Autenticado |
-| `/app/pesquisa` | Pesquisa avançada | Client | Autenticado |
+| `/account` | Definições de conta | RSC + form cliente | Autenticado |
+| `/account/sessions` | Sessões ativas | RSC + tabela cliente | Autenticado |
+| `/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
+| `/company` | Perfil da empresa | RSC + form cliente | Autenticado |
+| `/subscription` | Subscrição e faturação | RSC | Autenticado |
+| `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
+| `/app/offers` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
+| `/app/offers/new` | Criar oferta (formulário dinâmico) | Client | Autenticado |
+| `/app/offers/[id]/edit` | Editar oferta | Client | Autenticado |
+| `/app/needs` | Necessidades da empresa | RSC + filtros cliente | Autenticado |
+| `/app/needs/new` | Criar necessidade | Client | Autenticado |
+| `/app/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
+| `/app/search` | Pesquisa avançada | Client | Autenticado |
 | `/app/matches` | Resultados de matching | Client | Autenticado |
 | `/app/matches/[id]` | Detalhe e explicação | Client | Autenticado |
-| `/app/comparar` | Comparação de compatibilidade | Client | Autenticado |
-| `/app/notificacoes` | Notificações interativas / chat | Client | Futuro |
+| `/app/compare` | Comparação de compatibilidade | Client | Autenticado |
+| `/app/notifications` | Notificações interativas / chat | Client | Futuro |
 | `/admin` | Painel administrativo | RSC | Admin |
-| `/admin/categorias` | Catálogo | RSC + tabela cliente | Admin |
-| `/admin/moderacao` | Moderação | Client | Admin |
-| `/ajuda`, `/legal/*` | Ajuda e páginas legais | RSC | Público |
+| `/admin/categories` | Catálogo | RSC + tabela cliente | Admin |
+| `/admin/moderation` | Moderação | Client | Admin |
+| `/help`, `/legal/*` | Ajuda e páginas legais | RSC | Público |
 
 > **Nota:** uma página pode ser RSC e conter um form cliente; a regra é não sobrepor controlo na **mesma região** do DOM.
 
@@ -144,7 +148,7 @@ const { data, isLoading } = trpc.offer.list.useQuery({ limit: 20 });
 const createOffer = trpc.offer.create.useMutation({
   onSuccess: () => {
     router.refresh();
-    router.push("/app/ofertas");
+    router.push("/app/offers");
   },
 });
 ```

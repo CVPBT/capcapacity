@@ -14,7 +14,7 @@ export default function SignOutButton() {
   function onSignOut() {
     startTransition(async () => {
       await authClient.signOut();
-      router.push("/entrar");
+      router.push("/sign-in");
       router.refresh();
     });
   }

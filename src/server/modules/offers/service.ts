@@ -194,3 +194,13 @@ export function getOfferById(args: { db: Db; id: string }) {
     },
   });
 }
+
+export function getOfferForOrganization(args: {
+  db: Db;
+  organizationId: string;
+  offerId: string;
+}) {
+  return args.db.offer.findFirst({
+    where: { id: args.offerId, organizationId: args.organizationId },
+  });
+}

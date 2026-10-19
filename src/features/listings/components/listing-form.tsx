@@ -9,6 +9,16 @@ import { useRouter } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type Kind = "offer" | "need";
+type Status = "DRAFT" | "ACTIVE" | "PAUSED";
+
+export type InitialListing = {
+  id: string;
+  categoryId: string;
+  title: string;
+  description: string | null;
+  status: string;
+  attributes: unknown;
+};
 
 type AttributeDefinition = {
   id: string;
@@ -19,22 +29,43 @@ type AttributeDefinition = {
   isRequired: boolean;
 };
 
-export default function ListingForm({ kind }: { kind: Kind }) {
+export default function ListingForm({
+  kind,
+  initial,
+}: {
+  kind: Kind;
+  initial?: InitialListing;
+}) {
   const t = useTranslations("Listings");
   const router = useRouter();
   const { data: categories, isLoading } = trpc.category.list.useQuery();
 
-  const [categoryId, setCategoryId] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<"DRAFT" | "ACTIVE">("DRAFT");
-  const [values, setValues] = useState<Record<string, unknown>>({});
+  const initialAttributes =
+    initial?.attributes && typeof initial.attributes === "object"
+      ? (initial.attributes as Record<string, unknown>)
+      : {};
+
+  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [status, setStatus] = useState<Status>(
+    (initial?.status as Status) ?? "DRAFT",
+  );
+  const [values, setValues] =
+    useState<Record<string, unknown>>(initialAttributes);
   const [objectText, setObjectText] = useState<Record<string, string>>({});
   const [hasError, setHasError] = useState(false);
 
   const createOffer = trpc.offer.create.useMutation();
   const createNeed = trpc.need.create.useMutation();
-  const pending = createOffer.isPending || createNeed.isPending;
+  const updateOffer = trpc.offer.update.useMutation();
+  const updateNeed = trpc.need.update.useMutation();
+
+  const pending =
+    createOffer.isPending ||
+    createNeed.isPending ||
+    updateOffer.isPending ||
+    updateNeed.isPending;
 
   const selected = useMemo(
     () => categories?.find((category) => category.id === categoryId),
@@ -70,12 +101,18 @@ export default function ListingForm({ kind }: { kind: Kind }) {
 
     try {
       if (kind === "offer") {
-        await createOffer.mutateAsync(payload);
+        if (initial) {
+          await updateOffer.mutateAsync({ ...payload, offerId: initial.id });
+        } else {
+          await createOffer.mutateAsync(payload);
+        }
+      } else if (initial) {
+        await updateNeed.mutateAsync({ ...payload, needId: initial.id });
       } else {
         await createNeed.mutateAsync(payload);
       }
 
-      router.push(kind === "offer" ? "/app/ofertas" : "/app/necessidades");
+      router.push(kind === "offer" ? "/app/offers" : "/app/needs");
       router.refresh();
     } catch {
       setHasError(true);
@@ -84,6 +121,7 @@ export default function ListingForm({ kind }: { kind: Kind }) {
 
   function renderField(definition: AttributeDefinition) {
     const id = `attr-${definition.key}`;
+    const value = values[definition.key];
 
     switch (definition.dataType) {
       case "BOOLEAN":
@@ -92,7 +130,7 @@ export default function ListingForm({ kind }: { kind: Kind }) {
             id={id}
             type="checkbox"
             className="size-4"
-            checked={values[definition.key] === true}
+            checked={value === true}
             onChange={(event) => setValue(definition.key, event.target.checked)}
           />
         );
@@ -103,11 +141,7 @@ export default function ListingForm({ kind }: { kind: Kind }) {
             id={id}
             type="number"
             step={definition.dataType === "INTEGER" ? "1" : "any"}
-            value={
-              typeof values[definition.key] === "number"
-                ? String(values[definition.key])
-                : ""
-            }
+            value={typeof value === "number" ? String(value) : ""}
             onChange={(event) =>
               setValue(
                 definition.key,
@@ -123,11 +157,7 @@ export default function ListingForm({ kind }: { kind: Kind }) {
           <Input
             id={id}
             type="date"
-            value={
-              typeof values[definition.key] === "string"
-                ? String(values[definition.key])
-                : ""
-            }
+            value={typeof value === "string" ? value : ""}
             onChange={(event) =>
               setValue(definition.key, event.target.value || undefined)
             }
@@ -152,12 +182,16 @@ export default function ListingForm({ kind }: { kind: Kind }) {
           />
         );
       }
-      case "OBJECT":
+      case "OBJECT": {
+        const objectValue = values[definition.key];
         return (
           <textarea
             id={id}
             className="min-h-20 rounded-md border border-neutral-300 p-2 font-mono text-sm"
-            value={objectText[definition.key] ?? ""}
+            value={
+              objectText[definition.key] ??
+              (objectValue === undefined ? "" : JSON.stringify(objectValue))
+            }
             onChange={(event) =>
               setObjectText((current) => ({
                 ...current,
@@ -166,15 +200,12 @@ export default function ListingForm({ kind }: { kind: Kind }) {
             }
           />
         );
+      }
       default:
         return (
           <Input
             id={id}
-            value={
-              typeof values[definition.key] === "string"
-                ? String(values[definition.key])
-                : ""
-            }
+            value={typeof value === "string" ? value : ""}
             onChange={(event) => setValue(definition.key, event.target.value)}
           />
         );
@@ -253,9 +284,7 @@ export default function ListingForm({ kind }: { kind: Kind }) {
           id="status"
           className="h-9 rounded-md border border-neutral-300 bg-white px-2"
           value={status}
-          onChange={(event) =>
-            setStatus(event.target.value as "DRAFT" | "ACTIVE")
-          }
+          onChange={(event) => setStatus(event.target.value as Status)}
         >
           <option value="DRAFT">{t("draft")}</option>
           <option value="ACTIVE">{t("active")}</option>

@@ -69,7 +69,7 @@ export const auth = betterAuth({
       ac,
       roles,
       async sendInvitationEmail(data) {
-        const inviteLink = `${appUrl}/pt/aceitar-convite/${data.id}`;
+        const inviteLink = `${appUrl}/pt/accept-invitation/${data.id}`;
 
         await sendEmail({
           to: data.email,

@@ -8,10 +8,10 @@ const intlMiddleware = createMiddleware(routing);
 // Segmentos protegidos (sem o prefixo de locale), do route group `(app)`.
 const PROTECTED_SEGMENTS = [
   "app",
-  "conta",
+  "account",
   "onboarding",
-  "equipa",
-  "aceitar-convite",
+  "team",
+  "accept-invitation",
 ];
 
 function getLocaleFromPathname(pathname: string): string | null {
@@ -41,7 +41,7 @@ export function proxy(request: NextRequest) {
     // Gate otimista: redireciona se não existir cookie de sessão.
     // (A validação da sessão é sempre feita no servidor, nas páginas/ações.)
     if (isProtected && !getSessionCookie(request)) {
-      return NextResponse.redirect(new URL(`/${locale}/entrar`, request.url));
+      return NextResponse.redirect(new URL(`/${locale}/sign-in`, request.url));
     }
   }
 

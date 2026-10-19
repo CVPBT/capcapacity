@@ -5,7 +5,11 @@
   },
   "HomePage": {
     "title": "Share capacity between companies",
-    "subtitle": "Find available capacity or publish the capacity you have."
+    "subtitle": "Find available capacity or publish the capacity you have.",
+    "browseOffers": "Browse offers",
+    "browseNeeds": "Browse needs",
+    "signIn": "Sign in",
+    "signUp": "Sign up"
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -98,6 +102,25 @@
     "empty": "You haven't published anything yet.",
     "error": "Could not save.",
     "required": "required",
-    "chooseCategory": "Choose a category"
+    "chooseCategory": "Choose a category",
+    "edit": "Edit",
+    "editOffer": "Edit offer",
+    "editNeed": "Edit need",
+    "archive": "Archive",
+    "notFound": "Not found."
+  },
+  "Public": {
+    "offers": "Offers",
+    "needs": "Needs",
+    "filterCategory": "Filter by category",
+    "allCategories": "All categories",
+    "empty": "No results.",
+    "attributes": "Attributes",
+    "company": "Company",
+    "website": "Website",
+    "location": "Location",
+    "activeOffers": "Active offers",
+    "activeNeeds": "Active needs",
+    "viewCompany": "View company"
   }
 }

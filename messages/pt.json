@@ -5,7 +5,11 @@
   },
   "HomePage": {
     "title": "Partilha de capacidade entre empresas",
-    "subtitle": "Encontra capacidade disponível ou publica a que tens."
+    "subtitle": "Encontra capacidade disponível ou publica a que tens.",
+    "browseOffers": "Ver ofertas",
+    "browseNeeds": "Ver necessidades",
+    "signIn": "Entrar",
+    "signUp": "Criar conta"
   },
   "LocaleSwitcher": {
     "label": "Idioma",
@@ -98,6 +102,25 @@
     "empty": "Ainda não publicaste nada.",
     "error": "Não foi possível guardar.",
     "required": "obrigatório",
-    "chooseCategory": "Escolhe uma categoria"
+    "chooseCategory": "Escolhe uma categoria",
+    "edit": "Editar",
+    "editOffer": "Editar oferta",
+    "editNeed": "Editar necessidade",
+    "archive": "Arquivar",
+    "notFound": "Não encontrado."
+  },
+  "Public": {
+    "offers": "Ofertas",
+    "needs": "Necessidades",
+    "filterCategory": "Filtrar por categoria",
+    "allCategories": "Todas as categorias",
+    "empty": "Sem resultados.",
+    "attributes": "Atributos",
+    "company": "Empresa",
+    "website": "Website",
+    "location": "Localização",
+    "activeOffers": "Ofertas ativas",
+    "activeNeeds": "Necessidades ativas",
+    "viewCompany": "Ver empresa"
   }
 }

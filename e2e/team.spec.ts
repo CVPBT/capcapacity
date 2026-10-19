@@ -42,7 +42,7 @@ test("a equipa renderiza membros sem erros de runtime", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.goto("/pt/equipa");
+  await page.goto("/pt/team");
 
   await expect(page.getByRole("heading", { name: "Equipa" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Membros" })).toBeVisible();

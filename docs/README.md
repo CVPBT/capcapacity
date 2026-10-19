@@ -67,7 +67,7 @@ Qualquer conflito detetado deve ser resolvido editando o documento de menor prec
 - **Idioma:** português (pt-PT), com termos técnicos em inglês quando são o nome canónico (ex.: `matching`, `tRPC`, `JSONB`).
 - **TypeScript/API:** `camelCase` para campos, variáveis e inputs tRPC.
 - **Base de dados:** tabelas em `snake_case` (via `@@map` no Prisma); colunas seguem o mapeamento do Prisma (`camelCase`), tal como o schema do Better Auth.
-- **Rotas:** `kebab-case` (ex.: `/app/necessidades/nova`).
+- **Rotas:** `kebab-case` em inglês (ex.: `/app/needs/new`).
 - **Níveis de obrigatoriedade:**
   - **DEVE / NÃO DEVE** — requisito obrigatório.
   - **DEVERIA** — recomendação forte, desvios devem ser justificados.

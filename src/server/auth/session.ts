@@ -13,7 +13,7 @@ export async function requireSession(locale: string) {
   const session = await getSession();
 
   if (!session) {
-    redirect(`/${locale}/entrar`);
+    redirect(`/${locale}/sign-in`);
   }
 
   return session;

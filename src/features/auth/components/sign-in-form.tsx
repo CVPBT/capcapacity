@@ -30,7 +30,7 @@ export default function SignInForm() {
       return;
     }
 
-    router.push("/conta");
+    router.push("/account");
     router.refresh();
   }
 
@@ -65,10 +65,10 @@ export default function SignInForm() {
         {t("signIn")}
       </Button>
       <div className="flex justify-between text-sm text-neutral-500">
-        <Link href="/recuperar" className="underline">
+        <Link href="/forgot-password" className="underline">
           {t("forgot")}
         </Link>
-        <Link href="/registar" className="underline">
+        <Link href="/sign-up" className="underline">
           {t("noAccount")}
         </Link>
       </div>

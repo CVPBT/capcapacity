@@ -194,3 +194,13 @@ export function getNeedById(args: { db: Db; id: string }) {
     },
   });
 }
+
+export function getNeedForOrganization(args: {
+  db: Db;
+  organizationId: string;
+  needId: string;
+}) {
+  return args.db.need.findFirst({
+    where: { id: args.needId, organizationId: args.organizationId },
+  });
+}

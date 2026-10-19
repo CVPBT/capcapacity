@@ -20,19 +20,19 @@ export default async function AppLayout({ children, params }: Props) {
     <div className="mx-auto max-w-3xl px-6 py-8">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
         <nav className="flex items-center gap-4 text-sm">
-          <Link href="/conta" className="hover:underline">
+          <Link href="/account" className="hover:underline">
             {t("account")}
           </Link>
           <Link href="/onboarding" className="hover:underline">
             {t("organization")}
           </Link>
-          <Link href="/equipa" className="hover:underline">
+          <Link href="/team" className="hover:underline">
             {t("team")}
           </Link>
-          <Link href="/app/ofertas" className="hover:underline">
+          <Link href="/app/offers" className="hover:underline">
             {t("offers")}
           </Link>
-          <Link href="/app/necessidades" className="hover:underline">
+          <Link href="/app/needs" className="hover:underline">
             {t("needs")}
           </Link>
         </nav>

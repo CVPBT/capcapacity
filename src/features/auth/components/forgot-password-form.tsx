@@ -21,7 +21,7 @@ export default function ForgotPasswordForm() {
 
     await authClient.requestPasswordReset({
       email,
-      redirectTo: `${window.location.origin}/${locale}/redefinir-palavra-passe`,
+      redirectTo: `${window.location.origin}/${locale}/reset-password`,
     });
 
     setPending(false);
@@ -47,7 +47,7 @@ export default function ForgotPasswordForm() {
       <Button type="submit" disabled={pending}>
         {t("sendReset")}
       </Button>
-      <Link href="/entrar" className="text-sm underline">
+      <Link href="/sign-in" className="text-sm underline">
         {t("signIn")}
       </Link>
     </form>

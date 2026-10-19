@@ -8,6 +8,7 @@ import {
   archiveOffer,
   createOffer,
   getOfferById,
+  getOfferForOrganization,
   listMineOffers,
   listPublicOffers,
   updateOffer,
@@ -66,6 +67,16 @@ export const offerRouter = router({
   listMine: organizationProcedure.query(({ ctx }) =>
     listMineOffers({ db: ctx.db, organizationId: ctx.activeOrganizationId }),
   ),
+
+  byIdMine: organizationProcedure
+    .input(z.object({ offerId: z.string().min(1) }))
+    .query(({ ctx, input }) =>
+      getOfferForOrganization({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        offerId: input.offerId,
+      }),
+    ),
 
   listPublic: publicProcedure
     .input(

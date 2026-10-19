@@ -8,6 +8,7 @@ import {
   archiveNeed,
   createNeed,
   getNeedById,
+  getNeedForOrganization,
   listMineNeeds,
   listPublicNeeds,
   updateNeed,
@@ -66,6 +67,16 @@ export const needRouter = router({
   listMine: organizationProcedure.query(({ ctx }) =>
     listMineNeeds({ db: ctx.db, organizationId: ctx.activeOrganizationId }),
   ),
+
+  byIdMine: organizationProcedure
+    .input(z.object({ needId: z.string().min(1) }))
+    .query(({ ctx, input }) =>
+      getNeedForOrganization({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        needId: input.needId,
+      }),
+    ),
 
   listPublic: publicProcedure
     .input(
