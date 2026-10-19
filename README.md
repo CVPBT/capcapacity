@@ -61,11 +61,21 @@ O `/api/health` verifica também a ligação à base de dados (200 se OK, 503 se
 
 ### Docker
 
+Em desenvolvimento usamos **apenas o PostgreSQL** em Docker; a app corre no host com `pnpm dev` (hot reload, sem rebuild).
+
 ```bash
-docker compose up --build   # app + PostgreSQL 18
+docker compose up -d        # arranca só o PostgreSQL 18
+pnpm db:generate            # gera o cliente Prisma
+pnpm dev                    # app no host (http://localhost:3000)
 ```
 
-A ligação à base de dados só é verificada no `/api/health` a partir da Fase 2 (Prisma).
+O serviço `app` do Compose é **opt-in** (perfil `app`) e serve apenas para testar a imagem de produção:
+
+```bash
+docker compose --profile app up -d --build
+```
+
+O `Dockerfile` (multi-stage, `output: "standalone"`) é o usado no build de produção.
 
 ## Estrutura da documentação
 

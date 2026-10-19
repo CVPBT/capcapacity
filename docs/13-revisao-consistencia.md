@@ -226,7 +226,34 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 9. Decisões de coerência adotadas
+## 9. Revisão 7 — só a base de dados no Compose (2026-10-19)
+
+Âmbito: tirar a app do Compose no dia a dia; passar o serviço `app` a perfil opt-in.
+
+### 9.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Compose | `docker compose up -d` arranca **só** o PostgreSQL; `app` atrás do perfil `app` |
+| Dev | app no host com `pnpm dev` (hot reload, sem rebuild) |
+| Produção | `Dockerfile` + `docker compose --profile app up -d --build` |
+| Docs | README e [02 §7.1](./02-stack.md#71-desenvolvimento) atualizados |
+
+### 9.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | `up -d` sem `--build` servia código antigo (imagem velha) | App saiu do fluxo de desenvolvimento |
+| 2 | Rebuild obrigatório a cada alteração de código | Dev passa a usar `pnpm dev` |
+
+### 9.3 Verificações
+
+- `docker compose up -d` levanta só o `db`.
+- `docker compose --profile app up -d --build` levanta db + app.
+
+---
+
+## 10. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -243,7 +270,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 10. Matriz de rastreabilidade cruzada
+## 11. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -272,7 +299,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 11. Limitações desta revisão
+## 12. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -283,7 +310,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 12. Quando repetir esta revisão
+## 13. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -302,9 +329,10 @@ Repetir sempre que:
 | 2026-10-18 | 4 | Biome (sem ESLint/Prettier), pnpm, i18n por URL (`/pt`, `/en`) | 3 problemas encontrados e resolvidos; 0 links/âncoras inválidos |
 | 2026-10-18 | 5 | Implementação da Fase 1 (Next.js 16, i18n, Docker, shadcn/Base UI) | 3 problemas encontrados e resolvidos; lint/tipos/testes/build verdes |
 | 2026-10-19 | 6 | Ligação à base de dados (Prisma 7, Supabase / direto / local) | 4 problemas encontrados e resolvidos; health verificado com e sem BD |
+| 2026-10-19 | 7 | Compose passa a servir só a base de dados (app opt-in) | 2 problemas encontrados e resolvidos |
 
 ---
 
-## 13. Documentos relacionados
+## 14. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

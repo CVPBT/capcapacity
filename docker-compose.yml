@@ -18,7 +18,11 @@ services:
       timeout: 5s
       retries: 10
 
+  # App em contentor: opt-in, apenas para testar a imagem de produção.
+  # Em desenvolvimento corre a app no host com `pnpm dev`.
+  #   docker compose --profile app up -d --build
   app:
+    profiles: ["app"]
     build:
       context: .
       dockerfile: Dockerfile

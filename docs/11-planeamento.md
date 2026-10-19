@@ -53,12 +53,12 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [x] Configurar Tailwind CSS e shadcn/ui.
 - [x] Configurar **i18n** com `next-intl` (`pt`/`en`, rotas `/[locale]`, `messages/`).
 - [x] Configurar **Biome** (lint + formatação) e `tsc --noEmit`.
-- [x] Configurar **Docker** + Docker Compose (app + PostgreSQL 18) e `Dockerfile` multi-stage com `output: "standalone"`.
+- [x] Configurar **Docker** + Docker Compose (PostgreSQL 18; app em contentor apenas como perfil `app`) e `Dockerfile` multi-stage com `output: "standalone"`.
 - [x] Criar rota `/api/health` (app; verificação da base de dados na Fase 2).
 - [x] Configurar Vitest e Playwright (browsers do Playwright a instalar com `pnpm exec playwright install`).
 - [x] Estabelecer CI mínima (tipos, lint, testes, build).
 
-**Critérios de saída:** ✅ `docker compose up` arranca a app; `/api/health` responde; `/pt` e `/en` renderizam; build de produção funciona.
+**Critérios de saída:** ✅ `docker compose up -d` arranca o PostgreSQL; `pnpm dev` serve a app; `/api/health` responde; `/pt` e `/en` renderizam; build de produção e imagem Docker funcionam.
 
 ### Fase 2 — Base de dados
 

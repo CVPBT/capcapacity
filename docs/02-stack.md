@@ -193,16 +193,17 @@ Versionadas em `prisma/migrations/`. Na v7, `migrate dev` **não** corre `genera
 
 ### 7.1 Desenvolvimento
 
-Dois modos suportados:
+O Compose serve **apenas a base de dados**; a app corre no host:
 
-1. **Base de dados em Docker, app local** — recomendado no dia a dia: PostgreSQL em contentor e `next dev` na máquina para *hot reload* rápido.
-2. **Stack completa em Compose** — app + base de dados, útil para validar o ambiente e o Dockerfile.
+```bash
+docker compose up -d     # só o PostgreSQL 18
+pnpm dev                 # app no host, com hot reload
+```
 
-O `docker-compose.yml` inclui:
+**Porquê:** evita reconstruir a imagem a cada alteração e o problema da "imagem velha" (o contentor continuar a servir código antigo). O `docker-compose.yml` define:
 
-- `db` — PostgreSQL 18 com `healthcheck` e volume persistente.
-- `app` — imagem construída a partir do `Dockerfile`, dependente de `db` saudável.
-- `env_file`/variáveis para `DATABASE_URL`, `BETTER_AUTH_SECRET`, etc. (sem segredos no repositório).
+- `db` — PostgreSQL 18 com `healthcheck` e volume persistente (host na porta 5433).
+- `app` — **opt-in** via perfil `app`, só para testar a imagem de produção (`docker compose --profile app up -d --build`).
 
 ### 7.2 Imagem de produção
 
