@@ -4,6 +4,7 @@ import superjson from "superjson";
 import { type Locale, routing } from "@/i18n/routing";
 import { auth } from "@/server/auth";
 import { getPrisma } from "@/server/db/client";
+import { checkRateLimit } from "@/server/platform/rate-limit";
 
 export type Role = "owner" | "admin" | "member" | "viewer";
 
@@ -69,7 +70,7 @@ export const router = t.router;
 export const publicProcedure = t.procedure;
 
 // Exige sessão válida.
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+const enforceAuth = t.middleware(({ ctx, next }) => {
   if (!ctx.session?.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
@@ -77,8 +78,24 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
   return next({ ctx: { session: ctx.session } });
 });
 
+// Limite de escrita por utilizador (em memória; ver D25).
+const writeRateLimit = t.middleware(({ ctx, type, next }) => {
+  if (type === "mutation" && ctx.session?.user) {
+    const { ok } = checkRateLimit(`write:${ctx.session.user.id}`, 60, 60_000);
+
+    if (!ok) {
+      throw new TRPCError({
+        code: "TOO_MANY_REQUESTS",
+        message: "Demasiados pedidos. Tenta novamente dentro de instantes.",
+      });
+    }
+  }
+
+  return next();
+});
+
 // Exige sessão + organização ativa com associação válida.
-export const organizationProcedure = t.procedure.use(({ ctx, next }) => {
+const enforceOrganization = t.middleware(({ ctx, next }) => {
   if (!ctx.session?.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
@@ -98,6 +115,13 @@ export const organizationProcedure = t.procedure.use(({ ctx, next }) => {
     },
   });
 });
+
+export const protectedProcedure = t.procedure
+  .use(enforceAuth)
+  .use(writeRateLimit);
+export const organizationProcedure = t.procedure
+  .use(enforceOrganization)
+  .use(writeRateLimit);
 
 // Verifica o papel para uma ação (ex.: só `owner`/`admin` editam o perfil).
 export function assertRole(role: string, allowed: Role[]): void {

@@ -4,21 +4,11 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { ac, roles } from "@/lib/auth/access";
+import { trustedOrigins } from "@/lib/auth/origins";
 import { getPrisma } from "@/server/db/client";
 import { sendEmail } from "@/server/platform/email";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-
-// Em desenvolvimento, aceitar as portas locais habituais (o Next pode
-// saltar para 3001/3002 se a 3000 estiver ocupada).
-const trustedOrigins = [appUrl];
-if (process.env.NODE_ENV !== "production") {
-  trustedOrigins.push(
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://localhost:3002",
-  );
-}
 
 // Restrição atual do produto: uma empresa por utilizador.
 async function userHasOrganization(userId: string): Promise<boolean> {

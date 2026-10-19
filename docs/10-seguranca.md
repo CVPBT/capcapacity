@@ -93,7 +93,8 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 ## 6. Rate limiting
 
 - **Better Auth** aplica limites aos fluxos de autenticação (login, recuperação, registo).
-- **Procedures sensíveis** (`match.unlock`, pesquisa) têm limites adicionais no serviço.
+- **Mutações tRPC** têm um limite em memória (60/min por utilizador) — `src/server/platform/rate-limit.ts`.
+- `match.unlock` e pesquisa terão limites próprios quando existirem.
 - Resposta `TOO_MANY_REQUESTS` com indicação de retry.
 - Registo de tentativas para análise, **sem** guardar credenciais.
 - Sem `Redis` no MVP: usar armazenamento em memória/BD conforme [D25](./12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting).
@@ -106,6 +107,8 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - Cookies com `SameSite=Lax`.
 - Rotas do Better Auth já incluem as suas proteções.
 - Verificação no servidor em todas as mutações; nunca só na UI.
+
+**Implementado:** `src/lib/auth/origins.ts` (origens partilhadas com o Better Auth) e verificação em `src/app/api/trpc/[trpc]/route.ts` — pedidos não-GET com `Origin` externo ou `sec-fetch-site: cross-site` recebem `403`.
 
 ---
 

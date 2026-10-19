@@ -468,7 +468,28 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 18. Decisões de coerência adotadas
+## 18. Revisão 16 — P1 segurança (2026-10-19)
+
+Âmbito: CSRF no tRPC, rate limiting de mutações e validação de ambiente.
+
+### 18.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| CSRF tRPC | `Origin` validado em mutações + rejeição de `sec-fetch-site: cross-site` |
+| Origens | módulo partilhado `src/lib/auth/origins.ts` (Better Auth + tRPC) |
+| Rate limiting | limiter em memória: 60 mutações/min por utilizador nas procedures protegidas |
+| Env | `src/env.ts` (Zod) + `src/instrumentation.ts` exige variáveis em produção |
+| Testes | origem, rate limit e CSRF (20 unitários, 9 e2e) |
+
+### 18.2 Verificações
+
+- Mutação com `Origin` externo → 403; com a origem da app → não 403.
+- `pnpm lint`, `typecheck`, `test` (20/20), e2e (9/9) e `build` passam.
+
+---
+
+## 19. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -485,7 +506,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 19. Matriz de rastreabilidade cruzada
+## 20. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -514,7 +535,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 20. Limitações desta revisão
+## 21. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -525,7 +546,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 21. Quando repetir esta revisão
+## 22. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -553,9 +574,10 @@ Repetir sempre que:
 | 2026-10-19 | 13 | Fase 3 concluída: access control, convites/equipa e testes de isolamento | 8/8 testes; checks verdes |
 | 2026-10-19 | 14 | Fase 4: ofertas/necessidades (validação, routers, formulário dinâmico, listagens) | 14/14 testes; checks verdes |
 | 2026-10-19 | 15 | Uma empresa por utilizador (criação e convites bloqueados no servidor) | 2/2 e2e; checks verdes |
+| 2026-10-19 | 16 | P1 segurança: CSRF no tRPC, rate limiting e validação de env | 20/20 unitários, 9/9 e2e; build verde |
 
 ---
 
-## 22. Documentos relacionados
+## 23. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

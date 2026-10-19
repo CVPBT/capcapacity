@@ -161,6 +161,7 @@
 - **Contexto:** sem `Redis` na primeira versão.
 - **Opções:** memória do processo · tabela na base de dados · serviço externo.
 - **Critério:** funcionar com uma instância; documentar limitação multi-instância.
+- **Estado:** implementado em memória (`src/server/platform/rate-limit.ts`), 60 mutações/min por utilizador. Rever se houver várias instâncias.
 - **Quando:** Fase 3. **Impacto:** médio.
 
 ### D26. Runtime de deploy
