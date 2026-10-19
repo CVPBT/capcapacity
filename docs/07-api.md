@@ -55,7 +55,7 @@ type Context = {
 
 > `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
 
-> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me` e `organization`, handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. Os restantes routers entram com as fases (ofertas, necessidades, matching).
+> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`) sem persistir resultados.
 
 ---
 
@@ -157,8 +157,8 @@ output: {
 ### 6.2 Empresa (perfil de domínio)
 | Procedure | Tipo | Descrição |
 |---|---|---|
-| `company.profile` | query | Perfil da organização ativa |
-| `company.updateProfile` | mutation | Editar descrição e dados públicos |
+| `organization.profile` | query | Perfil da organização ativa (nome, slug, descrição, website, localização) |
+| `organization.updateProfile` | mutation | Editar descrição, website e localização (owner/admin) |
 
 > Criar organização, convidar e gerir membros usam `authClient.organization.*` ([§3](#3-autenticação-e-organizações)).
 
@@ -181,9 +181,10 @@ output: {
 ### 6.5 Matching e acesso
 | Procedure | Tipo | Descrição |
 |---|---|---|
-| `match.list` | query | Correspondências da organização ativa |
-| `match.byId` | query | Detalhe com explicação |
-| `match.unlock` | mutation | Desbloquear contacto (verifica autorização) |
+| `match.filters` | query | Ofertas/necessidades ativas da organização (para filtros) |
+| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo |
+| `match.byId` | query | Detalhe com explicação (futuro) |
+| `match.unlock` | mutation | Desbloquear contacto (futuro; verifica autorização) |
 
 ### 6.6 Faturação e administração
 | Procedure | Tipo | Descrição |

@@ -1,5 +1,6 @@
 import { categoryRouter } from "./routers/category";
 import { companyRouter } from "./routers/company";
+import { matchRouter } from "./routers/match";
 import { meRouter } from "./routers/me";
 import { needRouter } from "./routers/need";
 import { offerRouter } from "./routers/offer";
@@ -13,6 +14,7 @@ export const appRouter = router({
   category: categoryRouter,
   offer: offerRouter,
   need: needRouter,
+  match: matchRouter,
 });
 
 export type AppRouter = typeof appRouter;

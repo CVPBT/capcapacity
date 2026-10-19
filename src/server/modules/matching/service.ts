@@ -1,0 +1,273 @@
+import type { PrismaClient } from "@/generated/prisma/client";
+import {
+  type MatchExplanation,
+  type ScoringDefinition,
+  scorePair,
+} from "./score";
+
+type Db = PrismaClient;
+
+export type MatchScope = "all" | "offers" | "needs" | "offer" | "need";
+
+export type MatchFilterListing = {
+  id: string;
+  title: string;
+  status: string;
+  category: { name: string; slug: string };
+};
+
+export type MatchItem = {
+  id: string;
+  ownKind: "offer" | "need";
+  own: {
+    id: string;
+    title: string;
+    category: { name: string; slug: string };
+  };
+  counterpart: {
+    kind: "offer" | "need";
+    id: string;
+    title: string;
+    description: string | null;
+    category: { name: string; slug: string };
+    organization: { id: string; name: string; slug: string };
+  };
+  compatibilityScore: number;
+  coverageScore: number;
+  confidenceScore: number;
+  explanation: MatchExplanation;
+};
+
+const categoryInclude = {
+  category: {
+    select: {
+      name: true,
+      slug: true,
+      attributeDefinitions: {
+        select: {
+          key: true,
+          name: true,
+          dataType: true,
+          unit: true,
+          isRequired: true,
+        },
+      },
+    },
+  },
+} as const;
+
+const organizationSelect = {
+  select: { id: true, name: true, slug: true },
+} as const;
+
+function asAttributes(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  return value as Record<string, unknown>;
+}
+
+// Lista as publicações ativas da empresa usadas para filtrar na descoberta.
+export async function listMatchFilters(args: {
+  db: Db;
+  organizationId: string;
+}): Promise<{ offers: MatchFilterListing[]; needs: MatchFilterListing[] }> {
+  const where = {
+    organizationId: args.organizationId,
+    status: "ACTIVE" as const,
+  };
+
+  const [offers, needs] = await Promise.all([
+    args.db.offer.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        category: { select: { name: true, slug: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    args.db.need.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        category: { select: { name: true, slug: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  return { offers, needs };
+}
+
+// Calcula correspondências sob pedido entre as publicações ativas da empresa
+// e as publicações ativas das outras empresas. Determinístico e sem efeitos
+// laterais: o cálculo não persiste nem concede acesso (ver docs/08).
+export async function listMatches(args: {
+  db: Db;
+  organizationId: string;
+  scope: MatchScope;
+  offerId?: string;
+  needId?: string;
+}): Promise<MatchItem[]> {
+  const { db, organizationId, scope, offerId, needId } = args;
+
+  const wantsOffers =
+    scope === "all" || scope === "offers" || scope === "offer";
+  const wantsNeeds = scope === "all" || scope === "needs" || scope === "need";
+
+  const ownOffers =
+    wantsOffers && (scope !== "offer" || offerId)
+      ? await db.offer.findMany({
+          where: {
+            organizationId,
+            status: "ACTIVE",
+            ...(scope === "offer" ? { id: offerId } : {}),
+          },
+          include: categoryInclude,
+        })
+      : [];
+
+  const ownNeeds =
+    wantsNeeds && (scope !== "need" || needId)
+      ? await db.need.findMany({
+          where: {
+            organizationId,
+            status: "ACTIVE",
+            ...(scope === "need" ? { id: needId } : {}),
+          },
+          include: categoryInclude,
+        })
+      : [];
+
+  if (ownOffers.length === 0 && ownNeeds.length === 0) {
+    return [];
+  }
+
+  const categoryIds = [
+    ...new Set(
+      [...ownOffers, ...ownNeeds].map((listing) => listing.categoryId),
+    ),
+  ];
+
+  const [counterpartNeeds, counterpartOffers] = await Promise.all([
+    ownOffers.length > 0
+      ? db.need.findMany({
+          where: {
+            categoryId: { in: categoryIds },
+            status: "ACTIVE",
+            organizationId: { not: organizationId },
+          },
+          include: { ...categoryInclude, organization: organizationSelect },
+        })
+      : [],
+    ownNeeds.length > 0
+      ? db.offer.findMany({
+          where: {
+            categoryId: { in: categoryIds },
+            status: "ACTIVE",
+            organizationId: { not: organizationId },
+          },
+          include: { ...categoryInclude, organization: organizationSelect },
+        })
+      : [],
+  ]);
+
+  const results: MatchItem[] = [];
+
+  for (const offer of ownOffers) {
+    const definitions = offer.category
+      .attributeDefinitions as ScoringDefinition[];
+
+    for (const need of counterpartNeeds) {
+      if (need.categoryId !== offer.categoryId) continue;
+
+      const score = scorePair(
+        { attributes: asAttributes(offer.attributes) },
+        { attributes: asAttributes(need.attributes) },
+        definitions,
+      );
+
+      if (!score) continue;
+
+      results.push({
+        id: `${offer.id}:${need.id}`,
+        ownKind: "offer",
+        own: {
+          id: offer.id,
+          title: offer.title,
+          category: {
+            name: offer.category.name,
+            slug: offer.category.slug,
+          },
+        },
+        counterpart: {
+          kind: "need",
+          id: need.id,
+          title: need.title,
+          description: need.description,
+          category: {
+            name: need.category.name,
+            slug: need.category.slug,
+          },
+          organization: need.organization,
+        },
+        ...score,
+      });
+    }
+  }
+
+  for (const need of ownNeeds) {
+    const definitions = need.category
+      .attributeDefinitions as ScoringDefinition[];
+
+    for (const offer of counterpartOffers) {
+      if (offer.categoryId !== need.categoryId) continue;
+
+      const score = scorePair(
+        { attributes: asAttributes(offer.attributes) },
+        { attributes: asAttributes(need.attributes) },
+        definitions,
+      );
+
+      if (!score) continue;
+
+      results.push({
+        id: `${offer.id}:${need.id}`,
+        ownKind: "need",
+        own: {
+          id: need.id,
+          title: need.title,
+          category: {
+            name: need.category.name,
+            slug: need.category.slug,
+          },
+        },
+        counterpart: {
+          kind: "offer",
+          id: offer.id,
+          title: offer.title,
+          description: offer.description,
+          category: {
+            name: offer.category.name,
+            slug: offer.category.slug,
+          },
+          organization: offer.organization,
+        },
+        ...score,
+      });
+    }
+  }
+
+  results.sort(
+    (a, b) =>
+      b.compatibilityScore - a.compatibilityScore ||
+      b.confidenceScore - a.confidenceScore,
+  );
+
+  return results;
+}
