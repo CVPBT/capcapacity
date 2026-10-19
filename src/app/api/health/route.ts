@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPrisma } from "@/server/db/client";
+import { getPrisma } from "@/server/db";
 
 // Health check da aplicação e da ligação à base de dados.
 export async function GET() {

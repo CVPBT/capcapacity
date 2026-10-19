@@ -146,6 +146,8 @@ erDiagram
 
 Estas tabelas são criadas/adaptadas a partir do schema do Better Auth. **Não** devem ser alteradas manualmente sem atualizar a configuração e regenerar as migrações.
 
+> **Implementado.** O schema real está em [`prisma/schema.prisma`](../prisma/schema.prisma) (gerado com `auth generate` e ajustado: `@db.Timestamptz(3)`). Esta secção é a descrição de referência; em caso de divergência, prevalece o schema.
+
 ```prisma
 model User {
   id            String   @id
@@ -160,8 +162,9 @@ model User {
   sessions      Session[]
   accounts      Account[]
   members       Member[]
-  invitations   Invitation[] @relation("InvitationInviter")
+  invitations   Invitation[]
 
+  @@unique([email])
   @@map("user")
 }
 
@@ -202,12 +205,12 @@ model Account {
 }
 
 model Verification {
-  id         String    @id
+  id         String   @id
   identifier String
   value      String
-  expiresAt  DateTime  @db.Timestamptz(3)
-  createdAt  DateTime? @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime? @updatedAt @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([identifier])
   @@map("verification")
@@ -224,9 +227,8 @@ model Organization {
   name        String
   slug        String   @unique
   logo        String?
-  metadata    Json?    @db.JsonB
+  metadata    String?
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
   members     Member[]
   invitations Invitation[]
@@ -247,7 +249,7 @@ model Member {
   role           String       @default("member")
   createdAt      DateTime     @default(now()) @db.Timestamptz(3)
 
-  @@unique([organizationId, userId])
+  @@index([organizationId])
   @@index([userId])
   @@map("member")
 }
@@ -261,7 +263,7 @@ model Invitation {
   status         String       @default("pending")
   expiresAt      DateTime     @db.Timestamptz(3)
   inviterId      String
-  inviter        User         @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
   createdAt      DateTime     @default(now()) @db.Timestamptz(3)
 
   @@index([organizationId])
@@ -557,15 +559,18 @@ model MatchAccess {
 schema.prisma → migrate dev → generate → repositório/serviço → testes
 ```
 
+**Estado:** a migração `init` (tabelas do Better Auth + domínio) está criada e aplicada. Para aplicar num projeto Supabase, usar `pnpm db:deploy` (o `migrate dev` precisa de uma *shadow database*, que o pooler não disponibiliza).
+
+> Ao usar `auth generate` para atualizar as tabelas do Better Auth, o CLI não resolve `import "server-only"`; é preciso removê-lo temporariamente de `src/server/db/client.ts` (ou importar aí o cliente sem o guard — como já acontece).
+
 ---
 
 ## 10. Dados iniciais (*seeds*)
 
-`prisma/seed.ts` (executado com `prisma db seed`) deve conter:
+`prisma/seed.ts` (executado com `pnpm db:seed` ou `prisma db seed`) contém:
 
 - **Categorias** de exemplo (produção CNC, armazenagem, equipamento).
 - **Definições de atributos** correspondentes.
-- *(Opcional)* dados de demonstração para testes de matching.
 
 > Os papéis são configurados no Better Auth, não em seed.
 

@@ -280,7 +280,39 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 11. Decisões de coerência adotadas
+## 11. Revisão 9 — Fase 2: schema, migração, seed e testes (2026-10-19)
+
+Âmbito: implementar a Fase 2 (modelo de dados, primeira migração, seed e testes de integração).
+
+### 11.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Schema | Better Auth (gerado com `auth generate`) + domínio (`uuid`, `Timestamptz`, `JsonB`) |
+| Migração | `prisma/migrations/…_init` criada e aplicada |
+| Seed | `prisma/seed.ts` (categorias + atributos) e script `db:seed` |
+| Testes | Integração contra PostgreSQL real (ignorados sem `DATABASE_URL`) |
+| Cliente | `src/server/db/client.ts` (factory) + `src/server/db/index.ts` (guard `server-only`) |
+| Supabase | documentado: `DATABASE_URL` (pooler 6543) + `DIRECT_URL` (direta 5432) e `db:deploy` |
+
+### 11.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | `@better-auth/cli` deprecado (arrastava Prisma 5) | Usado o novo CLI `auth generate` |
+| 2 | `auth generate` não resolve `server-only` | Guard movido para `src/server/db/index.ts`; `client` importável |
+| 3 | `pnpm install` falhava por builds ignorados | `better-sqlite3: false` e `esbuild: true` no `pnpm-workspace.yaml` |
+| 4 | Schema do Better Auth divergia do descrito em [06](./06-modelo-de-dados.md) | Alinhado com o CLI e documentado |
+
+### 11.3 Verificações
+
+- `pnpm db:migrate` (`init`) aplicou; `pnpm db:seed` criou as categorias e atributos.
+- `pnpm test` → 5/5 (3 i18n + 2 integração).
+- `pnpm lint`, `pnpm typecheck` e `pnpm build` passam.
+
+---
+
+## 12. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -297,7 +329,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 12. Matriz de rastreabilidade cruzada
+## 13. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -326,7 +358,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 13. Limitações desta revisão
+## 14. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -337,7 +369,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 14. Quando repetir esta revisão
+## 15. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -358,9 +390,10 @@ Repetir sempre que:
 | 2026-10-19 | 6 | Ligação à base de dados (Prisma 7, Supabase / direto / local) | 4 problemas encontrados e resolvidos; health verificado com e sem BD |
 | 2026-10-19 | 7 | Compose passa a servir só a base de dados (app opt-in) | 2 problemas encontrados e resolvidos |
 | 2026-10-19 | 8 | Removido o `Dockerfile` (imagem da app adiada até haver alojamento) | 2 problemas encontrados e resolvidos; checks verdes |
+| 2026-10-19 | 9 | Fase 2: schema (Better Auth + domínio), migração `init`, seed e testes de integração | 4 problemas encontrados e resolvidos; 5/5 testes verdes |
 
 ---
 
-## 15. Documentos relacionados
+## 16. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

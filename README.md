@@ -43,13 +43,31 @@ A app funciona com **qualquer PostgreSQL**: local (Docker), um Postgres direto o
 ```bash
 cp .env.example .env      # escolhe o perfil (A local / B direto / C Supabase)
 pnpm db:generate          # gera o cliente Prisma em src/generated/prisma
-pnpm db:push              # aplica o schema (protótipo)
 pnpm db:migrate           # cria/aplica migrações (dev)
-pnpm db:deploy            # aplica migrações (produção)
+pnpm db:deploy            # aplica migrações (produção/Supabase)
+pnpm db:push              # aplica o schema sem migração (protótipo)
+pnpm db:seed              # catálogo inicial (categorias + atributos)
 pnpm db:studio            # explorar dados
 ```
 
 O `/api/health` verifica também a ligação à base de dados (200 se OK, 503 se falhar).
+
+#### Como apontar para Supabase
+
+1. Cria um projeto em [supabase.com](https://supabase.com) e abre **Settings → Database → Connection string**.
+2. Copia as duas ligações:
+   - **Transaction pooler** (porta `6543`) → `DATABASE_URL` (usada pela app).
+   - **Direct connection** (porta `5432`) → `DIRECT_URL` (usada pelas migrações).
+3. Põe as duas no `.env` com `?sslmode=require` no fim.
+4. Aplica as migrações e o seed (usa `deploy`, não `migrate dev`, que precisa de uma *shadow database*):
+
+```bash
+pnpm db:deploy
+pnpm db:seed      # opcional
+pnpm dev
+```
+
+> No Prisma 7 (driver adapter) **não** é preciso `?pgbouncer=true`. Se vires erros de *prepared statements*, usa o **Session pooler** (porta 5432) também na `DATABASE_URL`.
 
 > Os modelos de domínio são adicionados na Fase 2; nesta fase a configuração serve para testar a ligação a Supabase ou a um Postgres direto.
 

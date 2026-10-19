@@ -1,12 +1,11 @@
-// Schema do Prisma (ORM v7).
+// Schema do Prisma (ORM v7) — CapCapacity
 //
-// Notas da v7:
-// - A ligação à base de dados (URL) é configurada em `prisma.config.ts`, não aqui.
-// - O cliente é gerado com o provider `prisma-client` (Rust-free) e um `output` explícito.
+// Estrutura:
+// 1. Configuração (generator + datasource)
+// 2. Better Auth (user, session, account, verification, organization, member, invitation)
+// 3. Domínio (empresa, catálogo, ofertas, necessidades, matching)
 //
-// Os modelos de domínio (Utilizador, Empresa, Oferta, Necessidade, etc.) são
-// adicionados na Fase 2. Este ficheiro existe já para permitir gerar o cliente
-// e validar a ligação a Supabase ou a um PostgreSQL direto.
+// A ligação à base de dados é configurada em `prisma.config.ts` (v7).
 
 generator client {
   provider = "prisma-client"
@@ -15,4 +14,278 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Better Auth (alinhado com `auth generate`; não editar campos
+// sem correr o CLI de novo)
+// ─────────────────────────────────────────────────────────────
+
+model User {
+  id            String       @id
+  name          String
+  email         String
+  emailVerified Boolean      @default(false)
+  image         String?
+  locale        String? // additional field (i18n): "pt" | "en"
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
+  sessions      Session[]
+  accounts      Account[]
+  members       Member[]
+  invitations   Invitation[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id                   String   @id
+  expiresAt            DateTime @db.Timestamptz(3)
+  token                String
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress            String?
+  userAgent            String?
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganizationId String?
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Organization {
+  id          String       @id
+  name        String
+  slug        String
+  logo        String?
+  metadata    String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  members     Member[]
+  invitations Invitation[]
+
+  // Relações de domínio
+  profile     CompanyProfile?
+  offers      Offer[]
+  needs       Need[]
+  matchAccess MatchAccess[]
+
+  @@unique([slug])
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String       @default("member")
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  status         String       @default("pending")
+  expiresAt      DateTime     @db.Timestamptz(3)
+  inviterId      String
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("invitation")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Domínio
+// ─────────────────────────────────────────────────────────────
+
+model CompanyProfile {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  description    String?
+  website        String?
+  location       String?
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@map("company_profiles")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  translations Json?   @db.JsonB // Pós-MVP: nomes por locale
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  offers               Offer[]
+  needs                Need[]
+  attributeDefinitions AttributeDefinition[]
+
+  @@map("categories")
+}
+
+enum AttributeDataType {
+  STRING
+  NUMBER
+  INTEGER
+  BOOLEAN
+  ARRAY
+  OBJECT
+  DATE
+}
+
+model AttributeDefinition {
+  id              String            @id @default(uuid())
+  categoryId      String
+  category        Category          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name            String
+  key             String
+  dataType        AttributeDataType
+  unit            String?
+  isRequired      Boolean           @default(false)
+  isFilterable    Boolean           @default(false)
+  validationRules Json?             @db.JsonB
+  translations    Json?             @db.JsonB // Pós-MVP: rótulos por locale
+
+  @@unique([categoryId, key])
+  @@map("attribute_definitions")
+}
+
+enum OfferStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model Offer {
+  id             String      @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       Category    @relation(fields: [categoryId], references: [id])
+  title          String
+  description    String?
+  attributes     Json        @default("{}") @db.JsonB
+  status         OfferStatus @default(DRAFT)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  matches        Match[]
+
+  @@index([organizationId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("offers")
+}
+
+enum NeedStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model Need {
+  id             String      @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       Category    @relation(fields: [categoryId], references: [id])
+  title          String
+  description    String?
+  attributes     Json        @default("{}") @db.JsonB
+  status         NeedStatus  @default(DRAFT)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  matches        Match[]
+
+  @@index([organizationId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("needs")
+}
+
+model Match {
+  id                 String   @id @default(uuid())
+  offerId            String
+  offer              Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  needId             String
+  need               Need     @relation(fields: [needId], references: [id], onDelete: Cascade)
+  compatibilityScore Decimal  @db.Decimal(4, 3)
+  coverageScore      Decimal  @db.Decimal(4, 3)
+  confidenceScore    Decimal  @db.Decimal(4, 3)
+  explanation        Json     @db.JsonB
+  calculatedAt       DateTime @default(now()) @db.Timestamptz(3)
+  access             MatchAccess[]
+
+  @@unique([offerId, needId])
+  @@index([offerId])
+  @@index([needId])
+  @@map("matches")
+}
+
+enum AccessType {
+  CONTACT
+  DETAILS
+}
+
+model MatchAccess {
+  id             String       @id @default(uuid())
+  matchId        String
+  match          Match        @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  accessType     AccessType
+  grantedAt      DateTime     @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime?    @db.Timestamptz(3)
+
+  @@unique([matchId, organizationId, accessType])
+  @@index([organizationId])
+  @@map("match_access")
 }
