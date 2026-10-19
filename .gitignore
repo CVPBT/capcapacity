@@ -48,3 +48,6 @@ next-env.d.ts
 
 # prisma (cliente gerado)
 /src/generated
+
+# script locais de verificação de UI
+/check*.mjs
