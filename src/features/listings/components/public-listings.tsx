@@ -1,7 +1,14 @@
 "use client";
 
+import { ArrowUpRight, PackageOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/select";
+import { ListingSkeleton } from "@/features/listings/components/listing-skeleton";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
@@ -20,64 +27,131 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     { enabled: kind === "need" },
   );
 
-  const data = kind === "offer" ? offerQuery.data : needQuery.data;
-  const isLoading =
-    kind === "offer" ? offerQuery.isLoading : needQuery.isLoading;
+  const activeQuery = kind === "offer" ? offerQuery : needQuery;
+  const data = activeQuery.data;
+  const isLoading = activeQuery.isLoading;
+  const isError = activeQuery.isError;
   const basePath = kind === "offer" ? "/offers" : "/needs";
+  const actionLabel = kind === "offer" ? t("viewOffer") : t("viewNeed");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <label
-          htmlFor="filterCategory"
-          className="text-sm font-medium text-neutral-500"
-        >
-          {t("filterCategory")}
-        </label>
-        <select
-          id="filterCategory"
-          className="h-9 max-w-xs rounded-md border border-neutral-300 bg-white px-2"
-          value={categoryId}
-          onChange={(event) => setCategoryId(event.target.value)}
-        >
-          <option value="">{t("allCategories")}</option>
-          {categories?.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
+    <div className="flex flex-col gap-8" aria-busy={isLoading}>
+      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex w-full max-w-[16rem] flex-col gap-2">
+          <label htmlFor="filterCategory" className="label-tech">
+            {t("filterCategory")}
+          </label>
+          <Select
+            id="filterCategory"
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
+          >
+            <option value="">{t("allCategories")}</option>
+            {categories?.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {isLoading
+            ? t("loading")
+            : data
+              ? t("results", { count: data.items.length })
+              : null}
+        </p>
       </div>
 
-      {isLoading ? (
-        <div className="h-24 animate-pulse rounded-md bg-neutral-100" />
-      ) : null}
-
-      {!isLoading && data && data.items.length === 0 ? (
-        <p className="text-sm text-neutral-600">{t("empty")}</p>
-      ) : null}
-
-      <ul className="flex flex-col gap-3">
-        {data?.items.map((item) => (
-          <li key={item.id} className="rounded-md border p-4">
-            <Link
-              href={`${basePath}/${item.id}`}
-              className="font-medium hover:underline"
+      {isError ? (
+        <Alert
+          variant="danger"
+          title={t("errorTitle")}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void activeQuery.refetch()}
             >
-              {item.title}
-            </Link>
-            <p className="text-sm text-neutral-500">
-              {item.category.name} ·{" "}
-              <Link
-                href={`/companies/${item.organization.slug}`}
-                className="underline"
+              {t("retry")}
+            </Button>
+          }
+        >
+          {t("errorBody")}
+        </Alert>
+      ) : null}
+
+      {isLoading ? <ListingSkeleton count={4} /> : null}
+
+      {!isLoading && !isError && data && data.items.length === 0 ? (
+        <EmptyState
+          icon={PackageOpen}
+          title={t("emptyTitle")}
+          description={categoryId ? t("emptyFilteredBody") : t("emptyBody")}
+          action={
+            categoryId ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCategoryId("")}
               >
-                {item.organization.name}
-              </Link>
-            </p>
-          </li>
-        ))}
-      </ul>
+                {t("clearFilter")}
+              </Button>
+            ) : null
+          }
+        />
+      ) : null}
+
+      {data && data.items.length > 0 ? (
+        <ul className="flex flex-col">
+          {data.items.map((item) => {
+            const href = `${basePath}/${item.id}`;
+
+            return (
+              <li
+                key={item.id}
+                className="border-b border-border"
+              >
+                <div className="grid gap-4 py-5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <Badge variant="outline">{item.category.name}</Badge>
+                      <Link
+                        href={`/companies/${item.organization.slug}`}
+                        className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        {item.organization.name}
+                      </Link>
+                    </div>
+
+                    <h2 className="mt-2 text-h3">
+                      <Link href={href} className="hover:text-primary">
+                        {item.title}
+                      </Link>
+                    </h2>
+
+                    {item.description ? (
+                      <p className="mt-1.5 line-clamp-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <Link
+                    href={href}
+                    aria-label={`${actionLabel}: ${item.title}`}
+                    className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {actionLabel}
+                    <ArrowUpRight aria-hidden="true" className="size-4" />
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }

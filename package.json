@@ -15,6 +15,7 @@
     "lint": "biome check",
     "format": "biome format --write",
     "check": "biome check --write",
+    "design:contrast": "node scripts/contrast-check.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",

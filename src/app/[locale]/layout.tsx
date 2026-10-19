@@ -1,9 +1,24 @@
+import { Archivo, IBM_Plex_Sans } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { TRPCProvider } from "@/lib/trpc/react";
 import "../globals.css";
+
+const display = Archivo({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display-brand",
+  display: "swap",
+});
+
+const body = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-body-brand",
+  display: "swap",
+});
 
 type Props = {
   children: React.ReactNode;
@@ -36,8 +51,12 @@ export default async function LocaleLayout({ children, params }: Props) {
   }
 
   return (
-    <html lang={locale}>
-      <body className="min-h-dvh bg-white text-neutral-900 antialiased">
+    <html
+      lang={locale}
+      className={`${display.variable} ${body.variable}`}
+      data-scroll-behavior="smooth"
+    >
+      <body className="min-h-dvh bg-background text-foreground antialiased">
         <NextIntlClientProvider>
           <TRPCProvider>{children}</TRPCProvider>
         </NextIntlClientProvider>

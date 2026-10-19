@@ -1,15 +1,17 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useId, useTransition } from "react";
+import { Select } from "@/components/ui/select";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
-export default function LocaleSwitcher() {
+export default function LocaleSwitcher({ className }: { className?: string }) {
   const t = useTranslations("LocaleSwitcher");
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+  const id = useId();
   const [isPending, startTransition] = useTransition();
 
   function onChange(nextLocale: string) {
@@ -19,10 +21,14 @@ export default function LocaleSwitcher() {
   }
 
   return (
-    <label className="flex items-center gap-2 text-sm text-neutral-500">
-      <span className="sr-only">{t("label")}</span>
-      <select
-        className="rounded border border-neutral-300 bg-white px-2 py-1"
+    <div className={className}>
+      <label htmlFor={id} className="sr-only">
+        {t("label")}
+      </label>
+      <Select
+        id={id}
+        containerClassName="w-auto min-w-24"
+        selectSize="sm"
         defaultValue={locale}
         disabled={isPending}
         onChange={(event) => onChange(event.target.value)}
@@ -32,7 +38,7 @@ export default function LocaleSwitcher() {
             {t(loc)}
           </option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </div>
   );
 }
