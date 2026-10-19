@@ -22,6 +22,24 @@ type Invitation = {
 
 const ASSIGNABLE_ROLES = ["admin", "member", "viewer"] as const;
 
+// O Better Auth devolve `{ members, total }` para membros e um array para
+// convites; normalizamos para evitar depender do formato exato.
+function toList<T>(data: unknown, key: "members" | "invitations"): T[] {
+  if (Array.isArray(data)) {
+    return data as T[];
+  }
+
+  if (data && typeof data === "object") {
+    const value = (data as Record<string, unknown>)[key];
+
+    if (Array.isArray(value)) {
+      return value as T[];
+    }
+  }
+
+  return [];
+}
+
 export default function TeamManager() {
   const t = useTranslations("Team");
   const [members, setMembers] = useState<Member[]>([]);
@@ -37,8 +55,8 @@ export default function TeamManager() {
       authClient.organization.listInvitations(),
     ]);
 
-    setMembers((membersResult.data as Member[] | null) ?? []);
-    setInvitations((invitationsResult.data as Invitation[] | null) ?? []);
+    setMembers(toList<Member>(membersResult.data, "members"));
+    setInvitations(toList<Invitation>(invitationsResult.data, "invitations"));
   }, []);
 
   useEffect(() => {
