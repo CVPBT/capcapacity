@@ -15,6 +15,7 @@
   "Nav": {
     "account": "Account",
     "organization": "Company",
+    "team": "Team",
     "signIn": "Sign in",
     "signUp": "Sign up"
   },
@@ -53,5 +54,28 @@
     "companyName": "Company name",
     "create": "Create company",
     "error": "Could not create the company."
+  },
+  "Team": {
+    "title": "Team",
+    "members": "Members",
+    "invitations": "Pending invitations",
+    "invite": "Invite",
+    "email": "Email",
+    "role": "Role",
+    "send": "Send invitation",
+    "remove": "Remove",
+    "save": "Save",
+    "noMembers": "No members.",
+    "noInvitations": "No pending invitations.",
+    "error": "Something went wrong. Please try again.",
+    "acceptTitle": "Accept invitation",
+    "accept": "Accept invitation",
+    "acceptError": "Could not accept the invitation.",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member",
+      "viewer": "Viewer"
+    }
   }
 }

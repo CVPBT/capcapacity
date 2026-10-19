@@ -400,7 +400,30 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 15. Decisões de coerência adotadas
+## 15. Revisão 13 — Fase 3 concluída: access control, convites e isolamento (2026-10-19)
+
+Âmbito: fechar os itens pendentes da Fase 3.
+
+### 15.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Access control | `owner`/`admin`/`member`/`viewer` em `src/lib/auth/access.ts` (partilhado servidor/cliente) |
+| Convites | Página `equipa` (listar, convidar, alterar papel, remover) e `aceitar-convite/[id]` |
+| Emails | Convite enviado com link localizado (`/pt/aceitar-convite/<id>`) |
+| Isolamento | Testes com contexto forjado: sem sessão, sem associação e `viewer` sem permissão |
+| Prisma | `getPrisma` tolera ausência de `DATABASE_URL` em testes unitários (`VITEST`) |
+
+### 15.2 Verificações
+
+- Convite criado com papel `viewer`, aceite por outro utilizador; `me.get` devolve `viewer`.
+- Email do convite no log, com link `/pt/aceitar-convite/<id>`.
+- `/pt/equipa` responde 200 (com sessão); o gate do proxy mantém-se.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (8/8) e `pnpm build` passam.
+
+---
+
+## 16. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -417,7 +440,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 16. Matriz de rastreabilidade cruzada
+## 17. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -446,7 +469,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 17. Limitações desta revisão
+## 18. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -457,7 +480,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 18. Quando repetir esta revisão
+## 19. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -482,9 +505,10 @@ Repetir sempre que:
 | 2026-10-19 | 10 | Fase 3: Better Auth ligado (auth, sessões, organizações) + fluxo M1 | 4 problemas encontrados e resolvidos; checks verdes |
 | 2026-10-19 | 11 | Área `(app)` com Partial Prerendering (sem `instant = false`) | 3 problemas encontrados e resolvidos; checks verdes |
 | 2026-10-19 | 12 | tRPC montado (contexto, procedures, routers, handler, cliente) | verificado por HTTP e por page; checks verdes |
+| 2026-10-19 | 13 | Fase 3 concluída: access control, convites/equipa e testes de isolamento | 8/8 testes; checks verdes |
 
 ---
 
-## 19. Documentos relacionados
+## 20. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

@@ -15,6 +15,7 @@
   "Nav": {
     "account": "Conta",
     "organization": "Empresa",
+    "team": "Equipa",
     "signIn": "Entrar",
     "signUp": "Criar conta"
   },
@@ -53,5 +54,28 @@
     "companyName": "Nome da empresa",
     "create": "Criar empresa",
     "error": "Não foi possível criar a empresa."
+  },
+  "Team": {
+    "title": "Equipa",
+    "members": "Membros",
+    "invitations": "Convites pendentes",
+    "invite": "Convidar",
+    "email": "Email",
+    "role": "Papel",
+    "send": "Enviar convite",
+    "remove": "Remover",
+    "save": "Guardar",
+    "noMembers": "Sem membros.",
+    "noInvitations": "Sem convites pendentes.",
+    "error": "Não foi possível concluir. Tenta novamente.",
+    "acceptTitle": "Aceitar convite",
+    "accept": "Aceitar convite",
+    "acceptError": "Não foi possível aceitar o convite.",
+    "roles": {
+      "owner": "Proprietário",
+      "admin": "Administrador",
+      "member": "Membro",
+      "viewer": "Observador"
+    }
   }
 }

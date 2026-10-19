@@ -1,0 +1,54 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useRouter } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
+
+export default function AcceptInvitation({
+  invitationId,
+}: {
+  invitationId: string;
+}) {
+  const t = useTranslations("Team");
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  async function onAccept() {
+    setPending(true);
+    setHasError(false);
+
+    const { data, error } = await authClient.organization.acceptInvitation({
+      invitationId,
+    });
+
+    if (error || !data) {
+      setPending(false);
+      setHasError(true);
+      return;
+    }
+
+    const organizationId = (data as { organizationId?: string }).organizationId;
+
+    if (organizationId) {
+      await authClient.organization.setActive({ organizationId });
+    }
+
+    setPending(false);
+    router.push("/conta");
+    router.refresh();
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {hasError ? (
+        <p className="text-sm text-destructive">{t("acceptError")}</p>
+      ) : null}
+      <Button onClick={onAccept} disabled={pending}>
+        {t("accept")}
+      </Button>
+    </div>
+  );
+}

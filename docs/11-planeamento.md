@@ -80,13 +80,13 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [x] Configurar verificação de email e recuperação de palavra-passe (envio; enforcement desligado em dev) ([F-AUTH-03](./05-funcionalidades.md#f-auth-03--verificação-de-email--mvp), [F-AUTH-04](./05-funcionalidades.md#f-auth-04--recuperação-de-palavra-passe--mvp)).
 - [x] Localizar emails no locale do destinatário ([F-I18N-02](./05-funcionalidades.md#f-i18n-02--emails-localizados--mvp)).
 - [x] Configurar o plugin de organizações (criação de empresa + perfil via hook) ([F-TEAM-01](./05-funcionalidades.md#f-team-01--criar-empresa--mvp)).
-- [ ] *Access control* custom com o papel `viewer` (Better Auth traz `owner`/`admin`/`member` por omissão).
-- [ ] Implementar convites e gestão de membros ([F-TEAM-03](./05-funcionalidades.md#f-team-03--convidar-e-gerir-membros--mvp)).
+- [x] *Access control* custom com o papel `viewer` (`src/lib/auth/access.ts`, partilhado servidor/cliente).
+- [x] Implementar convites e gestão de membros ([F-TEAM-03](./05-funcionalidades.md#f-team-03--convidar-e-gerir-membros--mvp)): página `equipa` (listar, convidar, alterar papel, remover) e `aceitar-convite/[id]`.
 - [x] Implementar `organizationProcedure` + helpers de papel (tRPC montado).
-- [ ] Testes de isolamento entre organizações ([10 §8](./10-seguranca.md#8-autorização-e-isolamento-entre-empresas)).
+- [x] Testes de isolamento entre organizações ([10 §8](./10-seguranca.md#8-autorização-e-isolamento-entre-empresas)).
 - [x] Rate limiting e verificação de `Origin` (aplicados pelo Better Auth nas rotas de autenticação).
 
-**Critérios de saída:** o fluxo do [marco M1](#4-primeiro-objetivo-concreto-marco-m1) funciona end-to-end ✅; testes de autorização ainda por fazer.
+**Critérios de saída:** ✅ o fluxo do [marco M1](#4-primeiro-objetivo-concreto-marco-m1) funciona end-to-end; ✅ testes de autorização passam.
 
 ### Fase 4 — Ofertas e necessidades
 

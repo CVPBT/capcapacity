@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
+import { ac, roles } from "@/lib/auth/access";
 import { getPrisma } from "@/server/db/client";
 import { sendEmail } from "@/server/platform/email";
 
@@ -18,7 +19,9 @@ if (process.env.NODE_ENV !== "production") {
   );
 }
 
-// Configuração do Better Auth: identidade, sessões e organizações (empresas).
+// Access control das organizações: papéis e permissões (`owner`, `admin`,
+// `member`, `viewer`) definidos em `@/lib/auth/access`.
+
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL ?? appUrl,
@@ -63,6 +66,8 @@ export const auth = betterAuth({
 
   plugins: [
     organization({
+      ac,
+      roles,
       async sendInvitationEmail(data) {
         const inviteLink = `${appUrl}/pt/aceitar-convite/${data.id}`;
 
@@ -74,11 +79,11 @@ export const auth = betterAuth({
       },
       organizationHooks: {
         // Garante o perfil de domínio da empresa (F-TEAM-01).
-        afterCreateOrganization: async ({ organization }) => {
+        afterCreateOrganization: async ({ organization: created }) => {
           await getPrisma().companyProfile.upsert({
-            where: { organizationId: organization.id },
+            where: { organizationId: created.id },
             update: {},
-            create: { organizationId: organization.id },
+            create: { organizationId: created.id },
           });
         },
       },

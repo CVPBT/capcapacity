@@ -6,7 +6,7 @@ import { routing } from "./i18n/routing";
 const intlMiddleware = createMiddleware(routing);
 
 // Segmentos protegidos (sem o prefixo de locale), do route group `(app)`.
-const PROTECTED_SEGMENTS = ["conta", "onboarding"];
+const PROTECTED_SEGMENTS = ["conta", "onboarding", "equipa", "aceitar-convite"];
 
 function getLocaleFromPathname(pathname: string): string | null {
   for (const locale of routing.locales) {
