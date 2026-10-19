@@ -312,7 +312,41 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 12. Decisões de coerência adotadas
+## 12. Revisão 10 — Fase 3: autenticação e organizações (2026-10-19)
+
+Âmbito: ligar o Better Auth (registo, login/logout, sessões, verificação/recuperação, organizações) e o fluxo do marco M1.
+
+### 12.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Better Auth | Config com `nextCookies`, plugin de organizações, `user.locale` e `trustedOrigins` em dev |
+| Rota | `src/app/api/auth/[...all]/route.ts` |
+| Cliente | `src/lib/auth-client.ts` |
+| Sessão | `src/server/auth/session.ts` (`getSession`, `requireSession`) |
+| Emails | `src/server/platform/email.ts` (log em dev) |
+| UI | páginas `entrar`, `registar`, `recuperar`, `redefinir-palavra-passe`, `conta`, `onboarding` |
+| i18n | namespaces `Nav`, `Auth`, `Account`, `Onboarding` |
+| Hook | criação de `company_profiles` ao criar organização |
+
+### 12.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | `useSearchParams` exige `<Suspense>` (Cache Components) | Página de reset envolve o formulário em `Suspense` |
+| 2 | Área autenticada não pode ser pré-renderizada | `export const instant = false` no layout `(app)` |
+| 3 | Falso positivo de a11y no `label` do shadcn | Override do Biome para `src/components/ui/**` |
+| 4 | `MISSING_OR_NULL_ORIGIN` ao correr fora da 3000 | `trustedOrigins` inclui localhost `3000`–`3002` fora de produção |
+
+### 12.3 Verificações
+
+- Fluxo M1 por curl: sign-up → get-session → organization/create (`owner`) → `company_profiles` criado → organização ativa.
+- `/pt/conta` sem sessão → 307 para `/pt/entrar`; com sessão → 200.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` (5/5) e `pnpm build` passam.
+
+---
+
+## 13. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -329,7 +363,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 13. Matriz de rastreabilidade cruzada
+## 14. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -358,7 +392,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 14. Limitações desta revisão
+## 15. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -369,7 +403,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 15. Quando repetir esta revisão
+## 16. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -391,9 +425,10 @@ Repetir sempre que:
 | 2026-10-19 | 7 | Compose passa a servir só a base de dados (app opt-in) | 2 problemas encontrados e resolvidos |
 | 2026-10-19 | 8 | Removido o `Dockerfile` (imagem da app adiada até haver alojamento) | 2 problemas encontrados e resolvidos; checks verdes |
 | 2026-10-19 | 9 | Fase 2: schema (Better Auth + domínio), migração `init`, seed e testes de integração | 4 problemas encontrados e resolvidos; 5/5 testes verdes |
+| 2026-10-19 | 10 | Fase 3: Better Auth ligado (auth, sessões, organizações) + fluxo M1 | 4 problemas encontrados e resolvidos; checks verdes |
 
 ---
 
-## 16. Documentos relacionados
+## 17. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

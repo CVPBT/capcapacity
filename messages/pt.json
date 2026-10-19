@@ -11,5 +11,46 @@
     "label": "Idioma",
     "pt": "Português",
     "en": "English"
+  },
+  "Nav": {
+    "account": "Conta",
+    "organization": "Empresa",
+    "signIn": "Entrar",
+    "signUp": "Criar conta"
+  },
+  "Auth": {
+    "signInTitle": "Entrar",
+    "signUpTitle": "Criar conta",
+    "forgotTitle": "Recuperar palavra-passe",
+    "resetTitle": "Definir nova palavra-passe",
+    "name": "Nome",
+    "email": "Email",
+    "password": "Palavra-passe",
+    "newPassword": "Nova palavra-passe",
+    "signIn": "Entrar",
+    "signUp": "Criar conta",
+    "signOut": "Sair",
+    "sendReset": "Enviar ligação",
+    "resetPassword": "Guardar palavra-passe",
+    "haveAccount": "Já tens conta?",
+    "noAccount": "Ainda não tens conta?",
+    "forgot": "Esqueceste-te da palavra-passe?",
+    "checkEmail": "Se o email existir, receberás uma ligação.",
+    "error": "Não foi possível concluir. Tenta novamente.",
+    "invalidToken": "Ligação inválida ou expirada."
+  },
+  "Account": {
+    "title": "Conta",
+    "signedInAs": "Sessão iniciada como",
+    "organization": "Empresa ativa",
+    "noOrganization": "Ainda não tens empresa associada.",
+    "goToOnboarding": "Criar empresa"
+  },
+  "Onboarding": {
+    "title": "Criar empresa",
+    "subtitle": "Dá um nome à tua empresa para começares a publicar capacidade.",
+    "companyName": "Nome da empresa",
+    "create": "Criar empresa",
+    "error": "Não foi possível criar a empresa."
   }
 }

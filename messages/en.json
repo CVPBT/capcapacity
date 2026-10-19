@@ -11,5 +11,46 @@
     "label": "Language",
     "pt": "Português",
     "en": "English"
+  },
+  "Nav": {
+    "account": "Account",
+    "organization": "Company",
+    "signIn": "Sign in",
+    "signUp": "Sign up"
+  },
+  "Auth": {
+    "signInTitle": "Sign in",
+    "signUpTitle": "Create account",
+    "forgotTitle": "Reset your password",
+    "resetTitle": "Set a new password",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "signOut": "Sign out",
+    "sendReset": "Send link",
+    "resetPassword": "Save password",
+    "haveAccount": "Already have an account?",
+    "noAccount": "Don't have an account yet?",
+    "forgot": "Forgot your password?",
+    "checkEmail": "If the email exists, you'll receive a link.",
+    "error": "Something went wrong. Please try again.",
+    "invalidToken": "Invalid or expired link."
+  },
+  "Account": {
+    "title": "Account",
+    "signedInAs": "Signed in as",
+    "organization": "Active company",
+    "noOrganization": "You don't have a company yet.",
+    "goToOnboarding": "Create company"
+  },
+  "Onboarding": {
+    "title": "Create company",
+    "subtitle": "Name your company to start publishing capacity.",
+    "companyName": "Company name",
+    "create": "Create company",
+    "error": "Could not create the company."
   }
 }

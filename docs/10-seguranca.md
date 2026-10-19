@@ -42,6 +42,15 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - Segredo em `BETTER_AUTH_SECRET` por ambiente.
 - Emails de verificação/recuperação/convite renderizados no **locale do destinatário** (`user.locale`).
 
+**Implementação atual (Fase 3):**
+
+- Rota: `src/app/api/auth/[...all]/route.ts` (`toNextJsHandler`).
+- Cliente: `src/lib/auth-client.ts` (`inferAdditionalFields` + `organizationClient`).
+- Sessão: `src/server/auth/session.ts` (`getSession`, `requireSession`).
+- Emails: `src/server/platform/email.ts` regista no servidor em desenvolvimento (fornecedor transacional é decisão [D8](./12-decisoes-abertas.md#d8-envio-de-email-em-desenvolvimento)).
+- `requireEmailVerification` está **desligado em dev** (ligar antes de produção).
+- `trustedOrigins` inclui as portas locais (`3000`–`3002`) fora de produção.
+
 ---
 
 ## 3. Sessões

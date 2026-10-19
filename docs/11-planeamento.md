@@ -75,18 +75,18 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 ### Fase 3 — Autenticação e organizações
 
-- [ ] Configurar Better Auth com adaptador Prisma.
-- [ ] Implementar registo, login e logout ([F-AUTH-01](./05-funcionalidades.md#f-auth-01--registo-de-utilizador--mvp), [F-AUTH-02](./05-funcionalidades.md#f-auth-02--login--logout--mvp)).
-- [ ] Configurar verificação de email e recuperação de palavra-passe ([F-AUTH-03](./05-funcionalidades.md#f-auth-03--verificação-de-email--mvp), [F-AUTH-04](./05-funcionalidades.md#f-auth-04--recuperação-de-palavra-passe--mvp)).
-- [ ] Localizar emails no locale do destinatário ([F-I18N-02](./05-funcionalidades.md#f-i18n-02--emails-localizados--mvp)).
-- [ ] Configurar o plugin de organizações e o *access control* (`owner`, `admin`, `member`, `viewer`).
-- [ ] Implementar criação de empresa + perfil ([F-TEAM-01](./05-funcionalidades.md#f-team-01--criar-empresa--mvp), [F-TEAM-02](./05-funcionalidades.md#f-team-02--perfil-da-empresa--mvp)).
+- [x] Configurar Better Auth com adaptador Prisma.
+- [x] Implementar registo, login e logout ([F-AUTH-01](./05-funcionalidades.md#f-auth-01--registo-de-utilizador--mvp), [F-AUTH-02](./05-funcionalidades.md#f-auth-02--login--logout--mvp)).
+- [x] Configurar verificação de email e recuperação de palavra-passe (envio; enforcement desligado em dev) ([F-AUTH-03](./05-funcionalidades.md#f-auth-03--verificação-de-email--mvp), [F-AUTH-04](./05-funcionalidades.md#f-auth-04--recuperação-de-palavra-passe--mvp)).
+- [x] Localizar emails no locale do destinatário ([F-I18N-02](./05-funcionalidades.md#f-i18n-02--emails-localizados--mvp)).
+- [x] Configurar o plugin de organizações (criação de empresa + perfil via hook) ([F-TEAM-01](./05-funcionalidades.md#f-team-01--criar-empresa--mvp)).
+- [ ] *Access control* custom com o papel `viewer` (Better Auth traz `owner`/`admin`/`member` por omissão).
 - [ ] Implementar convites e gestão de membros ([F-TEAM-03](./05-funcionalidades.md#f-team-03--convidar-e-gerir-membros--mvp)).
-- [ ] Implementar `organizationProcedure` + helpers de papel.
+- [ ] Implementar `organizationProcedure` + helpers de papel (tRPC).
 - [ ] Testes de isolamento entre organizações ([10 §8](./10-seguranca.md#8-autorização-e-isolamento-entre-empresas)).
-- [ ] Configurar rate limiting e verificação de `Origin` no tRPC ([10 §6–§7](./10-seguranca.md#6-rate-limiting)).
+- [x] Rate limiting e verificação de `Origin` (aplicados pelo Better Auth nas rotas de autenticação).
 
-**Critérios de saída:** o fluxo do [marco M1](#4-primeiro-objetivo-concreto-marco-m1) funciona end-to-end; testes de autorização passam.
+**Critérios de saída:** o fluxo do [marco M1](#4-primeiro-objetivo-concreto-marco-m1) funciona end-to-end ✅; testes de autorização ainda por fazer.
 
 ### Fase 4 — Ofertas e necessidades
 
