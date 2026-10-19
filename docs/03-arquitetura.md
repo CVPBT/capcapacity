@@ -93,9 +93,8 @@ project/
 │   ├── pt.json                     # traduções (pt-PT)
 │   └── en.json                     # traduções (inglês)
 ├── public/
-├── Dockerfile
-├── docker-compose.yml
-├── next.config.ts                  # output: "standalone"
+├── docker-compose.yml              # apenas o serviço `db` (PostgreSQL)
+├── next.config.ts
 ├── package.json
 ├── tsconfig.json
 └── README.md
@@ -304,7 +303,7 @@ Cada extensão foi desenhada para **não reescrever** o núcleo.
 | A6 | Empresa = organização Better Auth + `company_profiles` | Reaproveitar convites/papéis | Média |
 | A7 | Prisma como acesso a dados | Produtividade + tipos | Média |
 | A8 | i18n com `next-intl` e rotas `/[locale]` | Internacionalização desde o início | Alta |
-| A9 | Docker multi-stage com `output: "standalone"` | Deploy reproduzível e imagem pequena | Média |
+| A9 | Compose só com PostgreSQL; imagem da app adiada | Simplicidade em dev | Alta |
 
 > Decisões ainda abertas em [12 — Decisões abertas](./12-decisoes-abertas.md).
 

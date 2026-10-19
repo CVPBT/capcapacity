@@ -44,7 +44,7 @@
 
 ### D21. Gestor de pacotes — resolvida
 - **Decisão:** **pnpm**.
-- **Consequência:** `pnpm-lock.yaml` versionado; `--frozen-lockfile` no CI e no `Dockerfile`.
+- **Consequência:** `pnpm-lock.yaml` versionado; `--frozen-lockfile` no CI.
 
 ---
 
@@ -182,11 +182,10 @@
 - **Critério:** simplicidade com dois locales; fallback previsível.
 - **Quando:** Pós-MVP. **Impacto:** médio.
 
-### D29. Estratégia da imagem Docker
-- **Contexto:** desenvolvimento e produção.
-- **Decisões-base:** `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root, motores do Prisma no runtime, `prisma migrate deploy` num passo de *release*.
-- **Opções em aberto:** no desenvolvimento, só a base de dados em Compose ou a stack completa; em produção, migração em *job* de release ou passo separado.
-- **Quando:** Fase 1 (dev) e Fase 7 (produção). **Impacto:** médio.
+### D29. Imagem Docker da app
+- **Contexto:** não existe `Dockerfile`; o Compose serve apenas o PostgreSQL. A imagem de produção só faz sentido depois de decidir o alojamento ([D13](#d13-plataforma-de-alojamento)).
+- **Decisões-base quando existir:** `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root, `prisma migrate deploy` num passo de *release*.
+- **Quando:** ao escolher o alojamento. **Impacto:** médio.
 
 ---
 
@@ -206,7 +205,7 @@ Outras decisões assumidas nesta documentação:
 | App Router + RSC por defeito | [09 §2](./09-frontend.md#2-regra-de-fronteira-rsc-vs-client-components) |
 | i18n **por URL** (`/pt`, `/en`) com `next-intl` | [02 §3.4](./02-stack.md#34-internacionalização-i18n) |
 | Lint/formatação com **Biome** (sem ESLint/Prettier) | [02 §2](./02-stack.md#2-stack-por-camada) |
-| Docker multi-stage com `standalone` | [02 §7](./02-stack.md#7-infraestrutura-e-docker) |
+| Compose só com PostgreSQL (imagem da app adiada) | [02 §7](./02-stack.md#7-infraestrutura-e-docker) |
 | PostgreSQL 18 | [02 §9](./02-stack.md#9-versões-mínimas-proposta) |
 | `proxy.ts` (Next.js 16+) em vez de middleware | [09 §4](./09-frontend.md#4-estrutura-de-pastas) |
 | Idioma inicial pt-PT | [09 §10](./09-frontend.md#10-i18n-e-formatação) |

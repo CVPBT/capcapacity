@@ -177,7 +177,6 @@ Antes de integrar qualquer alteração, confirmar:
 - [ ] Não há segredos nem dados sensíveis em logs ou no repositório.
 - [ ] Nenhum campo protegido é devolvido sem verificação de acesso.
 - [ ] Nenhuma string visível foi hardcoded (i18n).
-- [ ] O build Docker (multi-stage) conclui e a imagem arranca.
 - [ ] A documentação relevante foi atualizada.
 - [ ] Nenhuma fronteira de módulo foi violada.
 
@@ -195,15 +194,11 @@ Antes de integrar qualquer alteração, confirmar:
 - O atributo `lang` do `<html>` reflete o locale.
 - Conteúdo gerado por utilizadores não é traduzido automaticamente.
 
-### 15.2 Docker (obrigatório)
+### 15.2 Docker
 
-- `Dockerfile` multi-stage com `output: "standalone"`.
-- Imagem de runtime mínima, com o **utilizador não-root**.
-- Incluir os motores do Prisma no runtime (`node_modules/.prisma`, `@prisma/client`).
-- `docker-compose.yml` com `db` (PostgreSQL, `healthcheck`, volume) e `app`.
-- Migrações com `prisma migrate deploy` num passo de *release*.
-- Nenhum segredo *baked* na imagem; configuração só por variáveis de ambiente.
-- Healthcheck em `/api/health`.
+- Em desenvolvimento, o Compose serve **apenas o PostgreSQL** (`db`); a app corre no host.
+- Não existe `Dockerfile` enquanto o alojamento não estiver decidido ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento)).
+- Quando existir, a imagem será multi-stage (`output: "standalone"`), não-root, com `prisma migrate deploy` num passo de *release*.
 
 ---
 

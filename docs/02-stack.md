@@ -187,8 +187,8 @@ Versionadas em `prisma/migrations/`. Na v7, `migrate dev` **não** corre `genera
 
 | Ferramenta | Uso |
 |---|---|
-| **Docker** | Ambiente reproduzível e imagem de produção |
-| **Docker Compose** | Orquestração local (app + PostgreSQL) |
+| **Docker** | PostgreSQL local de desenvolvimento (via Compose) |
+| **Docker Compose** | Serviço `db` (PostgreSQL 18) |
 | **Git** | Controlo de versões |
 
 ### 7.1 Desenvolvimento
@@ -200,21 +200,13 @@ docker compose up -d     # só o PostgreSQL 18
 pnpm dev                 # app no host, com hot reload
 ```
 
-**Porquê:** evita reconstruir a imagem a cada alteração e o problema da "imagem velha" (o contentor continuar a servir código antigo). O `docker-compose.yml` define:
+**Porquê:** evita reconstruir uma imagem a cada alteração e o problema da "imagem velha" (o contentor continuar a servir código antigo). O `docker-compose.yml` define um único serviço:
 
 - `db` — PostgreSQL 18 com `healthcheck` e volume persistente (host na porta 5433).
-- `app` — **opt-in** via perfil `app`, só para testar a imagem de produção (`docker compose --profile app up -d --build`).
 
-### 7.2 Imagem de produção
+### 7.2 Imagem de produção (adiada)
 
-- **Build multi-stage** com **pnpm** (`pnpm install --frozen-lockfile`): dependências → build → runtime mínimo.
-- `next.config.ts` com `output: "standalone"`.
-- Copiar para o runtime: `.next/standalone`, `.next/static`, `public` e os **motores do Prisma** (`node_modules/.prisma` + `@prisma/client`).
-- Utilizador **não-root** e `NODE_ENV=production`.
-- `NEXT_TELEMETRY_DISABLED=1`.
-- Healthcheck em `/api/health`.
-- Migrações aplicadas com `prisma migrate deploy` num passo de *release* (não no arranque de cada réplica, para evitar corridas).
-- Segredos injetados em runtime; **nunca** *baked* na imagem.
+Não existe `Dockerfile` enquanto a plataforma de alojamento não estiver decidida ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento)). Quando for preciso (self-hosting com contentores), será criado um `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root e `prisma migrate deploy` num passo de *release* ([D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app)).
 
 **Deliberadamente fora:** Kubernetes, `Redis`, microserviços, *service mesh*, filas distribuídas. Serão reconsiderados apenas com necessidade real (ver [11 §6 — O que não fazer agora](./11-planeamento.md#6-o-que-não-fazer-agora)).
 

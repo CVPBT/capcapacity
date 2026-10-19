@@ -53,12 +53,12 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [x] Configurar Tailwind CSS e shadcn/ui.
 - [x] Configurar **i18n** com `next-intl` (`pt`/`en`, rotas `/[locale]`, `messages/`).
 - [x] Configurar **Biome** (lint + formatação) e `tsc --noEmit`.
-- [x] Configurar **Docker** + Docker Compose (PostgreSQL 18; app em contentor apenas como perfil `app`) e `Dockerfile` multi-stage com `output: "standalone"`.
+- [x] Configurar **Docker** + Docker Compose (apenas o serviço `db`, PostgreSQL 18).
 - [x] Criar rota `/api/health` (app; verificação da base de dados na Fase 2).
 - [x] Configurar Vitest e Playwright (browsers do Playwright a instalar com `pnpm exec playwright install`).
 - [x] Estabelecer CI mínima (tipos, lint, testes, build).
 
-**Critérios de saída:** ✅ `docker compose up -d` arranca o PostgreSQL; `pnpm dev` serve a app; `/api/health` responde; `/pt` e `/en` renderizam; build de produção e imagem Docker funcionam.
+**Critérios de saída:** ✅ `docker compose up -d` arranca o PostgreSQL; `pnpm dev` serve a app; `/api/health` responde; `/pt` e `/en` renderizam; build de produção funciona.
 
 ### Fase 2 — Base de dados
 
@@ -139,7 +139,7 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [ ] Backups e teste de recuperação.
 - [ ] Gestão de segredos e variáveis de ambiente.
 - [ ] HTTPS.
-- [ ] Imagem Docker de produção (multi-stage, `standalone`, não-root) e `prisma migrate deploy` no *release*.
+- [ ] Imagem de produção (multi-stage, `standalone`, não-root) quando o alojamento for decidido ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento)) e `prisma migrate deploy` no *release*.
 - [ ] Processo de *deploy* e *rollback*.
 - [ ] Revisão de privacidade, proteção de dados e requisitos legais.
 

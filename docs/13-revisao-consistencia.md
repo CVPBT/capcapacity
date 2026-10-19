@@ -253,7 +253,34 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 10. Decisões de coerência adotadas
+## 10. Revisão 8 — removido o Dockerfile (2026-10-19)
+
+Âmbito: remover a imagem de produção da app até haver decisão de alojamento; o Compose fica só com o PostgreSQL.
+
+### 10.1 Alterações
+
+| Tema | Alteração |
+|---|---|
+| Docker | Removidos `Dockerfile` e `.dockerignore`; `docker-compose.yml` só com `db` |
+| Next.js | Removido `output: "standalone"` do `next.config.ts` |
+| Decisões | [D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app) reformulada como adiada |
+| Docs | [02 §7](./02-stack.md#7-infraestrutura-e-docker), [03](./03-arquitetura.md), [04 §15.2](./04-principios-implementacao.md#152-docker), [11](./11-planeamento.md) e README |
+
+### 10.2 Problemas encontrados e resolvidos
+
+| # | Problema | Resolução |
+|---|---|---|
+| 1 | Segundo caminho de execução sem decisão de alojamento (YAGNI) | `Dockerfile` removido |
+| 2 | `output: "standalone"` sem uso | Removido da configuração |
+
+### 10.3 Verificações
+
+- `docker compose up -d` levanta só o `db`.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam.
+
+---
+
+## 11. Decisões de coerência adotadas
 
 | Tema | Decisão |
 |---|---|
@@ -270,7 +297,7 @@ Garantir que os documentos de `docs/`:
 
 ---
 
-## 11. Matriz de rastreabilidade cruzada
+## 12. Matriz de rastreabilidade cruzada
 
 Como os documentos se referenciam (simplificado; setas = "referencia"):
 
@@ -299,7 +326,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 12. Limitações desta revisão
+## 13. Limitações desta revisão
 
 - Verifica **coerência documental**, não comportamento em execução (não há código).
 - Não avalia qualidade das decisões de produto/mercado (ex.: modelo de preços).
@@ -310,7 +337,7 @@ Todas as setas acima correspondem a links válidos verificados.
 
 ---
 
-## 13. Quando repetir esta revisão
+## 14. Quando repetir esta revisão
 
 Repetir sempre que:
 
@@ -330,9 +357,10 @@ Repetir sempre que:
 | 2026-10-18 | 5 | Implementação da Fase 1 (Next.js 16, i18n, Docker, shadcn/Base UI) | 3 problemas encontrados e resolvidos; lint/tipos/testes/build verdes |
 | 2026-10-19 | 6 | Ligação à base de dados (Prisma 7, Supabase / direto / local) | 4 problemas encontrados e resolvidos; health verificado com e sem BD |
 | 2026-10-19 | 7 | Compose passa a servir só a base de dados (app opt-in) | 2 problemas encontrados e resolvidos |
+| 2026-10-19 | 8 | Removido o `Dockerfile` (imagem da app adiada até haver alojamento) | 2 problemas encontrados e resolvidos; checks verdes |
 
 ---
 
-## 14. Documentos relacionados
+## 15. Documentos relacionados
 
 - [docs/README](./README.md) · [12 — Decisões abertas](./12-decisoes-abertas.md) · [11 — Planeamento](./11-planeamento.md)

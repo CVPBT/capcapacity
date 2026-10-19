@@ -18,25 +18,5 @@ services:
       timeout: 5s
       retries: 10
 
-  # App em contentor: opt-in, apenas para testar a imagem de produção.
-  # Em desenvolvimento corre a app no host com `pnpm dev`.
-  #   docker compose --profile app up -d --build
-  app:
-    profiles: ["app"]
-    build:
-      context: .
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://capcapacity:capcapacity@db:5432/capcapacity
-      DIRECT_URL: postgresql://capcapacity:capcapacity@db:5432/capcapacity
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
-    ports:
-      - "3000:3000"
-
 volumes:
   db_data:
