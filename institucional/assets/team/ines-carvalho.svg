@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" role="img" aria-labelledby="t d">
+  <title id="t">Retrato ilustrado de Inês Carvalho</title>
+  <desc id="d">Ilustração vetorial de mulher de cabelo curto escuro, casaco azul-aço sobre camisa clara.</desc>
+  <rect width="480" height="600" fill="#e7eef3"/>
+  <circle cx="240" cy="252" r="168" fill="#d9e5ed"/>
+  <rect x="404" y="28" width="14" height="14" fill="#69d67e"/>
+  <path d="M208 330h64v86c0 22-64 22-64 0z" fill="#eec3a3"/>
+  <path d="M208 330h64v34c-18 12-46 12-64 0z" fill="#d9a67f" opacity=".35"/>
+  <path d="M150 240c0-70 40-116 90-116s90 46 90 116v98c0 12-14 16-20 6l-14-24V246c0-40-24-64-56-64s-56 24-56 64v74l-14 24c-6 10-20 6-20-6z" fill="#3b2b25"/>
+  <path d="M58 600c0-86 60-146 130-154h104c70 8 130 68 130 154z" fill="#1e4c6d"/>
+  <path d="M198 450h84l-42 64z" fill="#f5f9fc"/>
+  <path d="M198 450l42 40 42-40" fill="none" stroke="#f5f9fc" stroke-width="2" opacity=".25"/>
+  <rect x="330" y="492" width="12" height="12" fill="#69d67e"/>
+  <ellipse cx="154" cy="262" rx="14" ry="22" fill="#eec3a3"/>
+  <ellipse cx="326" cy="262" rx="14" ry="22" fill="#eec3a3"/>
+  <ellipse cx="240" cy="254" rx="86" ry="102" fill="#eec3a3"/>
+  <ellipse cx="212" cy="290" rx="26" ry="40" fill="#d9a67f" opacity=".22"/>
+  <ellipse cx="268" cy="290" rx="26" ry="40" fill="#d9a67f" opacity=".22"/>
+  <path d="M240 126c-50 0-86 40-86 106 0 10 1 20 3 30 4-42 32-68 83-68s79 26 83 68c2-10 3-20 3-30 0-66-36-106-86-106z" fill="#3b2b25"/>
+  <path d="M196 166c26 12 58 14 88 4-8 30-30 44-56 40-22-4-34-20-32-44z" fill="#3b2b25"/>
+  <path d="M192 236c9-6 22-6 31 0" fill="none" stroke="#3a2b24" stroke-width="5" stroke-linecap="round"/>
+  <path d="M257 236c9-6 22-6 31 0" fill="none" stroke="#3a2b24" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="209" cy="258" rx="6" ry="7" fill="#2b2320"/>
+  <ellipse cx="271" cy="258" rx="6" ry="7" fill="#2b2320"/>
+  <path d="M240 270v20c0 6-5 9-10 10" fill="none" stroke="#d9a67f" stroke-width="3" stroke-linecap="round"/>
+  <path d="M221 313c12 8 26 8 38 0" fill="none" stroke="#9c5b52" stroke-width="5" stroke-linecap="round"/>
+</svg>

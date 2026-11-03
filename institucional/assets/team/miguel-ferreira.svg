@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" role="img" aria-labelledby="t d">
+  <title id="t">Retrato ilustrado de Miguel Ferreira</title>
+  <desc id="d">Ilustração vetorial de homem de cabelo curto escuro e barba, camisola escura.</desc>
+  <rect width="480" height="600" fill="#e6ebe6"/>
+  <circle cx="240" cy="252" r="168" fill="#d8e2d8"/>
+  <rect x="404" y="28" width="14" height="14" fill="#69d67e"/>
+  <path d="M208 330h64v86c0 22-64 22-64 0z" fill="#d7a077"/>
+  <path d="M208 330h64v34c-18 12-46 12-64 0z" fill="#b9805c" opacity=".35"/>
+
+  <path d="M58 600c0-86 60-146 130-154h104c70 8 130 68 130 154z" fill="#2c343c"/>
+  <path d="M198 450h84l-42 64z" fill="#e8eef2"/>
+  <path d="M198 450l42 40 42-40" fill="none" stroke="#e8eef2" stroke-width="2" opacity=".25"/>
+  <ellipse cx="154" cy="262" rx="14" ry="22" fill="#d7a077"/>
+  <ellipse cx="326" cy="262" rx="14" ry="22" fill="#d7a077"/>
+  <ellipse cx="240" cy="254" rx="86" ry="102" fill="#d7a077"/>
+  <ellipse cx="212" cy="290" rx="26" ry="40" fill="#b9805c" opacity=".22"/>
+  <ellipse cx="268" cy="290" rx="26" ry="40" fill="#b9805c" opacity=".22"/>
+  <path d="M240 126c-50 0-86 40-86 106 0 10 1 20 3 30 4-42 32-68 83-68s79 26 83 68c2-10 3-20 3-30 0-66-36-106-86-106z" fill="#2a2320"/>
+  <path d="M192 236c9-6 22-6 31 0" fill="none" stroke="#3a2b24" stroke-width="5" stroke-linecap="round"/>
+  <path d="M257 236c9-6 22-6 31 0" fill="none" stroke="#3a2b24" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="209" cy="258" rx="6" ry="7" fill="#2b2320"/>
+  <ellipse cx="271" cy="258" rx="6" ry="7" fill="#2b2320"/>
+  <path d="M240 270v20c0 6-5 9-10 10" fill="none" stroke="#b9805c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M221 313c12 8 26 8 38 0" fill="none" stroke="#9c5b52" stroke-width="5" stroke-linecap="round"/>
+  <path d="M170 262c0 52 14 86 36 102 14 10 24 12 34 12s20-2 34-12c22-16 36-50 36-102-6 44-30 72-70 72s-64-28-70-72z" fill="#2a2320"/>
+  <path d="M214 318c10-5 42-5 52 0-8 12-44 12-52 0z" fill="#2a2320"/>
+</svg>

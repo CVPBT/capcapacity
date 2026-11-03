@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" role="img" aria-labelledby="t d">
+  <title id="t">Retrato ilustrado de Sofia Almeida</title>
+  <desc id="d">Ilustração vetorial de mulher de cabelo comprido escuro, blusa azul-acinzentada.</desc>
+  <rect width="480" height="600" fill="#eee8df"/>
+  <circle cx="240" cy="252" r="168" fill="#e3d9ca"/>
+  <rect x="404" y="28" width="14" height="14" fill="#69d67e"/>
+  <path d="M208 330h64v86c0 22-64 22-64 0z" fill="#c98e63"/>
+  <path d="M208 330h64v34c-18 12-46 12-64 0z" fill="#a96f48" opacity=".35"/>
+  <path d="M150 236c0-70 40-116 90-116s90 46 90 116v196c0 14-18 18-22 4l-14-52V244c0-40-24-64-54-64s-54 24-54 64v140l-14 52c-4 14-22 10-22-4z" fill="#241c19"/>
+  <path d="M58 600c0-86 60-146 130-154h104c70 8 130 68 130 154z" fill="#4a6572"/>
+  <path d="M198 450h84l-42 64z" fill="#f4f1ea"/>
+  <path d="M198 450l42 40 42-40" fill="none" stroke="#f4f1ea" stroke-width="2" opacity=".25"/>
+  <ellipse cx="154" cy="262" rx="14" ry="22" fill="#c98e63"/>
+  <ellipse cx="326" cy="262" rx="14" ry="22" fill="#c98e63"/>
+  <ellipse cx="240" cy="254" rx="86" ry="102" fill="#c98e63"/>
+  <ellipse cx="212" cy="290" rx="26" ry="40" fill="#a96f48" opacity=".22"/>
+  <ellipse cx="268" cy="290" rx="26" ry="40" fill="#a96f48" opacity=".22"/>
+  <path d="M240 126c-50 0-86 40-86 106 0 10 1 20 3 30 4-42 32-68 83-68s79 26 83 68c2-10 3-20 3-30 0-66-36-106-86-106z" fill="#241c19"/>
+  <path d="M186 168c24 14 58 16 92 4-14 30-40 44-66 38-20-5-30-20-26-42z" fill="#241c19"/>
+  <circle cx="155" cy="292" r="5" fill="#c9a227"/>
+  <circle cx="325" cy="292" r="5" fill="#c9a227"/>
+  <path d="M192 236c9-6 22-6 31 0" fill="none" stroke="#3a2b24" stroke-width="5" stroke-linecap="round"/>
+  <path d="M257 236c9-6 22-6 31 0" fill="none" stroke="#3a2b24" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="209" cy="258" rx="6" ry="7" fill="#2b2320"/>
+  <ellipse cx="271" cy="258" rx="6" ry="7" fill="#2b2320"/>
+  <path d="M240 270v20c0 6-5 9-10 10" fill="none" stroke="#a96f48" stroke-width="3" stroke-linecap="round"/>
+  <path d="M221 313c12 8 26 8 38 0" fill="none" stroke="#9c5b52" stroke-width="5" stroke-linecap="round"/>
+</svg>
