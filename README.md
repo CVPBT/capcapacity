@@ -10,11 +10,14 @@ Plataforma B2B que liga empresas com **capacidade disponível** (produção, arm
 
 ## Começar por aqui
 
-1. [`docs/README.md`](./docs/README.md) — índice e ordem de leitura.
-2. [`docs/01-visao-geral.md`](./docs/01-visao-geral.md) — problema, âmbito e glossário.
-3. [`docs/11-planeamento.md`](./docs/11-planeamento.md) — fases e primeiro objetivo concreto.
+1. [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md) — pôr a app a correr na tua máquina.
+2. [`docs/README.md`](./docs/README.md) — índice e ordem de leitura.
+3. [`docs/01-visao-geral.md`](./docs/01-visao-geral.md) — problema, âmbito e glossário.
+4. [`docs/11-planeamento.md`](./docs/11-planeamento.md) — fases e primeiro objetivo concreto.
 
 ## Desenvolvimento
+
+> **Primeira vez no projeto?** Segue o guia passo a passo em [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
 
 ### Requisitos
 

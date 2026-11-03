@@ -17,6 +17,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 
 | # | Documento | Porquê ler |
 |---|---|---|
+| 00 | [Primeiros passos](./00-primeiros-passos.md) | Pôr a app a correr na tua máquina (setup local) |
 | 01 | [Visão geral](./01-visao-geral.md) | Perceber o problema, o âmbito e o vocabulário |
 | 02 | [Stack](./02-stack.md) | Saber com que tecnologias trabalhamos |
 | 03 | [Arquitetura](./03-arquitetura.md) | Entender a forma da aplicação e as fronteiras |
