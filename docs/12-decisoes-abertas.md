@@ -198,7 +198,8 @@
 ### D31. Contactos e limites do plano gratuito
 - **Contexto:** hoje os contactos são devolvidos diretamente ao cliente; não há quota nem registo de desbloqueios.
 - **Opções:** desbloqueio por correspondência com quota mensal · créditos por organização · contactos sempre públicos.
-- **Proposta por omissão:** **3 ofertas + 3 necessidades ativas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
+- **Proposta por omissão:** **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
+- **Estado:** **implementado no MVP** — contactos protegidos = nome, email e telefone; o website do perfil mantém-se público.
 - **Critério:** proteger o valor do produto sem bloquear os primeiros utilizadores.
 - **Quando:** Sprint 1. **Impacto:** alto.
 

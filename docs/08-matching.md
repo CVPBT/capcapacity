@@ -181,6 +181,24 @@ Estratégia de cálculo (proposta):
 
 **Regra de ouro:** os contactos protegidos **nunca** são enviados ao cliente antes de o servidor confirmar o acesso ([10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos)). A interface pode **ocultar** botões, mas isso **não substitui** a autorização no servidor.
 
+### Plano gratuito (MVP)
+
+| Limite | Valor |
+|---|---|
+| Ofertas não arquivadas por empresa | 3 |
+| Necessidades não arquivadas por empresa | 3 |
+| Desbloqueios de contacto por mês | 5 |
+
+### Fluxo de desbloqueio
+
+1. `match.list` calcula as correspondências e devolve `contactUnlocked` por par, sem contactos.
+2. `match.unlockContact({ offerId, needId })` valida sessão, organização, papel (`owner`/`admin`/`member`), par ativo entre empresas diferentes, quota mensal e existência de contactos.
+3. O par é persistido em `matches` (upsert) e o acesso em `match_access` (`accessType = CONTACT`).
+4. A operação é idempotente: repetir não duplica o acesso nem consome quota.
+5. `match.contact({ offerId, needId })` devolve o contacto apenas com acesso válido; `match.contactQuota` expõe a quota restante.
+
+Contactos protegidos: `contactName`, `contactEmail` e `contactPhone` (em `organization.metadata`). O website da empresa continua a ser informação pública do perfil. Publicações, perfis e listagens nunca incluem `metadata` nos `select` públicos.
+
 ---
 
 ## 11. Testes e casos-limite

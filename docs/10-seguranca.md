@@ -145,11 +145,12 @@ Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-at
 
 - Contactos protegidos **não** vivem em `attributes` ([06 §6.2](./06-modelo-de-dados.md#62-regras)).
 - O direito de acesso é registado em `matchAccess` ([06 §5.2](./06-modelo-de-dados.md#52-match_access)).
-- A procedure `match.unlock` só devolve contactos **após** verificar: sessão, organização, plano/créditos e existência de acesso.
+- A procedure `match.unlockContact` só devolve contactos **após** verificar: sessão, organização, papel, plano/quota e existência de acesso.
+- `match.contact` só devolve o contacto com um acesso válido; `match.contactQuota` expõe a quota mensal.
 - Usar `select` explícito no Prisma para **não** trazer contactos em queries genéricas.
 - Ocultar botões na interface **não é** autorização — é apenas conveniência.
 - O desbloqueio é **idempotente** ([07 §8](./07-api.md#8-exemplo-desbloquear-contacto)).
-- Desbloqueios são registados (auditoria) — ver §11.
+- Desbloqueios são registados em `match_access` (auditoria) — ver §11.
 
 ---
 
@@ -194,7 +195,7 @@ Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-at
 
 - [ ] Todas as procedures de organização exigem sessão e associação.
 - [ ] Todas as queries sensíveis filtram por `organizationId`.
-- [ ] Contactos protegidos só saem após verificação de acesso.
+- [x] Contactos protegidos só saem após verificação de acesso.
 - [ ] Cookies `HttpOnly`; `Secure` em produção; `SameSite` definido.
 - [ ] Hashing e tokens delegados no Better Auth (sem implementação caseira).
 - [ ] Verificação de `Origin` nas mutações tRPC.

@@ -20,7 +20,7 @@ Apenas os cinco ecrãs essenciais definidos para o relatório:
 |---|---|---|---|
 | 1 | Landing | `/[locale]` | Problema e proposta de valor |
 | 2 | Mercado — Ofertas | `/[locale]/market?tab=offers` | Liquidez e descoberta |
-| 3 | Detalhe de oferta | `/[locale]/offers/[id]` | Atributos técnicos + contacto direto |
+| 3 | Detalhe de oferta | `/[locale]/offers/[id]` | Atributos técnicos + contacto protegido |
 | 4 | Mercado — Para ti | `/[locale]/market` | Motor de matching e explicação |
 | 5 | Dashboard da empresa | `/[locale]/company` | Gestão do dia-a-dia |
 
@@ -118,7 +118,7 @@ As três categorias já existentes: `producao-cnc`, `armazenagem`, `equipamento`
 - [x] Layout de duas colunas com painel sticky.
 - [x] Atributos com nome legível e unidade (não a chave técnica).
 - [x] Cartão da empresa com nome, website, localização e descrição.
-- [x] Painel de contacto direto com email, telefone e website.
+- [x] Painel de contacto protegido com CTA para as correspondências; website público.
 - [x] Bloco de ofertas/necessidades semelhantes.
 - [x] Dados de demonstração carregados.
 
@@ -127,7 +127,7 @@ As três categorias já existentes: `producao-cnc`, `armazenagem`, `equipamento`
 - [x] Cabeçalho com resumo (total, melhor score, média).
 - [x] Cartão com score em destaque, três medidas e explicação por fator.
 - [x] Comparação “oferecido vs. necessário” nos fatores.
-- [x] Contacto direto com a empresa.
+- [x] Desbloqueio de contacto com quota mensal.
 - [x] Destaque visual para a melhor correspondência.
 - [x] Contraparte com nome da empresa e link para o perfil.
 - [x] Dados de demonstração carregados.
@@ -137,7 +137,7 @@ As três categorias já existentes: `producao-cnc`, `armazenagem`, `equipamento`
 - [x] `/company` passa a ser a visão geral.
 - [x] Perfil move-se para `/company/profile`.
 - [x] Navegação da empresa atualizada.
-- [x] KPIs: ofertas ativas, necessidades ativas, correspondências e contactos.
+- [x] KPIs: ofertas ativas, necessidades ativas, correspondências e contactos desbloqueados.
 - [x] Correspondências recentes.
 - [x] Estado de completude do perfil.
 - [x] Ações rápidas.

@@ -55,7 +55,7 @@ type Context = {
 
 > `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
 
-> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`) sem persistir resultados.
+> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`); o par é persistido em `matches` apenas no desbloqueio de contacto (`match.unlockContact`).
 
 ---
 
@@ -182,9 +182,10 @@ output: {
 | Procedure | Tipo | Descrição |
 |---|---|---|
 | `match.filters` | query | Ofertas/necessidades ativas da organização (para filtros) |
-| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo |
-| `match.byId` | query | Detalhe com explicação (futuro) |
-| `match.unlock` | mutation | Desbloquear contacto (futuro; verifica autorização) |
+| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo; inclui `contactUnlocked` |
+| `match.contactQuota` | query | Quota mensal de desbloqueios: usado, limite e restante |
+| `match.contact` | query | Contacto protegido do par, apenas com acesso válido |
+| `match.unlockContact` | mutation | Desbloqueia o contacto do par (idempotente, com quota) |
 
 ### 6.6 Faturação e administração
 | Procedure | Tipo | Descrição |
@@ -233,19 +234,19 @@ const createOfferSchema = z.object({
 
 ```ts
 unlock: organizationProcedure
-  .input(z.object({ matchId: z.string().uuid() }))
+  .input(z.object({ offerId: z.string().uuid(), needId: z.string().uuid() }))
   .mutation(({ ctx, input }) =>
-    matchService.unlock({
+    contactService.unlockContact({
       organizationId: ctx.activeOrganizationId,
       actorRole: ctx.membership.role,
-      matchId: input.matchId,
+      ...input,
     }),
   ),
 ```
 
-- Verifica sessão, organização, plano/créditos e existência de acesso.
+- Verifica sessão, organização, papel, quota mensal e existência de contactos.
 - Só **depois** devolve os contactos.
-- Regista em `matchAccess`.
+- Persiste o par em `matches` e o acesso em `matchAccess`.
 - Idempotente: repetir não duplica acesso nem cobra de novo.
 
 Detalhe em [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos) e [08 §10](./08-matching.md#10-acesso-e-monetização).

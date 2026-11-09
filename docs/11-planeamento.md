@@ -122,19 +122,19 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 ### Fase 6 — Monetização
 
-> **Em curso.** O trabalho começa pelo desbloqueio de contactos e pelos limites do plano gratuito (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
+> **MVP concluído.** Limites do plano gratuito e desbloqueio de contactos implementados (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
 
 **MVP — limites e desbloqueio:**
-- [ ] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)).
-- [ ] Implementar controlo de acesso a detalhes.
-- [ ] Implementar desbloqueio de contactos ([F-BILL-02](./05-funcionalidades.md#f-bill-02--desbloqueio-de-contactos--mvp)).
+- [x] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)): 3 ofertas + 3 necessidades não arquivadas e 5 desbloqueios/mês.
+- [x] Implementar controlo de acesso a detalhes sensíveis.
+- [x] Implementar desbloqueio de contactos ([F-BILL-02](./05-funcionalidades.md#f-bill-02--desbloqueio-de-contactos--mvp)): `match.unlockContact`, `match.contact` e `match.contactQuota`.
 
 **Pós-MVP — quando o modelo comercial estabilizar:**
 - [ ] Definir modelo de subscrição ([F-BILL-03](./05-funcionalidades.md#f-bill-03--subscrições--pós-mvp)); decidir em [D12](./12-decisoes-abertas.md#d12-modelo-comercial).
 - [ ] Integrar fornecedor de pagamentos ([F-BILL-04](./05-funcionalidades.md#f-bill-04--integração-de-pagamentos--pós-mvp)); decidir em [D11](./12-decisoes-abertas.md#d11-fornecedor-de-pagamentos).
 - [ ] Tratar eventos de pagamento de forma segura e idempotente.
 
-**Critérios de saída (MVP):** desbloqueio verificado no servidor; contactos nunca expostos sem autorização.
+**Critérios de saída (MVP):** ✅ desbloqueio verificado no servidor; ✅ contactos nunca expostos sem autorização; ✅ testes de isolamento, quota e E2E.
 
 ### Fase 7 — Preparação para produção
 

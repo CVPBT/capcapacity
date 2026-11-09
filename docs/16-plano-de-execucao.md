@@ -43,7 +43,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 | ID | Decisão | Proposta por omissão | Bloqueia |
 |---|---|---|---|
 | D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Público só de leitura** (mercado, detalhe, empresa); contactos e "Para ti" exigem sessão | Sprint 2 |
-| D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades ativas; 5 desbloqueios de contacto/mês por empresa** | Sprint 1 |
+| D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa** | Sprint 1 |
 | D32 | Fornecedor de email transacional | **Resend** (fallback: Postmark/SES); em dev continua o log | Sprint 3 |
 | D33 | Alojamento e runtime de produção | **Contentor Node + PostgreSQL gerido** (Fly/Railway/Render); decidir até ao Sprint 5 | Sprint 5 |
 | D34 | Identidade de administrador da plataforma | **Allowlist `ADMIN_EMAILS`** no MVP; tabela de roles depois | Sprint 4 |
@@ -153,54 +153,53 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ---
 
-## 6. Sprint 1 — Contactos protegidos + limites (P0, 3–5 dias)
+## 6. Sprint 1 — Contactos protegidos + limites (P0) ✅
 
-**Objetivo:** cumprir F-BILL-01/F-BILL-02 e docs/10 §9. Hoje os contactos são devolvidos diretamente ao cliente, o que é o maior risco de produto/segurança.
+**Objetivo:** cumprir F-BILL-01/F-BILL-02 e docs/10 §9. Antes deste sprint, os contactos eram devolvidos diretamente ao cliente — o maior risco de produto/segurança.
 
 ### S1.1 — Fixar o modelo de acesso
 
-- [ ] Confirmar D31: quota gratuita, período (mensal), o que conta (desbloqueios, não visualizações).
-- [ ] Definir o que é "contacto": email, telefone, website e nome do contacto.
-- [ ] Documentar em `docs/08-matching.md` (§10) e `docs/10-seguranca.md` (§9).
+- [x] Confirmar D31: quota gratuita, período (mensal), o que conta (desbloqueios, não visualizações).
+- [x] Definir o que é "contacto": nome, email e telefone. O website do perfil mantém-se público.
+- [x] Documentar em `docs/08-matching.md` (§10) e `docs/10-seguranca.md` (§9).
 
 ### S1.2 — Persistir correspondências e acessos
 
-- [ ] Decidir: persistir `Match` ao listar (upsert por `offerId/needId`) ou criar acesso por publicação.
-  - **Recomendado:** seguir o modelo existente — `Match` + `MatchAccess`.
-- [ ] Adicionar migração Prisma se necessário (campos de período/quota, índices).
-- [ ] Garantir que `MatchAccess` tem `expiresAt` e um índice por organização/data.
+- [x] Decidir quando persistir: **no desbloqueio** (`match.unlockContact` faz upsert do par), mantendo `match.list` sem efeitos laterais.
+- [x] Adicionar migração Prisma para o índice de quota (`organizationId`, `accessType`, `grantedAt`).
+- [x] Garantir que `MatchAccess` tem `expiresAt` e um índice por organização/data.
 
 ### S1.3 — Serviço e procedures
 
-- [ ] `match.unlockContact({ matchId })`: verifica sessão, empresa ativa, papel, quota, grava `MatchAccess(CONTACT)` e devolve os contactos.
-- [ ] `match.contact({ matchId })`: devolve contactos **apenas** se existir acesso válido.
-- [ ] Remover contactos dos payloads públicos: `offer.listPublic`, `need.listPublic`, `company.profile`, `company.bySlug`, perfil público.
-- [ ] Aplicar rate limiting à mutação e registar auditoria (`quem`, `quando`, `match`).
-- [ ] Mensagens de erro distintas para: sem sessão, sem quota, expirado, sem permissão.
+- [x] `match.unlockContact({ offerId, needId })`: verifica sessão, empresa ativa, papel, quota, grava `MatchAccess(CONTACT)` e devolve os contactos.
+- [x] `match.contact({ offerId, needId })`: devolve contactos **apenas** se existir acesso válido; `match.contactQuota` expõe a quota.
+- [x] Remover contactos dos payloads públicos: `offer.listPublic`, `offer.byId`, `need.listPublic`, `need.byId`, `company.bySlug`.
+- [x] Aplicar rate limiting à mutação e registar o acesso em `MatchAccess` (organização, par, data).
+- [x] Mensagens de erro distintas para: sem sessão, sem permissão, sem quota, acesso em falta/expirado.
 
 ### S1.4 — UI
 
-- [ ] Detalhe de oferta/necessidade: contactos escondidos; botão "Desbloquear contacto" com quota restante.
-- [ ] Página da empresa: contactos só com acesso; CTA para desbloquear.
-- [ ] Cartão de match: ação de desbloqueio e estado "já desbloqueado".
-- [ ] Estados de loading/erro/limite atingido; strings em `pt` e `en`.
-- [ ] Acessibilidade: botão com nome acessível, foco e anúncio do resultado.
+- [x] Detalhe de oferta/necessidade: contactos escondidos; CTA para as correspondências.
+- [x] Página da empresa: contactos escondidos; CTA para as correspondências; website público.
+- [x] Cartão de match: desbloqueio, estado "já desbloqueado" e quota restante.
+- [x] Estados de loading/erro/limite atingido; strings em `pt` e `en`.
+- [x] Acessibilidade: botão com nome acessível, foco e anúncio do resultado.
 
 ### S1.5 — Limites do plano gratuito
 
-- [ ] Módulo de configuração (`src/server/modules/billing/limits.ts` ou equivalente) com limites e período.
-- [ ] Aplicar na criação de ofertas/necessidades e no desbloqueio.
-- [ ] UI explica o limite e como ultrapassar (sem pagamentos ainda).
-- [ ] Testes de fronteira (limite−1, limite, limite+1).
+- [x] Módulo de configuração (`src/server/modules/billing/limits.ts`) com limites e período.
+- [x] Aplicar na criação de ofertas/necessidades e no desbloqueio.
+- [x] UI mostra a quota de desbloqueios; a criação bloqueada devolve mensagem clara.
+- [x] Testes de fronteira (limite, limite+1, arquivar para libertar quota).
 
 ### S1.6 — Testes
 
-- [ ] Unitários: quota, expiração, permissões.
-- [ ] Integração: empresa A não acede a contactos da empresa B; acesso persiste; expira.
-- [ ] E2E: desbloquear contacto e ver o contacto; tentar sem sessão e receber 401/redirect.
-- [ ] Teste de regressão: payloads públicos não contêm email/telefone.
+- [x] Unitários: leitura/normalização de contactos.
+- [x] Integração: empresa A não acede a contactos alheios; acesso persiste; acesso expirado é recusado; quota mensal.
+- [x] E2E: desbloquear contacto, consultar contacto e recusar empresas sem relação com o par.
+- [x] Teste de regressão: payloads públicos não contêm email/telefone nem `metadata`.
 
-**Critérios de saída:** nenhum contacto sai do servidor sem `MatchAccess`; testes de isolamento e quota passam; documentação atualizada.
+**Critérios de saída:** ✅ nenhum contacto sai do servidor sem `MatchAccess`; ✅ testes de isolamento e quota passam; ✅ documentação atualizada.
 
 ---
 
