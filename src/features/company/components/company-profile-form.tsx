@@ -1,12 +1,26 @@
 "use client";
 
+import {
+  BadgeCheck,
+  Building2,
+  FileText,
+  LockKeyhole,
+  Mail,
+  Radar,
+  Save,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { monogram } from "@/features/listings/format";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { trpc } from "@/lib/trpc/react";
@@ -21,14 +35,43 @@ type CompanyProfile = {
     website: string | null;
     location: string | null;
   } | null;
+  metadata: Record<string, unknown>;
+  memberCount: number;
 };
+
+type Stats = {
+  activeOffers: number;
+  activeNeeds: number;
+  matches: number;
+  members: number;
+};
+
+const certificationOptions = ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"];
+
+function readText(metadata: Record<string, unknown>, key: string): string {
+  const value = metadata[key];
+
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  return "";
+}
+
+function readArray(metadata: Record<string, unknown>, key: string): string[] {
+  const value = metadata[key];
+  return Array.isArray(value) ? value.map(String) : [];
+}
 
 export default function CompanyProfileForm({
   initial,
+  stats,
 }: {
   initial: CompanyProfile;
+  stats: Stats;
 }) {
   const t = useTranslations("Company");
+  const teamT = useTranslations("Team");
   const router = useRouter();
   const updateProfile = trpc.organization.updateProfile.useMutation();
 
@@ -40,9 +83,45 @@ export default function CompanyProfileForm({
   );
   const [website, setWebsite] = useState(initial.profile?.website ?? "");
   const [location, setLocation] = useState(initial.profile?.location ?? "");
+  const [sector, setSector] = useState(readText(initial.metadata, "sector"));
+  const [companySize, setCompanySize] = useState(
+    readText(initial.metadata, "companySize"),
+  );
+  const [nif, setNif] = useState(readText(initial.metadata, "nif"));
+  const [cae, setCae] = useState(readText(initial.metadata, "cae"));
+  const [contactName, setContactName] = useState(
+    readText(initial.metadata, "contactName"),
+  );
+  const [contactEmail, setContactEmail] = useState(
+    readText(initial.metadata, "contactEmail"),
+  );
+  const [contactPhone, setContactPhone] = useState(
+    readText(initial.metadata, "contactPhone"),
+  );
+  const [certifications, setCertifications] = useState<string[]>(
+    readArray(initial.metadata, "certifications"),
+  );
   const [pending, setPending] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  const completeness =
+    (description ? 20 : 0) +
+    (location ? 15 : 0) +
+    (website ? 10 : 0) +
+    (sector ? 15 : 0) +
+    (companySize ? 10 : 0) +
+    (contactName || contactEmail ? 10 : 0) +
+    (certifications.length > 0 ? 10 : 0) +
+    (nif || cae ? 10 : 0);
+
+  function toggleCertification(value: string) {
+    setCertifications((current) =>
+      current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value],
+    );
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,6 +145,16 @@ export default function CompanyProfileForm({
         description: description.trim(),
         website: website.trim(),
         location: location.trim(),
+        metadata: {
+          sector: sector || undefined,
+          companySize: companySize || undefined,
+          nif: nif.trim() || undefined,
+          cae: cae.trim() || undefined,
+          contactName: contactName.trim() || undefined,
+          contactEmail: contactEmail.trim() || undefined,
+          contactPhone: contactPhone.trim() || undefined,
+          certifications: certifications.length ? certifications : undefined,
+        },
       });
 
       setSaved(true);
@@ -78,81 +167,366 @@ export default function CompanyProfileForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-2xl flex-col gap-5">
-      <fieldset className="flex flex-col gap-5" disabled={!canEdit}>
-        <legend className="sr-only">{t("editTitle")}</legend>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="companyName">{t("name")}</Label>
-          <Input
-            id="companyName"
-            required
-            maxLength={120}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("slugLabel")}: <span className="font-mono">{initial.slug}</span>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="label-tech">{t("eyebrow")}</p>
+          <h1 className="mt-1 text-h2">{t("editTitle")}</h1>
+          <p className="max-w-[60ch] text-sm text-muted-foreground">
+            {t("subtitle")}
           </p>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="companyDescription">{t("description")}</Label>
-          <Textarea
-            id="companyDescription"
-            maxLength={2000}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder={t("descriptionPlaceholder")}
-          />
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="companyWebsite">{t("website")}</Label>
-            <Input
-              id="companyWebsite"
-              type="url"
-              maxLength={200}
-              value={website}
-              onChange={(event) => setWebsite(event.target.value)}
-              placeholder="https://"
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="companyLocation">{t("location")}</Label>
-            <Input
-              id="companyLocation"
-              maxLength={200}
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-            />
-          </div>
-        </div>
-      </fieldset>
-
-      {!canEdit ? (
-        <Alert variant="info" title={t("readOnlyTitle")}>
-          {t("readOnlyBody")}
-        </Alert>
-      ) : null}
-
-      {hasError ? (
-        <Alert variant="danger" title={t("errorTitle")}>
-          {t("errorBody")}
-        </Alert>
-      ) : null}
-
-      {saved ? <Alert variant="info" role="status" title={t("saved")} /> : null}
-
-      {canEdit ? (
-        <div>
-          <Button type="submit" disabled={pending || !name.trim()}>
+        {canEdit ? (
+          <Button
+            type="submit"
+            form="company-profile-form"
+            disabled={pending || !name.trim()}
+          >
+            <Save aria-hidden="true" className="size-4" />
             {pending ? t("saving") : t("save")}
           </Button>
+        ) : null}
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <form
+          id="company-profile-form"
+          onSubmit={onSubmit}
+          className="flex min-w-0 flex-col gap-4"
+        >
+          <fieldset className="flex min-w-0 flex-col gap-4" disabled={!canEdit}>
+            <legend className="sr-only">{t("editTitle")}</legend>
+
+            <Section
+              icon={Building2}
+              title={t("identityTitle")}
+              description={t("identityBody")}
+            >
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="companyName">{t("name")}</Label>
+                <Input
+                  id="companyName"
+                  required
+                  maxLength={120}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("slugLabel")}:{" "}
+                  <span className="font-mono">{initial.slug}</span>
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companySector">{t("sector")}</Label>
+                  <Select
+                    id="companySector"
+                    value={sector}
+                    onChange={(event) => setSector(event.target.value)}
+                  >
+                    <option value="">{t("sectorPlaceholder")}</option>
+                    <option value="cnc">{t("sectorCnc")}</option>
+                    <option value="storage">{t("sectorStorage")}</option>
+                    <option value="equipment">{t("sectorEquipment")}</option>
+                    <option value="other">{t("sectorOther")}</option>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companySize">{t("companySize")}</Label>
+                  <Select
+                    id="companySize"
+                    value={companySize}
+                    onChange={(event) => setCompanySize(event.target.value)}
+                  >
+                    <option value="">{t("companySizePlaceholder")}</option>
+                    <option value="1-10">{t("sizeMicro")}</option>
+                    <option value="11-50">{t("sizeSmall")}</option>
+                    <option value="51-200">{t("sizeMedium")}</option>
+                    <option value="201-500">{t("sizeLarge")}</option>
+                    <option value="500+">{t("sizeEnterprise")}</option>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companyLocation">{t("location")}</Label>
+                  <Input
+                    id="companyLocation"
+                    maxLength={200}
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companyWebsite">{t("website")}</Label>
+                  <Input
+                    id="companyWebsite"
+                    type="url"
+                    maxLength={200}
+                    value={website}
+                    onChange={(event) => setWebsite(event.target.value)}
+                    placeholder="https://"
+                  />
+                </div>
+              </div>
+            </Section>
+
+            <Section
+              icon={BadgeCheck}
+              title={t("profileSectionTitle")}
+              description={t("profileSectionBody")}
+            >
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="companyDescription">{t("description")}</Label>
+                <Textarea
+                  id="companyDescription"
+                  maxLength={2000}
+                  rows={4}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder={t("descriptionPlaceholder")}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="label-tech">{t("certificationsTitle")}</span>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {certificationOptions.map((certification) => (
+                    <label
+                      key={certification}
+                      className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={certifications.includes(certification)}
+                        onChange={() => toggleCertification(certification)}
+                      />
+                      {certification}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("certificationsHint")}
+                </p>
+              </div>
+            </Section>
+
+            <Section
+              icon={Mail}
+              title={t("contactFiscalTitle")}
+              description={t("contactFiscalBody")}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="contactName">{t("contactName")}</Label>
+                  <Input
+                    id="contactName"
+                    maxLength={120}
+                    value={contactName}
+                    onChange={(event) => setContactName(event.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="contactEmail">{t("contactEmail")}</Label>
+                  <Input
+                    id="contactEmail"
+                    type="email"
+                    maxLength={200}
+                    value={contactEmail}
+                    onChange={(event) => setContactEmail(event.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="contactPhone">{t("contactPhone")}</Label>
+                  <Input
+                    id="contactPhone"
+                    maxLength={40}
+                    value={contactPhone}
+                    onChange={(event) => setContactPhone(event.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companyNif">{t("nif")}</Label>
+                  <Input
+                    id="companyNif"
+                    maxLength={20}
+                    value={nif}
+                    onChange={(event) => setNif(event.target.value)}
+                    placeholder={t("nifPlaceholder")}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companyCae">{t("cae")}</Label>
+                  <Input
+                    id="companyCae"
+                    maxLength={20}
+                    value={cae}
+                    onChange={(event) => setCae(event.target.value)}
+                    placeholder={t("caePlaceholder")}
+                  />
+                </div>
+              </div>
+
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <LockKeyhole aria-hidden="true" className="size-3.5" />
+                {t("contactPrivacy")}
+              </p>
+            </Section>
+          </fieldset>
+
+          {!canEdit ? (
+            <Alert variant="info" title={t("readOnlyTitle")}>
+              {t("readOnlyBody")}
+            </Alert>
+          ) : null}
+
+          {hasError ? (
+            <Alert variant="danger" title={t("errorTitle")}>
+              {t("errorBody")}
+            </Alert>
+          ) : null}
+
+          {saved ? (
+            <Alert variant="info" role="status" title={t("saved")} />
+          ) : null}
+
+          {canEdit ? (
+            <div>
+              <Button
+                type="submit"
+                size="lg"
+                disabled={pending || !name.trim()}
+              >
+                {pending ? t("saving") : t("save")}
+              </Button>
+            </div>
+          ) : null}
+        </form>
+
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs">
+            <div className="flex items-start gap-3">
+              <span className="grid size-12 shrink-0 place-items-center rounded-md bg-primary font-heading text-sm font-semibold text-primary-foreground">
+                {monogram(initial.name)}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-h3">{initial.name}</h2>
+                <p className="truncate text-xs text-muted-foreground">
+                  {initial.slug}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="success">
+                <ShieldCheck aria-hidden="true" className="size-3" />
+                {t("verified")}
+              </Badge>
+              <Badge variant="outline">
+                {teamT(`roles.${initial.role}` as "roles.owner")}
+              </Badge>
+            </div>
+
+            <div className="border-t border-border pt-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">
+                  {t("profileCompleteness")}
+                </span>
+                <span className="font-medium">{completeness}%</span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-surface-subtle">
+                <span
+                  className="block h-full bg-success"
+                  style={{ width: `${completeness}%` }}
+                />
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                {t("profileCompletenessHint")}
+              </p>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 gap-3">
+            <Stat
+              icon={FileText}
+              label={t("statsOffers")}
+              value={stats.activeOffers}
+            />
+            <Stat
+              icon={Building2}
+              label={t("statsNeeds")}
+              value={stats.activeNeeds}
+            />
+            <Stat
+              icon={Radar}
+              label={t("statsMatches")}
+              value={stats.matches}
+            />
+            <Stat
+              icon={Users}
+              label={t("statsMembers")}
+              value={stats.members}
+            />
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Section({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: typeof Building2;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-subtle text-muted-foreground">
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+        <div>
+          <h2 className="text-h3">{title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
-      ) : null}
-    </form>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof FileText;
+  label: string;
+  value: number;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3.5 shadow-xs">
+      <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+      <div>
+        <p className="font-heading text-xl leading-none font-semibold">
+          {value}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+      </div>
+    </div>
   );
 }

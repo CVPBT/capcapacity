@@ -1,15 +1,47 @@
 import { z } from "zod";
 import { assertRole, organizationProcedure, router } from "@/server/api/trpc";
 
+function parseMetadata(value: string | null): Record<string, unknown> {
+  if (!value) {
+    return {};
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+const metadataSchema = z.object({
+  sector: z.string().max(80).optional(),
+  companySize: z.string().max(40).optional(),
+  nif: z.string().max(20).optional(),
+  cae: z.string().max(20).optional(),
+  contactName: z.string().max(120).optional(),
+  contactEmail: z.string().max(200).optional(),
+  contactPhone: z.string().max(40).optional(),
+  certifications: z.array(z.string().max(80)).max(20).optional(),
+});
+
 export const organizationRouter = router({
   // Perfil de domínio da organização ativa (isolado por `organizationId`).
   profile: organizationProcedure.query(async ({ ctx }) => {
-    const [organization, profile] = await Promise.all([
+    const [organization, profile, memberCount] = await Promise.all([
       ctx.db.organization.findUnique({
         where: { id: ctx.activeOrganizationId },
-        select: { name: true, slug: true },
+        select: { name: true, slug: true, metadata: true },
       }),
       ctx.db.companyProfile.findUnique({
+        where: { organizationId: ctx.activeOrganizationId },
+      }),
+      ctx.db.member.count({
         where: { organizationId: ctx.activeOrganizationId },
       }),
     ]);
@@ -20,6 +52,8 @@ export const organizationRouter = router({
       slug: organization?.slug ?? "",
       role: ctx.membership.role,
       profile,
+      metadata: parseMetadata(organization?.metadata ?? null),
+      memberCount,
     };
   }),
 
@@ -30,15 +64,38 @@ export const organizationRouter = router({
         description: z.string().max(2000).optional(),
         website: z.string().max(200).optional(),
         location: z.string().max(200).optional(),
+        metadata: metadataSchema.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       assertRole(ctx.membership.role, ["owner", "admin"]);
 
+      const { metadata, ...profileInput } = input;
+
+      if (metadata) {
+        const organization = await ctx.db.organization.findUnique({
+          where: { id: ctx.activeOrganizationId },
+          select: { metadata: true },
+        });
+
+        await ctx.db.organization.update({
+          where: { id: ctx.activeOrganizationId },
+          data: {
+            metadata: JSON.stringify({
+              ...parseMetadata(organization?.metadata ?? null),
+              ...metadata,
+            }),
+          },
+        });
+      }
+
       return ctx.db.companyProfile.upsert({
         where: { organizationId: ctx.activeOrganizationId },
-        update: input,
-        create: { organizationId: ctx.activeOrganizationId, ...input },
+        update: profileInput,
+        create: {
+          organizationId: ctx.activeOrganizationId,
+          ...profileInput,
+        },
       });
     }),
 });

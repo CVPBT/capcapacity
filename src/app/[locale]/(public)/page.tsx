@@ -19,6 +19,13 @@ export default async function HomePage() {
     { name: t("cat3Name"), body: t("cat3Body") },
   ];
 
+  const metrics = [
+    { value: t("metricCompaniesValue"), label: t("metricCompanies") },
+    { value: t("metricOffersValue"), label: t("metricOffers") },
+    { value: t("metricCapacityValue"), label: t("metricCapacity") },
+    { value: t("metricMatchesValue"), label: t("metricMatches") },
+  ];
+
   return (
     <main>
       <section className="border-b border-border">
@@ -113,6 +120,21 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="border-b border-border bg-surface">
+        <dl className="mx-auto grid max-w-[78rem] grid-cols-2 divide-x divide-border px-5 sm:px-8 md:grid-cols-4">
+          {metrics.map((metric) => (
+            <div key={metric.label} className="px-4 py-6 sm:px-6">
+              <dd className="font-heading text-2xl font-semibold tracking-tight">
+                {metric.value}
+              </dd>
+              <dt className="mt-1 text-xs text-muted-foreground">
+                {metric.label}
+              </dt>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="border-b border-border bg-surface">

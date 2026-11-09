@@ -1,7 +1,14 @@
 "use client";
 
-import { ArrowRight, Building2, FileText, Filter, Radar } from "lucide-react";
-import { useTranslations } from "next-intl";
+import {
+  ArrowRight,
+  Building2,
+  FileText,
+  Filter,
+  Radar,
+  Star,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatAttributeValue } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
@@ -35,8 +43,11 @@ type MatchItem = {
     factors: Array<{
       key: string;
       label: string;
+      dataType: string;
       unit: string | null;
       value: number | null;
+      offerValue: unknown;
+      needValue: unknown;
       status: "match" | "partial" | "mismatch" | "unknown";
       required: boolean;
     }>;
@@ -79,9 +90,37 @@ export default function DiscoverMatches() {
   const offers = filtersQuery.data?.offers ?? [];
   const needs = filtersQuery.data?.needs ?? [];
   const hasListings = offers.length > 0 || needs.length > 0;
+  const matches = (matchesQuery.data ?? []) as MatchItem[];
+  const bestScore = matches.length
+    ? Math.max(...matches.map((match) => match.compatibilityScore))
+    : 0;
+  const averageScore = matches.length
+    ? matches.reduce((sum, match) => sum + match.compatibilityScore, 0) /
+      matches.length
+    : 0;
 
   return (
     <div className="flex flex-col gap-6">
+      {matches.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Summary
+            icon={Radar}
+            label={t("summaryTotal")}
+            value={String(matches.length)}
+          />
+          <Summary
+            icon={Star}
+            label={t("summaryBest")}
+            value={percent(bestScore)}
+          />
+          <Summary
+            icon={Filter}
+            label={t("summaryAverage")}
+            value={percent(averageScore)}
+          />
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <label htmlFor="matchFilter" className="label-tech">
@@ -209,9 +248,9 @@ export default function DiscoverMatches() {
 
       {matchesQuery.data && matchesQuery.data.length > 0 ? (
         <ul className="flex flex-col gap-3">
-          {matchesQuery.data.map((match) => (
+          {matches.map((match, index) => (
             <li key={match.id}>
-              <MatchCard match={match as MatchItem} />
+              <MatchCard match={match} isBest={index === 0} />
             </li>
           ))}
         </ul>
@@ -220,8 +259,9 @@ export default function DiscoverMatches() {
   );
 }
 
-function MatchCard({ match }: { match: MatchItem }) {
+function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
   const t = useTranslations("Discover");
+  const locale = useLocale();
   const score = match.compatibilityScore;
   const scoreVariant =
     score >= 0.75 ? "success" : score >= 0.45 ? "warning" : "neutral";
@@ -231,8 +271,28 @@ function MatchCard({ match }: { match: MatchItem }) {
       ? `/offers/${match.counterpart.id}`
       : `/needs/${match.counterpart.id}`;
 
+  function formatFactor(
+    value: unknown,
+    factor: MatchItem["explanation"]["factors"][number],
+  ) {
+    return formatAttributeValue({
+      dataType: factor.dataType,
+      unit: factor.unit,
+      value,
+      locale,
+      yes: t("yes"),
+      no: t("no"),
+    });
+  }
+
   return (
-    <article className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5">
+    <article
+      className={
+        isBest
+          ? "flex flex-col gap-4 rounded-lg border border-accent/60 bg-surface p-4 shadow-sm sm:p-5"
+          : "flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5"
+      }
+    >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -275,7 +335,13 @@ function MatchCard({ match }: { match: MatchItem }) {
           ) : null}
         </div>
 
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-end gap-1.5">
+          {isBest ? (
+            <Badge variant="accent">
+              <Star aria-hidden="true" className="size-3" />
+              {t("bestMatch")}
+            </Badge>
+          ) : null}
           <Badge variant={scoreVariant} className="text-sm">
             {percent(score)}
           </Badge>
@@ -293,28 +359,60 @@ function MatchCard({ match }: { match: MatchItem }) {
 
       {match.explanation.factors.length > 0 ? (
         <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <p className="label-tech">{t("factors")}</p>
-          <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="label-tech">{t("factors")}</p>
+            <p className="text-xs text-muted-foreground">{t("factorLegend")}</p>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2">
             {match.explanation.factors.map((factor) => (
               <li
                 key={factor.key}
-                className="flex items-center justify-between gap-3 text-sm"
+                className="flex flex-col gap-2 rounded-md border border-border bg-background p-3 text-sm"
               >
-                <span className="min-w-0 truncate text-muted-foreground">
-                  {factor.label}
-                  {factor.unit ? ` (${factor.unit})` : ""}
-                  {factor.required ? " *" : ""}
-                </span>
-                <Badge variant={statusVariant(factor.status)}>
-                  {t(`factorStatus.${factor.status}`)}
-                </Badge>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate font-medium">
+                    {factor.label}
+                    {factor.required ? (
+                      <span aria-hidden="true" className="text-danger">
+                        {" "}
+                        *
+                      </span>
+                    ) : null}
+                  </span>
+                  <Badge variant={statusVariant(factor.status)}>
+                    {t(`factorStatus.${factor.status}`)}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 text-xs">
+                  <div className="min-w-0">
+                    <span className="label-tech block text-[0.625rem]">
+                      {t("offered")}
+                    </span>
+                    <span className="block truncate text-foreground">
+                      {formatFactor(factor.offerValue, factor)}
+                    </span>
+                  </div>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="mb-0.5 size-3 text-muted-foreground"
+                  />
+                  <div className="min-w-0 text-right">
+                    <span className="label-tech block text-[0.625rem]">
+                      {t("required")}
+                    </span>
+                    <span className="block truncate text-foreground">
+                      {formatFactor(factor.needValue, factor)}
+                    </span>
+                  </div>
+                </div>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Link
           href={listingHref}
           className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium hover:border-primary/35 hover:bg-surface-subtle"
@@ -331,6 +429,28 @@ function MatchCard({ match }: { match: MatchItem }) {
         </Link>
       </div>
     </article>
+  );
+}
+
+function Summary({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Radar;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-xs">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-subtle text-muted-foreground">
+        <Icon aria-hidden="true" className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="font-heading text-h3 leading-none">{value}</p>
+      </div>
+    </div>
   );
 }
 

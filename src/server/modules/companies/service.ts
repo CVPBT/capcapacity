@@ -7,6 +7,7 @@ export function getPublicCompany(db: PrismaClient, slug: string) {
       id: true,
       name: true,
       slug: true,
+      metadata: true,
       createdAt: true,
       profile: {
         select: { description: true, website: true, location: true },

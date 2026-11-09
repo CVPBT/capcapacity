@@ -128,7 +128,7 @@ export async function listMatches(args: {
             status: "ACTIVE",
             ...(scope === "offer" ? { id: offerId } : {}),
           },
-          include: categoryInclude,
+          include: { ...categoryInclude, organization: organizationSelect },
         })
       : [];
 
@@ -140,7 +140,7 @@ export async function listMatches(args: {
             status: "ACTIVE",
             ...(scope === "need" ? { id: needId } : {}),
           },
-          include: categoryInclude,
+          include: { ...categoryInclude, organization: organizationSelect },
         })
       : [];
 

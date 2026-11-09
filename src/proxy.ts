@@ -12,6 +12,10 @@ const PROTECTED_SEGMENTS = [
   "onboarding",
   "team",
   "company",
+  "companies",
+  "market",
+  "offers",
+  "needs",
   "discover",
   "accept-invitation",
 ];

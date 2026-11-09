@@ -21,6 +21,8 @@ export type MatchFactor = {
   unit: string | null;
   required: boolean;
   value: number | null;
+  offerValue: unknown;
+  needValue: unknown;
   weight: number;
   status: MatchFactorStatus;
   params: Record<string, unknown>;
@@ -116,14 +118,14 @@ function compareValues(
         return null;
       }
 
-      if (isCapacityKey(key)) {
-        if (needValue <= 0) return 1;
-        return clamp(offerValue / needValue);
-      }
-
       if (isMinimumKey(key)) {
         if (offerValue <= 0) return 1;
         return clamp(needValue / offerValue);
+      }
+
+      if (isCapacityKey(key)) {
+        if (needValue <= 0) return 1;
+        return clamp(offerValue / needValue);
       }
 
       const scale = Math.max(Math.abs(offerValue), Math.abs(needValue), 1);
@@ -260,6 +262,8 @@ export function scorePair(
       unit: definition.unit ?? null,
       required: definition.isRequired,
       value: value === null ? null : round(value),
+      offerValue: isEmpty(offerValue) ? null : offerValue,
+      needValue: isEmpty(needValue) ? null : needValue,
       weight,
       status: factorStatus,
       params: {},

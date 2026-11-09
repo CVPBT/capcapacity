@@ -4,6 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  devIndicators: false,
   experimental: {
     // Workaround para um bug do Turbopack no Next 16.4: ao reiniciar o
     // `next dev` com a cache de desenvolvimento já preenchida, o browser
@@ -21,6 +22,21 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: "/:locale/offers",
+        destination: "/:locale/market?tab=offers",
+        permanent: false,
+      },
+      {
+        source: "/:locale/needs",
+        destination: "/:locale/market?tab=needs",
+        permanent: false,
+      },
+      {
+        source: "/:locale/discover",
+        destination: "/:locale/market",
+        permanent: false,
+      },
       {
         source: "/:locale/app/offers/:path*",
         destination: "/:locale/company/offers/:path*",

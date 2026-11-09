@@ -1,0 +1,71 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import ActivateCompany from "@/features/company/components/activate-company";
+import MarketTabs from "@/features/market/components/market-tabs";
+import { auth } from "@/server/auth";
+import { requireSession } from "@/server/auth/session";
+
+type Props = {
+  params: Promise<{ locale: string }>;
+};
+
+export default async function MarketPage({ params }: Props) {
+  return (
+    <Suspense fallback={<MarketSkeleton />}>
+      <MarketContent params={params} />
+    </Suspense>
+  );
+}
+
+async function MarketContent({ params }: Props) {
+  const { locale } = await params;
+  const t = await getTranslations("Market");
+  const session = await requireSession(locale);
+
+  if (!session.session.activeOrganizationId) {
+    const organizations = await auth.api.listOrganizations({
+      headers: await headers(),
+    });
+
+    if (!organizations || organizations.length === 0) {
+      redirect(`/${locale}/onboarding`);
+    }
+
+    return <ActivateCompany organizationId={organizations[0].id} />;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex max-w-[65ch] flex-col gap-1">
+        <p className="label-tech">{t("eyebrow")}</p>
+        <h1 className="text-h2">{t("title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      </div>
+
+      <MarketTabs />
+    </div>
+  );
+}
+
+function MarketSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-hidden="true">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+      <Skeleton className="h-10 w-80" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-48 w-full" />
+    </div>
+  );
+}

@@ -1,16 +1,11 @@
-import { getTranslations } from "next-intl/server";
-import CreateCompanyForm from "@/features/onboarding/components/create-company-form";
+import SignUpFlow from "@/features/auth/components/sign-up-flow";
 
-export default async function OnboardingPage() {
-  const t = await getTranslations("Onboarding");
-
+export default function OnboardingPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-neutral-600">{t("subtitle")}</p>
+    <div className="mx-auto w-full max-w-lg">
+      <div className="rounded-lg border border-border bg-surface p-6 shadow-sm sm:p-8">
+        <SignUpFlow startAt="company" />
       </div>
-      <CreateCompanyForm />
     </div>
   );
 }

@@ -153,7 +153,23 @@ export async function archiveNeed(args: {
 export function listMineNeeds(args: { db: Db; organizationId: string }) {
   return args.db.need.findMany({
     where: { organizationId: args.organizationId },
-    include: { category: { select: { name: true, slug: true } } },
+    include: {
+      category: {
+        select: {
+          name: true,
+          slug: true,
+          attributeDefinitions: {
+            select: {
+              key: true,
+              name: true,
+              dataType: true,
+              unit: true,
+              isRequired: true,
+            },
+          },
+        },
+      },
+    },
     orderBy: { createdAt: "desc" },
   });
 }
@@ -169,8 +185,28 @@ export async function listPublicNeeds(args: {
   const items = await db.need.findMany({
     where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
     include: {
-      category: { select: { name: true, slug: true } },
-      organization: { select: { name: true, slug: true } },
+      category: {
+        select: {
+          name: true,
+          slug: true,
+          attributeDefinitions: {
+            select: {
+              key: true,
+              name: true,
+              dataType: true,
+              unit: true,
+              isRequired: true,
+            },
+          },
+        },
+      },
+      organization: {
+        select: {
+          name: true,
+          slug: true,
+          profile: { select: { location: true } },
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
     take: limit + 1,
@@ -189,8 +225,31 @@ export function getNeedById(args: { db: Db; id: string }) {
   return args.db.need.findFirst({
     where: { id: args.id, status: "ACTIVE" },
     include: {
-      category: { select: { name: true, slug: true } },
-      organization: { select: { name: true, slug: true } },
+      category: {
+        select: {
+          name: true,
+          slug: true,
+          attributeDefinitions: {
+            select: {
+              key: true,
+              name: true,
+              dataType: true,
+              unit: true,
+              isRequired: true,
+            },
+          },
+        },
+      },
+      organization: {
+        select: {
+          name: true,
+          slug: true,
+          metadata: true,
+          profile: {
+            select: { location: true, website: true, description: true },
+          },
+        },
+      },
     },
   });
 }

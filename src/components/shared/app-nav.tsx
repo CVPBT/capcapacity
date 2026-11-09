@@ -7,7 +7,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 const items = [
   { href: "/account", key: "account" },
   { href: "/company", key: "company" },
-  { href: "/discover", key: "discover" },
+  { href: "/market", key: "market" },
 ] as const;
 
 function AppNav() {
