@@ -96,28 +96,33 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [x] Implementar necessidades ([F-NEED-01/02](./05-funcionalidades.md#7-need--necessidades)): `need.*` (mesma forma) + páginas.
 - [x] Guardar atributos flexíveis em `JSONB` com validação contra as definições (forma por Zod; regras por tipo no serviço).
 - [x] Formulários dinâmicos por categoria (Client Components).
-- [ ] Pesquisa e filtros básicos ([F-DISC-01/02](./05-funcionalidades.md#8-disc--descoberta-e-pesquisa)): os routers já aceitam `categoryId`; falta a **UI pública** de listagem/filtros.
+- [x] Pesquisa e filtros básicos ([F-DISC-01/02](./05-funcionalidades.md#8-disc--descoberta-e-pesquisa)): UI de mercado em `/market` (tabs de ofertas/necessidades) com pesquisa, categoria, localização, atributos e ordenação.
+- [x] Detalhe de oferta/necessidade em `/offers/[id]` e `/needs/[id]`, com edição/arquivo a partir da área da empresa.
 
 **Pós-MVP:** tradução do catálogo (categorias/atributos) ([F-I18N-03](./05-funcionalidades.md#f-i18n-03--catálogo-traduzido--pós-mvp)).
 
-**Pendente (UI):** detalhe público de oferta/necessidade, filtros públicos e edição/arquivo a partir da UI — os routers já suportam (`byId`, `listPublic` com `categoryId`, `update`, `archive`).
+> O acesso público às listagens e detalhes está a ser decidido no [plano de execução](./16-plano-de-execucao.md) (D30, Sprint 2). Os filtros por distância e o selo "verificado" só aparecem com `NEXT_PUBLIC_DEMO_MODE=true` (dados ilustrativos).
 
-**Critérios de saída:** ✅ publicar oferta e necessidade com atributos corretos; falta a UI pública de detalhe/filtros.
+**Critérios de saída:** ✅ publicar oferta e necessidade com atributos corretos; ✅ listagem, filtros e detalhe implementados.
 
-### Fase 5 — Matching
+### Fase 5 — Matching ✅
 
-- [ ] Definir critérios obrigatórios por categoria ([08 §3](./08-matching.md#3-etapa-1--filtros-obrigatórios)).
-- [ ] Implementar seleção de candidatos ([F-MATCH-01](./05-funcionalidades.md#f-match-01--seleção-de-candidatos--mvp)).
-- [ ] Implementar cálculo da pontuação ([F-MATCH-02](./05-funcionalidades.md#f-match-02--pontuação-de-compatibilidade--mvp)).
-- [ ] Separar compatibilidade, cobertura e confiança ([F-MATCH-03](./05-funcionalidades.md#f-match-03--cobertura-e-confiança-separadas--mvp)).
-- [ ] Gerar explicações ([F-MATCH-04](./05-funcionalidades.md#f-match-04--explicação-do-resultado--mvp)).
-- [ ] Tratar dados incompletos ([F-MATCH-05](./05-funcionalidades.md#f-match-05--tratamento-de-dados-incompletos--mvp)).
-- [ ] Interface de resultados (Client Components).
-- [ ] Testes de casos-limite ([08 §11](./08-matching.md#11-testes-e-casos-limite)).
+- [x] Definir critérios obrigatórios por categoria ([08 §3](./08-matching.md#3-etapa-1--filtros-obrigatórios)).
+- [x] Implementar seleção de candidatos ([F-MATCH-01](./05-funcionalidades.md#f-match-01--seleção-de-candidatos--mvp)).
+- [x] Implementar cálculo da pontuação ([F-MATCH-02](./05-funcionalidades.md#f-match-02--pontuação-de-compatibilidade--mvp)).
+- [x] Separar compatibilidade, cobertura e confiança ([F-MATCH-03](./05-funcionalidades.md#f-match-03--cobertura-e-confiança-separadas--mvp)).
+- [x] Gerar explicações ([F-MATCH-04](./05-funcionalidades.md#f-match-04--explicação-do-resultado--mvp)).
+- [x] Tratar dados incompletos ([F-MATCH-05](./05-funcionalidades.md#f-match-05--tratamento-de-dados-incompletos--mvp)).
+- [x] Interface de resultados em `/market` (tab "Para ti").
+- [x] Testes de casos-limite ([08 §11](./08-matching.md#11-testes-e-casos-limite)).
 
-**Critérios de saída:** resultados determinísticos, explicados, com comportamento correto em dados incompletos.
+**Critérios de saída:** ✅ resultados determinísticos, explicados, com comportamento correto em dados incompletos.
+
+> A persistência de `Match`/`MatchAccess` e o acesso a contactos por correspondência entram na Fase 6 (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
 
 ### Fase 6 — Monetização
+
+> **Em curso.** O trabalho começa pelo desbloqueio de contactos e pelos limites do plano gratuito (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
 
 **MVP — limites e desbloqueio:**
 - [ ] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)).

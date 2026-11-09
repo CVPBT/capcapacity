@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Estado de partida (verificado em 2026-11-09)
+## 1. Estado de partida (verificado em 2026-11-09, antes do Sprint 0)
 
 | Verificação | Resultado | Nota |
 |---|---|---|
@@ -20,7 +20,7 @@
 | Working tree | ❌ 34 ficheiros, +2 930/−741 linhas | Branch `feat/mockups-mvp` por fechar/commitar |
 | Docker | ❌ parado | `docker compose ps` sem contentores |
 
-**Conclusão:** o produto está mais avançado do que a documentação indica, mas o repositório não está num estado "tudo verde". O primeiro sprint é de estabilização, não de features.
+**Conclusão:** o produto está mais avançado do que a documentação indica. O Sprint 0 fechou esta baseline: `lint`, `typecheck`, unitários, integração, build e E2E estão verdes (ver §5).
 
 ---
 
@@ -74,87 +74,82 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 
 ### S0.1 — Arrancar a base de dados e validar o ambiente
 
-- [ ] `docker compose up -d db` e esperar pelo healthcheck.
-- [ ] `pnpm db:generate && pnpm db:deploy && pnpm db:seed`.
-- [ ] Confirmar `/api/health` com 200 e ligação à BD.
-- [ ] Correr `pnpm test` e confirmar 26/26.
+- [x] `docker compose up -d db` e esperar pelo healthcheck.
+- [x] `pnpm db:generate && pnpm db:deploy && pnpm db:seed`.
+- [x] Confirmar `/api/health` com 200 e ligação à BD.
+- [x] Correr `pnpm test` (24 unitários) e `pnpm test:integration` (2) e confirmar tudo verde.
 
 **Aceitação:** ambiente local reproduzível a partir de `.env.example`; testes de integração passam.
 
 ### S0.2 — Desbloquear o build
 
-- [ ] Confirmar o bug: `pnpm build` falha em `next/font/google`; `pnpm exec next build --webpack` passa.
-- [ ] Adicionar `"build:webpack": "prisma generate && next build --webpack"` **ou** trocar `build` para essa forma, com comentário a apontar o issue do Next.
-- [ ] Abrir/registar issue interna para remover o workaround quando o Next corrigir o bug (ou testar um patch mais recente).
-- [ ] Confirmar que `pnpm dev` compila a fonte sem erro.
+- [x] Confirmar o bug: `pnpm build` falha em `next/font/google`; `pnpm exec next build --webpack` passa.
+- [x] Trocar `build` para `next build --webpack` e adicionar `build:turbo` para testar quando o Next corrigir.
+- [x] Documentar o workaround no README e neste plano.
+- [x] Confirmar que `pnpm dev` compila a fonte sem erro.
 
 **Aceitação:** `pnpm build` termina com exit 0 numa máquina limpa.
 
 ### S0.3 — Lint e formatação
 
-- [ ] `pnpm check` para aplicar as correções do Biome.
-- [ ] Rever o diff (não aceitar alterações de comportamento).
-- [ ] `pnpm lint` com 0 erros.
+- [x] `pnpm check` para aplicar as correções do Biome.
+- [x] Rever o diff (não aceitar alterações de comportamento).
+- [x] `pnpm lint` com 0 erros.
 
 **Aceitação:** `pnpm lint` verde.
 
 ### S0.4 — Scripts de qualidade
 
-- [ ] Adicionar `"clean": "rm -rf .next"`.
-- [ ] Adicionar `"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"`.
-- [ ] Documentar no README que, após mover/apagar páginas, se deve correr `pnpm clean` antes do typecheck.
+- [x] Adicionar `"clean": "rm -rf .next"`.
+- [x] Adicionar `"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"`.
+- [x] Documentar no README que, após mover/apagar páginas, se deve correr `pnpm clean` antes do typecheck.
 
 **Aceitação:** `pnpm verify` é o comando único de verificação local.
 
 ### S0.5 — Integrar a branch de mockups
 
-- [ ] Separar em commits lógicos (ver secção 12):
-  - rotas e redirects (`market`, `company/profile`);
-  - UI de mercado e detalhe;
-  - dashboard e perfil;
-  - seed de mockups + doc 15;
-  - fluxo de sign-up e mensagens i18n.
-- [ ] Abrir PR(s) e garantir CI verde.
-- [ ] Verificar que nenhum segredo, `.env`, `.next` ou script local entrou no commit.
+- [x] Commitar o trabalho existente na branch `feat/mockups-mvp` (rotas e redirects, mercado e detalhe, dashboard e perfil, seed de mockups, fluxo de sign-up).
+- [ ] Abrir PR(s) e garantir CI verde (pendente: push).
+- [x] Verificar que nenhum segredo, `.env`, `.next` ou script local entrou no commit.
 
-**Aceitação:** working tree limpa; `main` contém o trabalho de mockups.
+**Aceitação:** working tree limpa; branches prontas para PR (`main` ainda não atualizado).
 
 ### S0.6 — Remover ou isolar dados fictícios
 
 Ficheiro: `src/features/listings/format.ts`.
 
-- [ ] `isVerifiedListing()`: remover o selo "verificado" (não existe modelo de verificação) ou esconder atrás de demo.
-- [ ] `distanceFor()`: remover distância inventada até existir geolocalização real (D17/PostGIS é pós-MVP).
-- [ ] `matchPercent()`: usar o score real do matching quando existir; caso contrário, não mostrar percentagem.
-- [ ] `verified` no perfil da empresa: deixar de o apresentar como facto.
-- [ ] Se for preciso manter o aspeto dos mockups, criar `NEXT_PUBLIC_DEMO_MODE` e um aviso visível "Demonstração".
+- [x] `isVerifiedListing()`: remover o selo "verificado" (não existe modelo de verificação) ou esconder atrás de demo.
+- [x] `distanceFor()`: remover distância inventada até existir geolocalização real (D17/PostGIS é pós-MVP).
+- [x] `matchPercent()`: usar o score real do matching quando existir; caso contrário, não mostrar percentagem.
+- [x] `verified` no perfil da empresa: deixar de o apresentar como facto.
+- [x] Se for preciso manter o aspeto dos mockups, criar `NEXT_PUBLIC_DEMO_MODE` e um aviso visível "Demonstração".
 
 **Aceitação:** nenhuma métrica inventada é apresentada como real fora do modo demo.
 
 ### S0.7 — Separar testes unitários de integração
 
-- [ ] `pnpm test` corre apenas testes unitários (sem BD).
-- [ ] Adicionar `pnpm test:integration` para `*.db.test.ts`, exigindo `DATABASE_URL` e falhando com mensagem clara se a BD não estiver acessível.
-- [ ] CI corre unitários; integração entra no Sprint 5 (serviço PostgreSQL no workflow).
+- [x] `pnpm test` corre apenas testes unitários (sem BD).
+- [x] Adicionar `pnpm test:integration` para `*.integration.test.ts`, exigindo `DATABASE_URL` e falhando com mensagem clara se a BD não estiver acessível.
+- [x] CI corre unitários; integração entra no Sprint 5 (serviço PostgreSQL no workflow).
 
 **Aceitação:** `pnpm test` verde sem BD; `pnpm test:integration` verde com BD.
 
 ### S0.8 — Sincronizar documentação
 
-- [ ] `README.md` e `docs/README.md`: estado real (Fase 5 concluída, Fase 6 em curso).
-- [ ] `docs/11-planeamento.md`: marcar Fase 4 e 5 conforme o código; registar o que falta na Fase 6.
-- [ ] `docs/09-frontend.md`: mapa de páginas real (`/market`, `/company/profile`, tabs) e decisão de acesso.
-- [ ] Indexar `docs/15-mockups-mvp.md` e este documento.
-- [ ] Registar D30–D35 em `docs/12-decisoes-abertas.md`.
+- [x] `README.md` e `docs/README.md`: estado real (Fase 5 concluída, Fase 6 em curso).
+- [x] `docs/11-planeamento.md`: marcar Fase 4 e 5 conforme o código; registar o que falta na Fase 6.
+- [x] `docs/09-frontend.md`: mapa de páginas real (`/market`, `/company/profile`, tabs) e decisão de acesso.
+- [x] Indexar `docs/15-mockups-mvp.md` e este documento.
+- [x] Registar D30–D35 em `docs/12-decisoes-abertas.md`.
 
 **Aceitação:** nenhum doc diz "Fase 1" ou lista rotas que já não existem.
 
 ### Critérios de saída do Sprint 0
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` verdes.
-- [ ] Working tree limpa e `main` atualizado.
-- [ ] Ambiente documentado e reproduzível.
-- [ ] Docs alinhados com o código.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` verdes.
+- [x] Working tree limpa e branches prontas para PR (`main` ainda não atualizado).
+- [x] Ambiente documentado e reproduzível.
+- [x] Docs alinhados com o código.
 
 ---
 
@@ -369,13 +364,15 @@ pnpm db:seed
 # 3. Baseline
 curl -s localhost:3000/api/health   # precisa de `pnpm dev` noutra terminal
 pnpm test
+pnpm test:integration
 pnpm lint
 
 # 4. Corrigir formatação e build
 pnpm check
-pnpm exec next build --webpack
+pnpm build
 pnpm clean
 pnpm typecheck
+pnpm test:e2e
 
 # 5. Fechar Sprint 0
 git add -A

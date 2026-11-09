@@ -56,8 +56,8 @@
 | **Fase 2** | D5 (estratégia de IDs), D24 (base de dados de teste) |
 | **Fase 3** | D8 (email em dev), D22 (papéis/access control), D25 (rate limiting) |
 | **Fase 4/5** | D9 (formato dos pesos), D10 (estratégia de cálculo), D23 (serialização de Decimal) |
-| **Fase 6** | D11 (pagamentos), D12 (modelo comercial) |
-| **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker) |
+| **Fase 6** | D11 (pagamentos), D12 (modelo comercial), D30 (acesso público), D31 (contactos/limites), D32 (email), D35 (verificação de email) |
+| **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker), D33 (runtime), D34 (admin) |
 | **Pós-MVP** | D17 (PostGIS), D18 (pgvector), D19 (serviço Python de IA), D20 (microserviços), D28 (tradução de conteúdo) |
 
 ---
@@ -187,6 +187,46 @@
 - **Contexto:** não existe `Dockerfile`; o Compose serve apenas o PostgreSQL. A imagem de produção só faz sentido depois de decidir o alojamento ([D13](#d13-plataforma-de-alojamento)).
 - **Decisões-base quando existir:** `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root, `prisma migrate deploy` num passo de *release*.
 - **Quando:** ao escolher o alojamento. **Impacto:** médio.
+
+### D30. Acesso público às publicações
+- **Contexto:** as listagens, detalhes e perfis de empresa foram desenhados como públicos (F-DISC-01), mas a implementação atual coloca-os na área autenticada. É preciso decidir se a descoberta exige conta.
+- **Opções:** público só de leitura (contactos e “Para ti” autenticados) · tudo autenticado · tudo público.
+- **Proposta por omissão:** **público só de leitura**; desbloquear contacto pede sessão.
+- **Critério:** SEO/descoberta vs. privacidade dos dados e simplicidade de autorização.
+- **Quando:** Sprint 2 do [plano de execução](./16-plano-de-execucao.md). **Impacto:** alto.
+
+### D31. Contactos e limites do plano gratuito
+- **Contexto:** hoje os contactos são devolvidos diretamente ao cliente; não há quota nem registo de desbloqueios.
+- **Opções:** desbloqueio por correspondência com quota mensal · créditos por organização · contactos sempre públicos.
+- **Proposta por omissão:** **3 ofertas + 3 necessidades ativas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
+- **Critério:** proteger o valor do produto sem bloquear os primeiros utilizadores.
+- **Quando:** Sprint 1. **Impacto:** alto.
+
+### D32. Fornecedor de email transacional
+- **Contexto:** `sendEmail` só regista no servidor; verificação, recuperação e convites precisam de entrega real.
+- **Opções:** Resend · Postmark · SES · SMTP próprio.
+- **Proposta por omissão:** **Resend**, com adaptador atrás de `sendEmail`.
+- **Critério:** entregabilidade, custo, SDK simples, suporte a templates localizados.
+- **Quando:** Sprint 3. **Impacto:** médio.
+
+### D33. Runtime de produção da app
+- **Contexto:** consolida [D13](#d13-plataforma-de-alojamento) e [D29](#d29-imagem-docker-da-app). O build atual usa `--webpack` como workaround do bug de `next/font` no Turbopack.
+- **Proposta por omissão:** contentor Node com `output: "standalone"`, `prisma migrate deploy` no release e PostgreSQL gerido.
+- **Critério:** compatibilidade com Prisma/Better Auth, ligações persistentes, rollback simples.
+- **Quando:** Sprint 5. **Impacto:** médio.
+
+### D34. Identidade de administrador da plataforma
+- **Contexto:** o catálogo precisa de edição sem deploy e não existe noção de “admin da plataforma” (distinto dos papéis de empresa).
+- **Opções:** allowlist por env · campo `platformRole` no utilizador · tabela de administradores.
+- **Proposta por omissão:** **allowlist `ADMIN_EMAILS`** no MVP.
+- **Critério:** simplicidade e auditoria; migrar para campo/tabela quando houver mais admins.
+- **Quando:** Sprint 4. **Impacto:** médio.
+
+### D35. Enforcement de verificação de email
+- **Contexto:** `requireEmailVerification` está desligado para não bloquear o desenvolvimento.
+- **Proposta por omissão:** ligar em produção via env e manter desligado em dev.
+- **Critério:** segurança sem atrito no desenvolvimento.
+- **Quando:** Sprint 3. **Impacto:** médio.
 
 ---
 

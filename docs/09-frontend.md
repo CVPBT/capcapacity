@@ -45,18 +45,18 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | Rota | Página | Tipo | Acesso |
 |---|---|---|---|
 | `/` | Landing page | RSC | Público |
-| `/offers` | Listagem pública de ofertas | Client | Público |
-| `/offers/[id]` | Página pública de oferta | RSC | Público |
-| `/needs` | Listagem pública de necessidades | Client | Público |
-| `/needs/[id]` | Página pública de necessidade | RSC | Público |
-| `/companies/[slug]` | Perfil público de empresa | RSC | Público |
+| `/market` | Mercado: tabs “Para ti”, Ofertas e Necessidades | RSC + Client | Autenticado (D30 a decidir para leitura pública) |
+| `/offers/[id]` | Detalhe de oferta | RSC + Client | Autenticado (D30) |
+| `/needs/[id]` | Detalhe de necessidade | RSC + Client | Autenticado (D30) |
+| `/companies/[slug]` | Perfil público de empresa | RSC | Autenticado (D30) |
 | `/sign-up` | Registo | RSC + form cliente | Público |
 | `/sign-in` | Login | RSC + form cliente | Público |
 | `/forgot-password` | Recuperação de palavra-passe | RSC + form cliente | Público |
 | `/reset-password` | Definição de nova palavra-passe | RSC + form cliente | Público |
 | `/onboarding` | Onboarding (criar empresa) | RSC + form cliente | Autenticado |
 | `/account` | Definições de conta, segurança e privacidade | RSC + form cliente | Autenticado |
-| `/company` | Perfil da empresa (nome, descrição, website, localização) | RSC + form cliente | Autenticado |
+| `/company` | Dashboard da empresa | RSC | Autenticado |
+| `/company/profile` | Perfil da empresa (nome, descrição, website, localização) | RSC + form cliente | Autenticado |
 | `/company/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
 | `/company/offers` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
 | `/company/offers/new` | Criar oferta (formulário dinâmico) | Client | Autenticado |
@@ -64,15 +64,16 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/company/needs` | Necessidades da empresa | RSC + filtros cliente | Autenticado |
 | `/company/needs/new` | Criar necessidade | Client | Autenticado |
 | `/company/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
-| `/discover` | Correspondências da empresa, filtráveis por publicação | Client | Autenticado |
-| `/subscription` | Subscrição e faturação | RSC | Autenticado |
 | `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
-| `/app/search` | Pesquisa avançada | Client | Autenticado |
+| `/subscription` | Subscrição, limites e desbloqueios | RSC | Autenticado — previsto (Sprint 1) |
+| `/admin` | Painel administrativo | RSC | Admin — previsto (Sprint 4) |
+| `/admin/categories` | Catálogo | RSC + tabela cliente | Admin — previsto (Sprint 4) |
+| `/admin/moderation` | Moderação | Client | Admin — previsto (Sprint 4) |
+| `/help`, `/legal/*` | Ajuda, privacidade e termos | RSC | Público — previsto (Sprint 4) |
+| `/app/search` | Pesquisa avançada | Client | Autenticado — pós-MVP |
 | `/app/notifications` | Notificações interativas / chat | Client | Futuro |
-| `/admin` | Painel administrativo | RSC | Admin |
-| `/admin/categories` | Catálogo | RSC + tabela cliente | Admin |
-| `/admin/moderation` | Moderação | Client | Admin |
-| `/help`, `/legal/*` | Ajuda e páginas legais | RSC | Público |
+
+> **Redirects atuais:** `/offers` → `/market?tab=offers`, `/needs` → `/market?tab=needs`, `/discover` → `/market`, `/team` → `/company/team`, `/app/offers/*` → `/company/offers/*`, `/app/needs/*` → `/company/needs/*`.
 
 > **Nota:** uma página pode ser RSC e conter um form cliente; a regra é não sobrepor controlo na **mesma região** do DOM.
 

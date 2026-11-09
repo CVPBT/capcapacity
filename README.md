@@ -2,7 +2,7 @@
 
 Plataforma B2B que liga empresas com **capacidade disponível** (produção, armazenamento, equipamentos, etc.) a empresas que **precisam dessa capacidade**.
 
-> **Estado atual: Fase 1 (estrutura do projeto).** A aplicação base arranca com i18n (pt/en), health check e Docker. O modelo de dados, autenticação e domínio seguem nas fases seguintes. O desenho está consolidado em [`docs/`](./docs/README.md).
+> **Estado atual: Fase 5 (matching) concluída; Fase 6 (monetização) em curso.** Autenticação, empresas/equipas, ofertas, necessidades, matching e mercado estão implementados. Contactos protegidos, limites do plano gratuito, email real e preparação para produção seguem o [plano de execução](./docs/16-plano-de-execucao.md). O desenho está consolidado em [`docs/`](./docs/README.md).
 
 ## Stack
 
@@ -31,14 +31,20 @@ Plataforma B2B que liga empresas com **capacidade disponível** (produção, arm
 ```bash
 pnpm install          # instalar dependências
 pnpm dev              # servidor de desenvolvimento (http://localhost:3000)
-pnpm build            # build de produção
+pnpm build            # build de produção (webpack; ver nota abaixo)
+pnpm build:turbo      # build com Turbopack (bloqueado por bug do next/font no Next 16.4.2)
 pnpm start            # servir o build
+pnpm clean            # limpar .next (necessário após mover/apagar páginas)
 pnpm typecheck        # verificação de tipos (tsc --noEmit)
 pnpm lint             # Biome (lint + formatação, sem escrever)
 pnpm format           # Biome (formatação, escreve)
-pnpm test             # testes unitários (Vitest)
+pnpm test             # testes unitários (Vitest, sem base de dados)
+pnpm test:integration # testes de integração (Vitest + PostgreSQL)
 pnpm test:e2e         # testes end-to-end (Playwright)
+pnpm verify           # lint + tipos + unitários + build
 ```
+
+> O `build` usa `next build --webpack` como workaround de um bug do Turbopack com `next/font/google` no Next 16.4.2. Remover quando o Next corrigir (ver [docs/16](./docs/16-plano-de-execucao.md)).
 
 ### Base de dados
 
@@ -51,6 +57,7 @@ pnpm db:migrate           # cria/aplica migrações (dev)
 pnpm db:deploy            # aplica migrações (produção/Supabase)
 pnpm db:push              # aplica o schema sem migração (protótipo)
 pnpm db:seed              # catálogo inicial (categorias + atributos)
+pnpm db:seed:mockups      # dados de demonstração (limpa dados de domínio — só em local/demo)
 pnpm db:studio            # explorar dados
 ```
 
