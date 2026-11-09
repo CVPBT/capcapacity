@@ -2,11 +2,9 @@ import "dotenv/config";
 import { afterAll, describe, expect, it } from "vitest";
 import { getPrisma } from "./client";
 
-// Teste de integração: corre só com `DATABASE_URL` definida (local/direto/Supabase).
-// Em CI sem base de dados, é ignorado.
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
-
-describeIfDb("catálogo na base de dados", () => {
+// Teste de integração: requer PostgreSQL e corre via `pnpm test:integration`.
+// O setup garante que `DATABASE_URL` existe antes de chegar aqui.
+describe("catálogo na base de dados", () => {
   afterAll(async () => {
     await getPrisma().$disconnect();
   });

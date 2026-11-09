@@ -77,9 +77,10 @@ test("página pública de ofertas lista e abre o detalhe", async ({
   expect(createOffer.ok()).toBeTruthy();
 
   await page.goto("/pt/offers");
-  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  const listingLink = page.getByRole("link", { name: title, exact: true });
+  await expect(listingLink).toBeVisible();
 
-  await page.getByRole("link", { name: title }).click();
+  await listingLink.click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByText("CNC", { exact: true })).toBeVisible();
+  await expect(page.getByText("CNC", { exact: true }).first()).toBeVisible();
 });

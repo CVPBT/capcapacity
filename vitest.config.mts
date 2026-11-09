@@ -11,5 +11,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Testes de integração exigem PostgreSQL e correm via `pnpm test:integration`.
+    exclude: ["**/node_modules/**", "**/*.integration.test.ts"],
   },
 });
