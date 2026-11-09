@@ -14,6 +14,7 @@ Plataforma B2B que liga empresas com **capacidade disponível** (produção, arm
 2. [`docs/README.md`](./docs/README.md) — índice e ordem de leitura.
 3. [`docs/01-visao-geral.md`](./docs/01-visao-geral.md) — problema, âmbito e glossário.
 4. [`docs/11-planeamento.md`](./docs/11-planeamento.md) — fases e primeiro objetivo concreto.
+5. [`docs/16-plano-de-execucao.md`](./docs/16-plano-de-execucao.md) — plano de trabalho por sprint, com prioridades e critérios de aceitação.
 
 ## Desenvolvimento
 

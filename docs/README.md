@@ -31,6 +31,9 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | 11 | [Planeamento](./11-planeamento.md) | Em que ordem construímos |
 | 12 | [Decisões abertas](./12-decisoes-abertas.md) | O que ainda não está decidido |
 | 13 | [Revisão de consistência](./13-revisao-consistencia.md) | Como a documentação foi verificada |
+| 14 | [Design system](./14-design-system.md) | Tokens, componentes e regras visuais |
+| 15 | [Mockups do MVP](./15-mockups-mvp.md) | Ecrãs essenciais e dados de demonstração |
+| 16 | [Plano de execução](./16-plano-de-execucao.md) | O que fazer a seguir, por sprint, com critérios de aceitação |
 
 ---
 

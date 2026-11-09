@@ -1,0 +1,425 @@
+# 16 — Plano de execução: do estado atual ao MVP estável
+
+> **Documento operacional.** Traduz a revisão de estado (2026-11-09) num plano de trabalho ordenado, com tarefas, dependências e critérios de aceitação. Complementa o [planeamento por fases](./11-planeamento.md); não o substitui.
+>
+> **Objetivo:** chegar a um repositório em que `lint`, `typecheck`, testes e `build` passam de forma reproduzível, o MVP está funcionalmente fechado e existe um caminho claro para produção.
+>
+> **Regra:** cada sprint termina com o repositório verde e um PR revisto. Nenhum sprint começa com o anterior a meio.
+
+---
+
+## 1. Estado de partida (verificado em 2026-11-09)
+
+| Verificação | Resultado | Nota |
+|---|---|---|
+| `pnpm typecheck` | ✅ passa | Só depois de limpar `.next`; os tipos gerados referenciavam páginas apagadas |
+| `pnpm lint` | ❌ 6 erros | Formatação (Biome) em ficheiros da branch de mockups |
+| `pnpm build` | ❌ falha no Turbopack | Bug de `next/font/google` no Next 16.4.2; `next build --webpack` passa |
+| `pnpm test` | ⚠️ 24/26 | Os 2 testes de integração falham sem PostgreSQL a correr |
+| `pnpm test:e2e` | ⚠️ não executado | Só 5 specs, todos de auth/estrutura |
+| Working tree | ❌ 34 ficheiros, +2 930/−741 linhas | Branch `feat/mockups-mvp` por fechar/commitar |
+| Docker | ❌ parado | `docker compose ps` sem contentores |
+
+**Conclusão:** o produto está mais avançado do que a documentação indica, mas o repositório não está num estado "tudo verde". O primeiro sprint é de estabilização, não de features.
+
+---
+
+## 2. Princípios de execução
+
+1. **Um sprint = uma branch = um ou mais PRs pequenos.** Evitar PRs com milhares de linhas.
+2. **Segurança antes de UI.** Nenhum contacto ou dado protegido é exposto antes de existir autorização no servidor.
+3. **Nada de dados fictícios em caminhos reais.** Mockups vivem atrás de uma flag de demonstração ou saem antes do MVP.
+4. **Toda a funcionalidade entra com teste.** Unitário para regras; integração para BD/autorização; E2E para o fluxo crítico.
+5. **i18n desde o início.** Nenhuma string visível hardcoded; `pt` e `en` sempre atualizados.
+6. **Documentação acompanha o código.** O PR que muda comportamento atualiza o doc correspondente.
+7. **Sem infraestrutura especulativa.** Redis, filas, microserviços e IA continuam fora até haver necessidade demonstrada.
+
+---
+
+## 3. Decisões que precisam de resposta
+
+Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. Cada uma tem uma **proposta por omissão** para não parar o trabalho.
+
+| ID | Decisão | Proposta por omissão | Bloqueia |
+|---|---|---|---|
+| D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Público só de leitura** (mercado, detalhe, empresa); contactos e "Para ti" exigem sessão | Sprint 2 |
+| D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades ativas; 5 desbloqueios de contacto/mês por empresa** | Sprint 1 |
+| D32 | Fornecedor de email transacional | **Resend** (fallback: Postmark/SES); em dev continua o log | Sprint 3 |
+| D33 | Alojamento e runtime de produção | **Contentor Node + PostgreSQL gerido** (Fly/Railway/Render); decidir até ao Sprint 5 | Sprint 5 |
+| D34 | Identidade de administrador da plataforma | **Allowlist `ADMIN_EMAILS`** no MVP; tabela de roles depois | Sprint 4 |
+| D35 | Enforcement de verificação de email | **Ligado em produção**, desligado em dev via env | Sprint 3 |
+
+> Registar as escolhas em [12 — Decisões abertas](./12-decisoes-abertas.md) no PR que as implementa.
+
+---
+
+## 4. Visão geral dos sprints
+
+| Sprint | Nome | Resultado | Estimativa | Depende de |
+|---|---|---|---|---|
+| **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — |
+| **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 |
+| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 |
+| **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 |
+| **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 |
+| **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 |
+
+**Ordem recomendada:** 0 → 1 → 2 → 3 → 4 → 5. Os sprints 2 e 3 podem correr em paralelo depois do 1; o 4 depende do modelo de admin.
+
+---
+
+## 5. Sprint 0 — Estabilizar (1–2 dias)
+
+**Objetivo:** qualquer pessoa consegue clonar, arrancar e ver tudo verde; a branch de mockups fica integrada.
+
+### S0.1 — Arrancar a base de dados e validar o ambiente
+
+- [ ] `docker compose up -d db` e esperar pelo healthcheck.
+- [ ] `pnpm db:generate && pnpm db:deploy && pnpm db:seed`.
+- [ ] Confirmar `/api/health` com 200 e ligação à BD.
+- [ ] Correr `pnpm test` e confirmar 26/26.
+
+**Aceitação:** ambiente local reproduzível a partir de `.env.example`; testes de integração passam.
+
+### S0.2 — Desbloquear o build
+
+- [ ] Confirmar o bug: `pnpm build` falha em `next/font/google`; `pnpm exec next build --webpack` passa.
+- [ ] Adicionar `"build:webpack": "prisma generate && next build --webpack"` **ou** trocar `build` para essa forma, com comentário a apontar o issue do Next.
+- [ ] Abrir/registar issue interna para remover o workaround quando o Next corrigir o bug (ou testar um patch mais recente).
+- [ ] Confirmar que `pnpm dev` compila a fonte sem erro.
+
+**Aceitação:** `pnpm build` termina com exit 0 numa máquina limpa.
+
+### S0.3 — Lint e formatação
+
+- [ ] `pnpm check` para aplicar as correções do Biome.
+- [ ] Rever o diff (não aceitar alterações de comportamento).
+- [ ] `pnpm lint` com 0 erros.
+
+**Aceitação:** `pnpm lint` verde.
+
+### S0.4 — Scripts de qualidade
+
+- [ ] Adicionar `"clean": "rm -rf .next"`.
+- [ ] Adicionar `"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"`.
+- [ ] Documentar no README que, após mover/apagar páginas, se deve correr `pnpm clean` antes do typecheck.
+
+**Aceitação:** `pnpm verify` é o comando único de verificação local.
+
+### S0.5 — Integrar a branch de mockups
+
+- [ ] Separar em commits lógicos (ver secção 12):
+  - rotas e redirects (`market`, `company/profile`);
+  - UI de mercado e detalhe;
+  - dashboard e perfil;
+  - seed de mockups + doc 15;
+  - fluxo de sign-up e mensagens i18n.
+- [ ] Abrir PR(s) e garantir CI verde.
+- [ ] Verificar que nenhum segredo, `.env`, `.next` ou script local entrou no commit.
+
+**Aceitação:** working tree limpa; `main` contém o trabalho de mockups.
+
+### S0.6 — Remover ou isolar dados fictícios
+
+Ficheiro: `src/features/listings/format.ts`.
+
+- [ ] `isVerifiedListing()`: remover o selo "verificado" (não existe modelo de verificação) ou esconder atrás de demo.
+- [ ] `distanceFor()`: remover distância inventada até existir geolocalização real (D17/PostGIS é pós-MVP).
+- [ ] `matchPercent()`: usar o score real do matching quando existir; caso contrário, não mostrar percentagem.
+- [ ] `verified` no perfil da empresa: deixar de o apresentar como facto.
+- [ ] Se for preciso manter o aspeto dos mockups, criar `NEXT_PUBLIC_DEMO_MODE` e um aviso visível "Demonstração".
+
+**Aceitação:** nenhuma métrica inventada é apresentada como real fora do modo demo.
+
+### S0.7 — Separar testes unitários de integração
+
+- [ ] `pnpm test` corre apenas testes unitários (sem BD).
+- [ ] Adicionar `pnpm test:integration` para `*.db.test.ts`, exigindo `DATABASE_URL` e falhando com mensagem clara se a BD não estiver acessível.
+- [ ] CI corre unitários; integração entra no Sprint 5 (serviço PostgreSQL no workflow).
+
+**Aceitação:** `pnpm test` verde sem BD; `pnpm test:integration` verde com BD.
+
+### S0.8 — Sincronizar documentação
+
+- [ ] `README.md` e `docs/README.md`: estado real (Fase 5 concluída, Fase 6 em curso).
+- [ ] `docs/11-planeamento.md`: marcar Fase 4 e 5 conforme o código; registar o que falta na Fase 6.
+- [ ] `docs/09-frontend.md`: mapa de páginas real (`/market`, `/company/profile`, tabs) e decisão de acesso.
+- [ ] Indexar `docs/15-mockups-mvp.md` e este documento.
+- [ ] Registar D30–D35 em `docs/12-decisoes-abertas.md`.
+
+**Aceitação:** nenhum doc diz "Fase 1" ou lista rotas que já não existem.
+
+### Critérios de saída do Sprint 0
+
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` verdes.
+- [ ] Working tree limpa e `main` atualizado.
+- [ ] Ambiente documentado e reproduzível.
+- [ ] Docs alinhados com o código.
+
+---
+
+## 6. Sprint 1 — Contactos protegidos + limites (P0, 3–5 dias)
+
+**Objetivo:** cumprir F-BILL-01/F-BILL-02 e docs/10 §9. Hoje os contactos são devolvidos diretamente ao cliente, o que é o maior risco de produto/segurança.
+
+### S1.1 — Fixar o modelo de acesso
+
+- [ ] Confirmar D31: quota gratuita, período (mensal), o que conta (desbloqueios, não visualizações).
+- [ ] Definir o que é "contacto": email, telefone, website e nome do contacto.
+- [ ] Documentar em `docs/08-matching.md` (§10) e `docs/10-seguranca.md` (§9).
+
+### S1.2 — Persistir correspondências e acessos
+
+- [ ] Decidir: persistir `Match` ao listar (upsert por `offerId/needId`) ou criar acesso por publicação.
+  - **Recomendado:** seguir o modelo existente — `Match` + `MatchAccess`.
+- [ ] Adicionar migração Prisma se necessário (campos de período/quota, índices).
+- [ ] Garantir que `MatchAccess` tem `expiresAt` e um índice por organização/data.
+
+### S1.3 — Serviço e procedures
+
+- [ ] `match.unlockContact({ matchId })`: verifica sessão, empresa ativa, papel, quota, grava `MatchAccess(CONTACT)` e devolve os contactos.
+- [ ] `match.contact({ matchId })`: devolve contactos **apenas** se existir acesso válido.
+- [ ] Remover contactos dos payloads públicos: `offer.listPublic`, `need.listPublic`, `company.profile`, `company.bySlug`, perfil público.
+- [ ] Aplicar rate limiting à mutação e registar auditoria (`quem`, `quando`, `match`).
+- [ ] Mensagens de erro distintas para: sem sessão, sem quota, expirado, sem permissão.
+
+### S1.4 — UI
+
+- [ ] Detalhe de oferta/necessidade: contactos escondidos; botão "Desbloquear contacto" com quota restante.
+- [ ] Página da empresa: contactos só com acesso; CTA para desbloquear.
+- [ ] Cartão de match: ação de desbloqueio e estado "já desbloqueado".
+- [ ] Estados de loading/erro/limite atingido; strings em `pt` e `en`.
+- [ ] Acessibilidade: botão com nome acessível, foco e anúncio do resultado.
+
+### S1.5 — Limites do plano gratuito
+
+- [ ] Módulo de configuração (`src/server/modules/billing/limits.ts` ou equivalente) com limites e período.
+- [ ] Aplicar na criação de ofertas/necessidades e no desbloqueio.
+- [ ] UI explica o limite e como ultrapassar (sem pagamentos ainda).
+- [ ] Testes de fronteira (limite−1, limite, limite+1).
+
+### S1.6 — Testes
+
+- [ ] Unitários: quota, expiração, permissões.
+- [ ] Integração: empresa A não acede a contactos da empresa B; acesso persiste; expira.
+- [ ] E2E: desbloquear contacto e ver o contacto; tentar sem sessão e receber 401/redirect.
+- [ ] Teste de regressão: payloads públicos não contêm email/telefone.
+
+**Critérios de saída:** nenhum contacto sai do servidor sem `MatchAccess`; testes de isolamento e quota passam; documentação atualizada.
+
+---
+
+## 7. Sprint 2 — Descoberta pública (2–3 dias)
+
+**Objetivo:** decidir e implementar D30. Se o produto é uma plataforma de descoberta, as publicações têm de ser indexáveis e visíveis sem login.
+
+- [ ] Mover detalhe de oferta/necessidade e perfil de empresa para `(public)`.
+- [ ] Separar o shell autenticado do público: o header público mostra "Entrar/Registar"; não chamar `requireSession` no layout público.
+- [ ] Mercado: ofertas/necessidades públicas; tab "Para ti" autenticada (ou CTA de login).
+- [ ] Contactos continuam protegidos (Sprint 1); desbloquear pede login.
+- [ ] `generateMetadata` por publicação/empresa; Open Graph básico.
+- [ ] `sitemap.ts` e `robots.ts` coerentes; canonical por locale.
+- [ ] Paginação/“carregar mais” no mercado.
+- [ ] E2E: visitante vê mercado e detalhe; é convidado a entrar para contacto.
+- [ ] Atualizar docs/05, docs/09 e docs/10 com a decisão.
+
+**Critérios de saída:** visitante navega e indexa publicações; nenhuma fuga de contactos.
+
+---
+
+## 8. Sprint 3 — Email e autenticação de produção (2–3 dias)
+
+**Objetivo:** fechar F-NOTIF-01/F-I18N-02 e preparar verificação de email.
+
+- [ ] Implementar adaptador de email real (D32) atrás de `sendEmail`; manter o log em dev.
+- [ ] Templates `pt`/`en` para: verificação, recuperação, convite.
+- [ ] Usar `user.locale` / locale do convite; link de convite deixa de estar fixo em `/pt`.
+- [ ] Validar `EMAIL_FROM`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` em `src/env.ts`.
+- [ ] Tratamento de falhas: log, retry limitado, não bloquear o registo.
+- [ ] Ligar `requireEmailVerification` em produção (D35) e tratar UX de email não verificado.
+- [ ] Testes: template no locale certo, link correto, falha do fornecedor não rebenta o fluxo.
+
+**Critérios de saída:** um convite e uma recuperação chegam por email, no idioma do destinatário; verificação aplicada em produção.
+
+---
+
+## 9. Sprint 4 — Administração, legal e suporte (2–4 dias)
+
+**Objetivo:** permitir operar o catálogo e cumprir requisitos mínimos de transparência.
+
+### Administração
+
+- [ ] Guard de admin (D34) no `proxy.ts` e nas procedures (nunca só na UI).
+- [ ] `/admin`: visão geral mínima.
+- [ ] `/admin/categories`: CRUD de categorias e definições de atributos (F-CAT-03), com validação.
+- [ ] Moderação mínima (F-ADMIN-02): arquivar/ocultar publicações; registar motivo.
+- [ ] Testes de autorização: utilizador normal recebe 403.
+
+### Legal e suporte
+
+- [ ] `/legal/privacidade` e `/legal/termos` (conteúdo real, não placeholder).
+- [ ] `/help` com contactos e FAQ curta.
+- [ ] Links no footer; páginas em `pt` e `en`.
+- [ ] Rever exportação/eliminação de conta e prazos de retenção.
+- [ ] Se houver analytics/cookies, adicionar aviso e base legal.
+
+**Critérios de saída:** catálogo editável sem deploy; páginas legais publicadas e ligadas.
+
+---
+
+## 10. Sprint 5 — Preparação para produção (4–6 dias)
+
+**Objetivo:** Fase 7 do planeamento.
+
+### Build e deploy
+
+- [ ] `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root e healthcheck.
+- [ ] `prisma migrate deploy` como passo de release (nunca `db push`).
+- [ ] Script de deploy e runbook de rollback.
+- [ ] Segredos fora da imagem; validação de env no arranque.
+
+### CI/CD
+
+- [ ] Serviço PostgreSQL no CI para testes de integração.
+- [ ] E2E no CI (pelo menos auth + publicar + desbloquear contacto).
+- [ ] `pnpm verify` como gate único; cache de pnpm/Next.
+- [ ] Build da imagem no CI.
+
+### Observabilidade e operação
+
+- [ ] Logs estruturados (JSON) com request id; nunca logar contactos/tokens.
+- [ ] Error tracking (Sentry ou equivalente) com ambientes.
+- [ ] `/api/health` distingue liveness/readiness e verifica BD.
+- [ ] Backups automáticos + teste de restauro documentado.
+- [ ] Rate limiting: manter memória documentando limitação **ou** tabela na BD; decidir com base no alojamento.
+- [ ] HTTPS, headers de segurança (CSP, HSTS, frame-ancestors) e revisão de dependências.
+
+**Critérios de saída:** deploy reproduzível, observável e recuperável; checklist de segurança assinada.
+
+---
+
+## 11. Backlog pós-MVP (não iniciar antes do Sprint 5)
+
+| Item | Nota |
+|---|---|
+| Subscrições e pagamentos (F-BILL-03/04) | Depende de D11/D12 |
+| Comparação e ajuste de pesos de matching (F-MATCH-06/07) | Depois de haver volume |
+| Pesquisa avançada e guardada (F-DISC-03) | Cliente |
+| 2FA/SSO e sessões ativas (F-AUTH-05/06) | Segurança |
+| Múltiplas empresas por utilizador (F-TEAM-05) | Requer mudança de modelo |
+| Editor de traduções do catálogo (F-I18N-03) | i18n |
+| Notificações de novas correspondências (F-NOTIF-02) | Email/push |
+| IA, pgvector, PostGIS, chat | Só com necessidade demonstrada |
+
+---
+
+## 12. Rotina de trabalho
+
+### Branches
+
+```
+main
+├── chore/stabilize              (Sprint 0)
+├── feat/contact-access          (Sprint 1)
+├── feat/public-discovery        (Sprint 2)
+├── feat/email-production        (Sprint 3)
+├── feat/admin-legal             (Sprint 4)
+└── chore/production-readiness   (Sprint 5)
+```
+
+### Commits
+
+Convenção já usada no repositório: `feat(scope):`, `fix(scope):`, `chore:`, `docs:`, `test:`.
+Commits pequenos e com uma intenção; nunca misturar refactor com feature.
+
+### PR
+
+- Descrição com: objetivo, decisão tomada, como testar, riscos.
+- Máximo recomendado: ~400 linhas de diff (excluindo gerados).
+- CI obrigatório: lint, typecheck, unitários, build.
+- Pelo menos uma revisão; auto-revisão guiada pelo checklist de [04 §14](./04-principios-implementacao.md#14-checklist-de-revisão-definition-of-done).
+- Screenshots antes/depois em mudanças visuais.
+
+### Definição de pronto (por tarefa)
+
+- [ ] Critérios de aceitação satisfeitos.
+- [ ] Testes adicionados/atualizados e verdes.
+- [ ] `pt` e `en` atualizados; sem strings hardcoded.
+- [ ] Acessibilidade verificada (teclado, foco, labels, contraste).
+- [ ] Autorização no servidor, não só na UI.
+- [ ] Documentação e decisões atualizadas.
+- [ ] Sem segredos, dados reais ou artefactos de build no diff.
+
+---
+
+## 13. Primeiro dia — passo a passo
+
+```bash
+# 1. Estado limpo e branch de estabilização
+git status
+git switch -c chore/stabilize
+
+# 2. Base de dados
+docker compose up -d db
+pnpm install
+pnpm db:generate
+pnpm db:deploy
+pnpm db:seed
+
+# 3. Baseline
+curl -s localhost:3000/api/health   # precisa de `pnpm dev` noutra terminal
+pnpm test
+pnpm lint
+
+# 4. Corrigir formatação e build
+pnpm check
+pnpm exec next build --webpack
+pnpm clean
+pnpm typecheck
+
+# 5. Fechar Sprint 0
+git add -A
+git commit -m "chore: estabilizar checks e integrar mockups do MVP"
+```
+
+> **Atenção:** `pnpm db:seed:mockups` limpa dados de domínio (organizações, ofertas, necessidades, matches). Só correr em base de dados local/demo, nunca em partilhada.
+
+---
+
+## 14. Matriz "tudo a funcionar"
+
+| O que | Como verificar | Esperado |
+|---|---|---|
+| BD local | `docker compose ps` | `db` healthy |
+| App | `pnpm dev` + `curl /api/health` | 200, `status: ok` |
+| Lint | `pnpm lint` | 0 erros |
+| Tipos | `pnpm clean && pnpm typecheck` | 0 erros |
+| Unitários | `pnpm test` | todos verdes, sem BD |
+| Integração | `pnpm test:integration` | verdes com BD |
+| Build | `pnpm build` | exit 0 |
+| E2E | `pnpm test:e2e` | specs verdes |
+| Fluxo demo | login `demo@capcapacity.pt` / `demo12345` | mercado, matches e dashboard com dados |
+| Segurança | tentar ler contacto sem acesso | 401/403, nunca contacto no payload |
+
+---
+
+## 15. Riscos e mitigações
+
+| Risco | Mitigação |
+|---|---|
+| Bug de `next/font` no Turbopack (Next 16.4.2) | Build com `--webpack` + issue interna; testar patch antes de atualizar |
+| Versões canary/experimentais de Next/Prisma | Fixar versões; atualizar num PR isolado com build/E2E verdes |
+| Seed de mockups destrutivo | Guard por `NODE_ENV`/`DEMO_MODE` e confirmação explícita |
+| Contactos guardados em `organization.metadata` (JSON) | Filtrar sempre no servidor; considerar tabela própria se crescer |
+| Uma empresa por utilizador | Decisão de produto assumida; documentar e testar |
+| Scope creep (pagamentos, IA, chat) | Backlog pós-MVP; só entra com necessidade demonstrada |
+| Falta de staging | Criar ambiente de staging no Sprint 5 antes do go-live |
+
+---
+
+## 16. Documentos relacionados
+
+- [11 — Planeamento](./11-planeamento.md) · [12 — Decisões abertas](./12-decisoes-abertas.md)
+- [05 — Funcionalidades](./05-funcionalidades.md) · [08 — Matching](./08-matching.md)
+- [09 — Frontend](./09-frontend.md) · [10 — Segurança](./10-seguranca.md)
+- [15 — Mockups do MVP](./15-mockups-mvp.md)
