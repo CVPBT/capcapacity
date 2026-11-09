@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { assertRole } from "@/server/api/trpc";
+import { assertListingQuota } from "@/server/modules/billing/limits";
 import {
   AttributeValidationError,
   validateAttributes,
@@ -64,6 +65,7 @@ export async function createNeed(args: {
 }) {
   const { db, organizationId, role, input } = args;
   assertCanWrite(role);
+  await assertListingQuota({ db, organizationId, kind: "need" });
 
   const category = await getCategoryWithDefinitions(db, input.categoryId);
   const attributes = assertValidAttributes(
@@ -244,7 +246,6 @@ export function getNeedById(args: { db: Db; id: string }) {
         select: {
           name: true,
           slug: true,
-          metadata: true,
           profile: {
             select: { location: true, website: true, description: true },
           },

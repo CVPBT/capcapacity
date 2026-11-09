@@ -5,6 +5,9 @@ import {
   Building2,
   FileText,
   Filter,
+  LockKeyhole,
+  Mail,
+  Phone,
   Radar,
   Star,
 } from "lucide-react";
@@ -22,6 +25,8 @@ import { trpc } from "@/lib/trpc/react";
 
 type MatchItem = {
   id: string;
+  offerId: string;
+  needId: string;
   ownKind: "offer" | "need";
   own: {
     id: string;
@@ -39,6 +44,7 @@ type MatchItem = {
   compatibilityScore: number;
   coverageScore: number;
   confidenceScore: number;
+  contactUnlocked: boolean;
   explanation: {
     factors: Array<{
       key: string;
@@ -52,6 +58,18 @@ type MatchItem = {
       required: boolean;
     }>;
   };
+};
+
+type ProtectedContact = {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+};
+
+type ContactQuota = {
+  used: number;
+  limit: number;
+  remaining: number;
 };
 
 type QueryInput =
@@ -86,6 +104,7 @@ export default function DiscoverMatches() {
 
   const filtersQuery = trpc.match.filters.useQuery();
   const matchesQuery = trpc.match.list.useQuery(input);
+  const quotaQuery = trpc.match.contactQuota.useQuery();
 
   const offers = filtersQuery.data?.offers ?? [];
   const needs = filtersQuery.data?.needs ?? [];
@@ -250,7 +269,11 @@ export default function DiscoverMatches() {
         <ul className="flex flex-col gap-3">
           {matches.map((match, index) => (
             <li key={match.id}>
-              <MatchCard match={match} isBest={index === 0} />
+              <MatchCard
+                match={match}
+                isBest={index === 0}
+                quota={quotaQuery.data}
+              />
             </li>
           ))}
         </ul>
@@ -259,9 +282,37 @@ export default function DiscoverMatches() {
   );
 }
 
-function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
+function MatchCard({
+  match,
+  isBest,
+  quota,
+}: {
+  match: MatchItem;
+  isBest: boolean;
+  quota: ContactQuota | undefined;
+}) {
   const t = useTranslations("Discover");
   const locale = useLocale();
+  const utils = trpc.useUtils();
+  const [wantsContact, setWantsContact] = useState(false);
+  const contactQuery = trpc.match.contact.useQuery(
+    { offerId: match.offerId, needId: match.needId },
+    { enabled: wantsContact && match.contactUnlocked },
+  );
+  const unlock = trpc.match.unlockContact.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.match.list.invalidate(),
+        utils.match.contactQuota.invalidate(),
+      ]);
+    },
+  });
+  const contact: ProtectedContact | null =
+    unlock.data?.contact ?? contactQuery.data?.contact ?? null;
+  const currentQuota = unlock.data?.quota ?? quota;
+  const contactError = unlock.isError || contactQuery.isError;
+  const contactBusy = unlock.isPending || contactQuery.isFetching;
+
   const score = match.compatibilityScore;
   const scoreVariant =
     score >= 0.75 ? "success" : score >= 0.45 ? "warning" : "neutral";
@@ -411,6 +462,104 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
           </ul>
         </div>
       ) : null}
+
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
+        {contact ? (
+          <>
+            <div className="flex items-center gap-2">
+              <p className="label-tech">{t("contactUnlocked")}</p>
+            </div>
+            <div className="flex flex-col gap-1.5 text-sm">
+              {contact.name ? <p>{contact.name}</p> : null}
+              {contact.email ? (
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="flex items-center gap-2 text-primary underline-offset-4 hover:underline"
+                >
+                  <Mail aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="truncate">{contact.email}</span>
+                </a>
+              ) : null}
+              {contact.phone ? (
+                <p className="flex items-center gap-2">
+                  <Phone
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  {contact.phone}
+                </p>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              <LockKeyhole
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              <p className="text-sm font-medium">{t("contactTitle")}</p>
+            </div>
+            <p className="max-w-[70ch] text-sm text-muted-foreground">
+              {t("contactLockedBody")}
+            </p>
+
+            {match.contactUnlocked ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-fit"
+                disabled={contactBusy}
+                onClick={() => {
+                  setWantsContact(true);
+                  if (contactQuery.isError) {
+                    void contactQuery.refetch();
+                  }
+                }}
+              >
+                {contactBusy ? t("loadingContact") : t("viewContact")}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="w-fit"
+                  disabled={contactBusy || currentQuota?.remaining === 0}
+                  onClick={() =>
+                    unlock.mutate({
+                      offerId: match.offerId,
+                      needId: match.needId,
+                    })
+                  }
+                >
+                  <LockKeyhole aria-hidden="true" className="size-4" />
+                  {unlock.isPending
+                    ? t("unlockingContact")
+                    : t("unlockContact")}
+                </Button>
+                {currentQuota ? (
+                  <p className="text-xs text-muted-foreground">
+                    {currentQuota.remaining > 0
+                      ? t("quotaRemaining", {
+                          remaining: currentQuota.remaining,
+                          limit: currentQuota.limit,
+                        })
+                      : t("quotaExhausted")}
+                  </p>
+                ) : null}
+              </>
+            )}
+
+            {contactError ? (
+              <p role="alert" className="text-xs text-danger">
+                {t("unlockError")}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Link

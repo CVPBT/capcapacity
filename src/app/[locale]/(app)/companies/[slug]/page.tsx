@@ -1,9 +1,8 @@
 import {
   ArrowLeft,
   Globe,
-  Mail,
+  LockKeyhole,
   MapPin,
-  Phone,
   ShieldCheck,
 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -12,29 +11,12 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
+import { DEMO_MODE } from "@/lib/demo";
 import { createCaller } from "@/server/api/caller";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
 };
-
-function parseMetadata(value: string | null): Record<string, unknown> {
-  if (!value) {
-    return {};
-  }
-
-  try {
-    const parsed = JSON.parse(value);
-
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-
-    return {};
-  } catch {
-    return {};
-  }
-}
 
 export default function CompanyPage({ params }: Props) {
   return (
@@ -60,12 +42,6 @@ async function CompanyContent({ params }: Props) {
     notFound();
   }
 
-  const metadata = parseMetadata(company.metadata);
-  const contactEmail =
-    typeof metadata.contactEmail === "string" ? metadata.contactEmail : null;
-  const contactPhone =
-    typeof metadata.contactPhone === "string" ? metadata.contactPhone : null;
-
   return (
     <>
       <Link
@@ -84,10 +60,12 @@ async function CompanyContent({ params }: Props) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-h1">{company.name}</h1>
-              <Badge variant="success">
-                <ShieldCheck aria-hidden="true" className="size-3" />
-                {t("verified")}
-              </Badge>
+              {DEMO_MODE ? (
+                <Badge variant="success">
+                  <ShieldCheck aria-hidden="true" className="size-3" />
+                  {t("verified")}
+                </Badge>
+              ) : null}
             </div>
             {company.profile?.location ? (
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -124,36 +102,26 @@ async function CompanyContent({ params }: Props) {
               </dd>
             </div>
           ) : null}
-
-          {contactEmail ? (
-            <div className="flex items-center gap-2">
-              <Mail
-                aria-hidden="true"
-                className="size-3.5 text-muted-foreground"
-              />
-              <dt className="sr-only">{t("email")}</dt>
-              <dd>
-                <a
-                  href={`mailto:${contactEmail}`}
-                  className="text-primary underline-offset-4 hover:underline"
-                >
-                  {contactEmail}
-                </a>
-              </dd>
-            </div>
-          ) : null}
-
-          {contactPhone ? (
-            <div className="flex items-center gap-2">
-              <Phone
-                aria-hidden="true"
-                className="size-3.5 text-muted-foreground"
-              />
-              <dt className="sr-only">{t("phone")}</dt>
-              <dd className="text-muted-foreground">{contactPhone}</dd>
-            </div>
-          ) : null}
         </dl>
+
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+          <div className="flex items-center gap-2">
+            <LockKeyhole
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
+            <p className="text-sm font-medium">{t("contactLockedTitle")}</p>
+          </div>
+          <p className="max-w-[70ch] text-sm text-muted-foreground">
+            {t("contactLockedBody")}
+          </p>
+          <Link
+            href="/market"
+            className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("contactLockedCta")}
+          </Link>
+        </div>
       </header>
 
       <section className="flex flex-col gap-3">

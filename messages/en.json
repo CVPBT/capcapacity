@@ -398,7 +398,11 @@
     "contactCompany": "Contact the company",
     "contactBody": "Talk directly to the company.",
     "sendEmail": "Send email",
-    "contactDirectNote": "Contact the company directly, with no middlemen."
+    "contactDirectNote": "Contact the company directly, with no middlemen.",
+    "contactLockedTitle": "Protected contact",
+    "contactLockedBody": "Contacts are shared through matches. Check your matches to unlock this company's contact.",
+    "contactLockedCta": "View matches",
+    "contactLockedNote": "We never reveal contacts without server-side authorization."
   },
   "Footer": {
     "tagline": "B2B platform for sharing industrial capacity.",
@@ -554,6 +558,16 @@
       "partial": "Partial",
       "mismatch": "Incompatible",
       "unknown": "Unconfirmed"
-    }
+    },
+    "contactTitle": "Contact",
+    "contactUnlocked": "Contact unlocked",
+    "contactLockedBody": "Unlock this company's contact to talk directly. Each unlock counts towards the free plan's monthly limit.",
+    "unlockContact": "Unlock contact",
+    "unlockingContact": "Unlocking…",
+    "viewContact": "View contact",
+    "loadingContact": "Loading contact…",
+    "unlockError": "Could not get the contact. Try again.",
+    "quotaRemaining": "{remaining} of {limit} unlocks available this month",
+    "quotaExhausted": "You reached this month's unlock limit. Try again next month."
   }
 }

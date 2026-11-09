@@ -6,9 +6,8 @@ import {
   Building2,
   CalendarDays,
   Globe,
-  Mail,
+  LockKeyhole,
   MapPin,
-  Phone,
   ShieldCheck,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -46,7 +45,6 @@ export type ListingDetailData = {
   organization: {
     name: string;
     slug: string;
-    metadata: string | null;
     profile: {
       description: string | null;
       website: string | null;
@@ -69,24 +67,6 @@ type Props = {
   locale: string;
 };
 
-function parseMetadata(value: string | null): Record<string, unknown> {
-  if (!value) {
-    return {};
-  }
-
-  try {
-    const parsed = JSON.parse(value);
-
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-
-    return {};
-  } catch {
-    return {};
-  }
-}
-
 export default function ListingDetail({
   kind,
   listing,
@@ -99,11 +79,6 @@ export default function ListingDetail({
   const verified = DEMO_MODE && isVerifiedListing(listing.id);
   const company = listing.organization;
   const profile = company.profile;
-  const metadata = parseMetadata(company.metadata);
-  const contactEmail =
-    typeof metadata.contactEmail === "string" ? metadata.contactEmail : null;
-  const contactPhone =
-    typeof metadata.contactPhone === "string" ? metadata.contactPhone : null;
 
   const marketPath =
     kind === "offer" ? "/market?tab=offers" : "/market?tab=needs";
@@ -319,66 +294,39 @@ export default function ListingDetail({
           <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <span className="grid size-10 place-items-center rounded-md bg-surface-subtle text-muted-foreground">
-                <Mail aria-hidden="true" className="size-5" />
+                <LockKeyhole aria-hidden="true" className="size-5" />
               </span>
               <Badge variant="outline">{t("contactTitle")}</Badge>
             </div>
 
             <div className="flex flex-col gap-2">
-              <h2 className="text-h3">{t("contactCompany")}</h2>
+              <h2 className="text-h3">{t("contactLockedTitle")}</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {t("contactBody")}
+                {t("contactLockedBody")}
               </p>
             </div>
 
-            <div className="flex flex-col gap-2.5 text-sm">
-              {contactEmail ? (
-                <a
-                  href={`mailto:${contactEmail}`}
-                  className="flex items-center gap-2 text-primary underline-offset-4 hover:underline"
-                >
-                  <Mail aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="truncate">{contactEmail}</span>
-                </a>
-              ) : null}
-
-              {contactPhone ? (
-                <p className="flex items-center gap-2">
-                  <Phone
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                  {contactPhone}
-                </p>
-              ) : null}
-
-              {profile?.website ? (
-                <a
-                  href={profile.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 text-primary underline-offset-4 hover:underline"
-                >
-                  <Globe aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="truncate">
-                    {profile.website.replace(/^https?:\/\//, "")}
-                  </span>
-                </a>
-              ) : null}
-            </div>
-
-            {contactEmail ? (
+            {profile?.website ? (
               <a
-                href={`mailto:${contactEmail}`}
-                className={buttonVariants({ size: "lg" })}
+                href={profile.website}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
               >
-                <Mail aria-hidden="true" className="size-4" />
-                {t("sendEmail")}
+                <Globe aria-hidden="true" className="size-4 shrink-0" />
+                <span className="truncate">
+                  {profile.website.replace(/^https?:\/\//, "")}
+                </span>
               </a>
             ) : null}
 
+            <Link href={marketPath} className={buttonVariants({ size: "lg" })}>
+              <LockKeyhole aria-hidden="true" className="size-4" />
+              {t("contactLockedCta")}
+            </Link>
+
             <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-              {t("contactDirectNote")}
+              {t("contactLockedNote")}
             </p>
           </div>
         </aside>

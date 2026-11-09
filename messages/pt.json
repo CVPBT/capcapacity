@@ -398,7 +398,11 @@
     "contactCompany": "Contactar a empresa",
     "contactBody": "Fala diretamente com a empresa.",
     "sendEmail": "Enviar email",
-    "contactDirectNote": "Contacta diretamente a empresa, sem intermediários."
+    "contactDirectNote": "Contacta diretamente a empresa, sem intermediários.",
+    "contactLockedTitle": "Contacto protegido",
+    "contactLockedBody": "Os contactos são partilhados através de correspondências. Consulta as tuas correspondências para desbloquear o contacto desta empresa.",
+    "contactLockedCta": "Ver correspondências",
+    "contactLockedNote": "Nunca mostramos contactos sem autorização no servidor."
   },
   "Footer": {
     "tagline": "Plataforma B2B para partilha de capacidade industrial.",
@@ -554,6 +558,16 @@
       "partial": "Parcial",
       "mismatch": "Incompatível",
       "unknown": "Por confirmar"
-    }
+    },
+    "contactTitle": "Contacto",
+    "contactUnlocked": "Contacto desbloqueado",
+    "contactLockedBody": "Desbloqueia o contacto desta empresa para falar diretamente. Cada desbloqueio conta para o limite mensal do plano gratuito.",
+    "unlockContact": "Desbloquear contacto",
+    "unlockingContact": "A desbloquear…",
+    "viewContact": "Ver contacto",
+    "loadingContact": "A carregar contacto…",
+    "unlockError": "Não foi possível obter o contacto. Tenta novamente.",
+    "quotaRemaining": "{remaining} de {limit} desbloqueios disponíveis este mês",
+    "quotaExhausted": "Atingiste o limite de desbloqueios deste mês. Tenta novamente no próximo mês."
   }
 }

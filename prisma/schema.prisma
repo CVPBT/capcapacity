@@ -287,5 +287,6 @@ model MatchAccess {
 
   @@unique([matchId, organizationId, accessType])
   @@index([organizationId])
+  @@index([organizationId, accessType, grantedAt])
   @@map("match_access")
 }

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { getUnlockedPairs, pairKey } from "@/server/modules/contacts/service";
 import {
   type MatchExplanation,
   type ScoringDefinition,
@@ -18,6 +19,8 @@ export type MatchFilterListing = {
 
 export type MatchItem = {
   id: string;
+  offerId: string;
+  needId: string;
   ownKind: "offer" | "need";
   own: {
     id: string;
@@ -36,6 +39,7 @@ export type MatchItem = {
   coverageScore: number;
   confidenceScore: number;
   explanation: MatchExplanation;
+  contactUnlocked: boolean;
 };
 
 const categoryInclude = {
@@ -177,7 +181,7 @@ export async function listMatches(args: {
       : [],
   ]);
 
-  const results: MatchItem[] = [];
+  const results: Omit<MatchItem, "contactUnlocked">[] = [];
 
   for (const offer of ownOffers) {
     const definitions = offer.category
@@ -196,6 +200,8 @@ export async function listMatches(args: {
 
       results.push({
         id: `${offer.id}:${need.id}`,
+        offerId: offer.id,
+        needId: need.id,
         ownKind: "offer",
         own: {
           id: offer.id,
@@ -238,6 +244,8 @@ export async function listMatches(args: {
 
       results.push({
         id: `${offer.id}:${need.id}`,
+        offerId: offer.id,
+        needId: need.id,
         ownKind: "need",
         own: {
           id: need.id,
@@ -269,5 +277,10 @@ export async function listMatches(args: {
       b.confidenceScore - a.confidenceScore,
   );
 
-  return results;
+  const unlocked = await getUnlockedPairs(db, organizationId);
+
+  return results.map((result) => ({
+    ...result,
+    contactUnlocked: unlocked.has(pairKey(result.offerId, result.needId)),
+  }));
 }
