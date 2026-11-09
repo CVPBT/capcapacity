@@ -25,6 +25,7 @@ import {
   monogram,
 } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
+import { DEMO_MODE } from "@/lib/demo";
 import { trpc } from "@/lib/trpc/react";
 
 type AttributeDefinition = {
@@ -108,7 +109,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const [temperature, setTemperature] = useState(false);
   const [availability, setAvailability] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [sort, setSort] = useState<SortOption>("match");
+  const [sort, setSort] = useState<SortOption>(DEMO_MODE ? "match" : "recent");
 
   const { data: categories } = trpc.category.list.useQuery();
 
@@ -220,7 +221,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
         return false;
       }
 
-      if (radius && distanceFor(item.id) > Number(radius)) {
+      if (DEMO_MODE && radius && distanceFor(item.id) > Number(radius)) {
         return false;
       }
 
@@ -257,7 +258,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
         return false;
       }
 
-      if (verifiedOnly && !isVerifiedListing(item.id)) {
+      if (DEMO_MODE && verifiedOnly && !isVerifiedListing(item.id)) {
         return false;
       }
 
@@ -289,7 +290,14 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
         );
         break;
       case "distance":
-        sorted.sort((a, b) => distanceFor(a.id) - distanceFor(b.id));
+        if (DEMO_MODE) {
+          sorted.sort((a, b) => distanceFor(a.id) - distanceFor(b.id));
+        } else {
+          sorted.sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
+        }
         break;
       case "title":
         sorted.sort((a, b) => a.title.localeCompare(b.title, locale));
@@ -301,7 +309,14 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
         );
         break;
       default:
-        sorted.sort((a, b) => matchPercent(b.id) - matchPercent(a.id));
+        if (DEMO_MODE) {
+          sorted.sort((a, b) => matchPercent(b.id) - matchPercent(a.id));
+        } else {
+          sorted.sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
+        }
     }
 
     return sorted;
@@ -311,13 +326,13 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     search,
     categoryId,
     location,
-    radius,
+    DEMO_MODE ? radius : "",
     type,
     material,
     minCapacity,
     availability,
     temperature ? "temperature" : "",
-    verifiedOnly ? "verified" : "",
+    DEMO_MODE && verifiedOnly ? "verified" : "",
     ...certifications,
   ].filter(Boolean).length;
 
@@ -439,19 +454,21 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </Select>
         </FilterField>
 
-        <FilterField label={t("distanceLabel")}>
-          <Select
-            aria-label={t("distanceLabel")}
-            value={radius}
-            onChange={(event) => setRadius(event.target.value)}
-          >
-            <option value="">{t("distanceAny")}</option>
-            <option value="25">{t("distance25")}</option>
-            <option value="50">{t("distance50")}</option>
-            <option value="100">{t("distance100")}</option>
-            <option value="250">{t("distance250")}</option>
-          </Select>
-        </FilterField>
+        {DEMO_MODE ? (
+          <FilterField label={t("distanceLabel")}>
+            <Select
+              aria-label={t("distanceLabel")}
+              value={radius}
+              onChange={(event) => setRadius(event.target.value)}
+            >
+              <option value="">{t("distanceAny")}</option>
+              <option value="25">{t("distance25")}</option>
+              <option value="50">{t("distance50")}</option>
+              <option value="100">{t("distance100")}</option>
+              <option value="250">{t("distance250")}</option>
+            </Select>
+          </FilterField>
+        ) : null}
 
         <FilterField label={t("type")}>
           <Select
@@ -545,15 +562,17 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </FilterField>
         ) : null}
 
-        <label className="flex items-center gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={verifiedOnly}
-            onChange={(event) => setVerifiedOnly(event.target.checked)}
-          />
-          {t("verifiedOnly")}
-        </label>
+        {DEMO_MODE ? (
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={verifiedOnly}
+              onChange={(event) => setVerifiedOnly(event.target.checked)}
+            />
+            {t("verifiedOnly")}
+          </label>
+        ) : null}
       </aside>
 
       <div className="flex min-w-0 flex-col gap-4">
@@ -574,10 +593,14 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
               value={sort}
               onChange={(event) => setSort(event.target.value as SortOption)}
             >
-              <option value="match">{t("sortMatch")}</option>
+              {DEMO_MODE ? (
+                <option value="match">{t("sortMatch")}</option>
+              ) : null}
               <option value="recent">{t("sortRecent")}</option>
               <option value="capacity">{t("sortCapacity")}</option>
-              <option value="distance">{t("sortDistance")}</option>
+              {DEMO_MODE ? (
+                <option value="distance">{t("sortDistance")}</option>
+              ) : null}
               <option value="title">{t("sortTitle")}</option>
             </Select>
           </div>
@@ -626,17 +649,19 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
               const href = `${basePath}/${item.id}`;
               const org = item.organization;
               const chips = attributeChips(item);
-              const score = matchPercent(item.id);
-              const verified = isVerifiedListing(item.id);
+              const score = DEMO_MODE ? matchPercent(item.id) : null;
+              const verified = DEMO_MODE ? isVerifiedListing(item.id) : false;
 
               return (
                 <li key={item.id}>
                   <article className="group flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs transition-colors hover:border-border-strong">
                     <div className="flex items-center justify-between gap-3">
                       <Badge variant="outline">{item.category.name}</Badge>
-                      <Badge variant={matchVariant(score)}>
-                        {t("matchScore", { score })}
-                      </Badge>
+                      {score !== null ? (
+                        <Badge variant={matchVariant(score)}>
+                          {t("matchScore", { score })}
+                        </Badge>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-col gap-2">
@@ -695,8 +720,10 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
                                 className="size-3 shrink-0"
                               />
                               <span className="truncate">
-                                {org.profile.location} ·{" "}
-                                {t("distance", { km: distanceFor(item.id) })}
+                                {org.profile.location}
+                                {DEMO_MODE
+                                  ? ` · ${t("distance", { km: distanceFor(item.id) })}`
+                                  : null}
                               </span>
                             </p>
                           ) : null}

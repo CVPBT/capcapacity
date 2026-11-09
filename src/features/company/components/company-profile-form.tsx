@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { monogram } from "@/features/listings/format";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { DEMO_MODE } from "@/lib/demo";
 import { trpc } from "@/lib/trpc/react";
 
 type CompanyProfile = {
@@ -426,10 +427,12 @@ export default function CompanyProfileForm({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="success">
-                <ShieldCheck aria-hidden="true" className="size-3" />
-                {t("verified")}
-              </Badge>
+              {DEMO_MODE ? (
+                <Badge variant="success">
+                  <ShieldCheck aria-hidden="true" className="size-3" />
+                  {t("verified")}
+                </Badge>
+              ) : null}
               <Badge variant="outline">
                 {teamT(`roles.${initial.role}` as "roles.owner")}
               </Badge>

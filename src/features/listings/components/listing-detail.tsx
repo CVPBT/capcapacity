@@ -22,6 +22,7 @@ import {
   monogram,
 } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
+import { DEMO_MODE } from "@/lib/demo";
 
 type AttributeDefinition = {
   key: string;
@@ -95,7 +96,7 @@ export default function ListingDetail({
   const t = useTranslations("Public");
   const attributes = asRecord(listing.attributes);
   const definitions = listing.category.attributeDefinitions;
-  const verified = isVerifiedListing(listing.id);
+  const verified = DEMO_MODE && isVerifiedListing(listing.id);
   const company = listing.organization;
   const profile = company.profile;
   const metadata = parseMetadata(company.metadata);
@@ -210,8 +211,10 @@ export default function ListingDetail({
                   {profile?.location ? (
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                       <MapPin aria-hidden="true" className="size-3.5" />
-                      {profile.location} ·{" "}
-                      {t("distance", { km: distanceFor(listing.id) })}
+                      {profile.location}
+                      {DEMO_MODE
+                        ? ` · ${t("distance", { km: distanceFor(listing.id) })}`
+                        : null}
                     </p>
                   ) : null}
                 </div>
