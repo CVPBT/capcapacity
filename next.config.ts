@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   devIndicators: false,
   experimental: {
+    agentUpgrade: "security",
     // Workaround para um bug do Turbopack no Next 16.4: ao reiniciar o
     // `next dev` com a cache de desenvolvimento já preenchida, o browser
     // entra num ciclo de reloads (GET /<rota> + "Compiled" sem parar).
