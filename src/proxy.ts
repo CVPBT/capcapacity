@@ -14,6 +14,7 @@ const PROTECTED_SEGMENTS = [
   "team",
   "company",
   "accept-invitation",
+  "admin",
 ];
 
 function getLocaleFromPathname(pathname: string): string | null {

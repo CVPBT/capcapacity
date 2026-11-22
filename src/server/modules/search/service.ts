@@ -1,6 +1,12 @@
 import { TRPCError } from "@trpc/server";
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
+  getEmbeddingConfig,
+  isHybridSearchEnabled,
+  isVectorSearchEnabled,
+} from "@/server/modules/embeddings/config";
+import { hybridSearch } from "./hybrid";
+import {
   buildSearchQuery,
   decodeSearchCursor,
   encodeSearchCursor,
@@ -9,6 +15,8 @@ import {
 } from "./query";
 import {
   browseListings,
+  hydrateListingsByIds,
+  type RepositoryPage,
   searchListings as searchRepository,
 } from "./repository";
 import {
@@ -18,6 +26,62 @@ import {
 } from "./types";
 
 type Db = PrismaClient;
+
+/**
+ * Pesquisa híbrida (lexical + vector, RRF k=60) com a mesma projeção pública
+ * da pesquisa lexical.
+ *
+ * O `hybridSearch` devolve candidatos fundidos, possivelmente só vetoriais;
+ * a hidratação por IDs garante que o DTO final é sempre `SearchListingItem`
+ * (nunca um item vetorial com campos internos ou contactos).
+ */
+async function searchHybridPage(args: {
+  db: Db;
+  kind: SearchListingsInput["kind"];
+  rawQuery: string;
+  parsedQuery: ReturnType<typeof buildSearchQuery>;
+  categoryId?: string;
+  limit: number;
+  offset: number;
+}): Promise<RepositoryPage> {
+  const { db, kind, rawQuery, parsedQuery, categoryId, limit, offset } = args;
+  const config = getEmbeddingConfig();
+  const candidateLimit = Math.min(offset + limit + 1, SEARCH_MAX_OFFSET);
+
+  const result = await hybridSearch({
+    db,
+    kind,
+    query: rawQuery,
+    model: config.model,
+    dimensions: config.dimensions,
+    limit: candidateLimit,
+    categoryId,
+    scope: "public",
+    lexicalLimit: Math.min(Math.max(candidateLimit * 4, 20), SEARCH_MAX_OFFSET),
+    vectorLimit: Math.min(Math.max(candidateLimit * 4, 20), SEARCH_MAX_OFFSET),
+    lexicalSearch: async ({ limit: lexicalLimit }) => {
+      const lexical = await searchRepository({
+        db,
+        kind,
+        query: parsedQuery,
+        categoryId,
+        limit: lexicalLimit,
+        offset: 0,
+        sort: "relevance",
+      });
+
+      return lexical.items;
+    },
+  });
+
+  const ids = result.items.slice(offset, offset + limit).map((item) => item.id);
+  const items = await hydrateListingsByIds({ db, kind, ids });
+
+  return {
+    items,
+    hasMore: result.items.length > offset + limit,
+  };
+}
 
 export async function searchListings(args: {
   db: Db;
@@ -71,9 +135,28 @@ export async function searchListings(args: {
   const sort = resolveSort(input.sort, hasQuery);
   const query = buildSearchQuery(rawQuery, { categorySlug });
 
-  const page =
-    hasQuery && query.hasFullText
-      ? await searchRepository({
+  let page: RepositoryPage;
+
+  if (hasQuery && query.hasFullText) {
+    const hybridEnabled =
+      sort === "relevance" &&
+      isVectorSearchEnabled() &&
+      isHybridSearchEnabled();
+
+    if (hybridEnabled) {
+      try {
+        page = await searchHybridPage({
+          db,
+          kind: input.kind,
+          rawQuery,
+          parsedQuery: query,
+          categoryId: input.categoryId,
+          limit,
+          offset,
+        });
+      } catch {
+        // A pesquisa lexical continua disponível se o modelo/vetor falhar.
+        page = await searchRepository({
           db,
           kind: input.kind,
           query,
@@ -81,15 +164,29 @@ export async function searchListings(args: {
           limit,
           offset,
           sort,
-        })
-      : await browseListings({
-          db,
-          kind: input.kind,
-          categoryId: input.categoryId,
-          limit,
-          offset,
-          sort: sort === "relevance" ? "recent" : sort,
         });
+      }
+    } else {
+      page = await searchRepository({
+        db,
+        kind: input.kind,
+        query,
+        categoryId: input.categoryId,
+        limit,
+        offset,
+        sort,
+      });
+    }
+  } else {
+    page = await browseListings({
+      db,
+      kind: input.kind,
+      categoryId: input.categoryId,
+      limit,
+      offset,
+      sort: sort === "relevance" ? "recent" : sort,
+    });
+  }
 
   const nextOffset = offset + limit;
 

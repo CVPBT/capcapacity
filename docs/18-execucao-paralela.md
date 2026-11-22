@@ -78,7 +78,21 @@ Cada workstream trabalha isolado, com a sua branch, o seu worktree e a sua base 
 - Cada agente commita na sua branch, em commits pequenos e convencionais; **não** faz merge, rebase para `main`, push ou PR.
 - Ficheiros partilhados (schema Prisma, `messages/*.json`, `env.ts`, `package.json`, `.env.example`) são editados com o mínimo de diff e sem reformatar. Os conflitos resolvem-se na integração.
 
-### 3.2 Ordem de integração
+### 3.2 Estado da execução
+
+Atualizado em **2026-11-22**, após a integração de A–D:
+
+| WS | Branch | Estado | Evidência |
+|---|---|---|---|
+| **A** | `feat/public-discovery` | ✅ integrado | 11 commits; mercado/detalhe públicos, `search.listings` lexical, sitemap/robots; 43 testes unitários + 16 de integração no worktree |
+| **B** | `feat/vector-search` | ✅ integrado | 7 commits; 500 listagens embedadas em 55,2 s com e5-small local; híbrido p95 23,8 ms; relevância N/A (sem julgamentos) |
+| **C** | `feat/email-production` | ✅ integrado | 4 commits; Resend + templates pt/en + verificação; 58 testes no worktree |
+| **D** | `feat/admin-legal` | ✅ integrado | 4 commits; admin allowlist, categorias, moderação auditável, legal/ajuda; 42 unitários + 13 integração |
+| **E** | `chore/production-readiness` | 🚧 em execução | Docker, CI, logs, health, headers, backups |
+
+**Integração A+B+C+D:** branch `integration/parallel-2026-11-22`, merge commits `7b3d2b67` (A), `ec4703c1` (B), `c1bef14c` (C) e `5b46c46d` (D). Checks no merge: `pnpm lint` ✅, `pnpm typecheck` ✅ (após `pnpm clean`), `pnpm test` ✅ 115 testes, `pnpm test:integration` ✅ 32 testes. O híbrido foi ligado ao `search.listings` (RRF sobre a pesquisa lexical do A) e validado com um smoke local.
+
+### 3.3 Ordem de integração
 
 ```
 A (descoberta + lexical)

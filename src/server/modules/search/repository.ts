@@ -124,6 +124,19 @@ export type RepositoryPage = {
   hasMore: boolean;
 };
 
+/**
+ * Hidrata IDs (por exemplo, o resultado fundido de lexical + vector) com a
+ * projeção pública canónica. Preserva a ordem recebida e descarta IDs que
+ * entretanto deixaram de estar `ACTIVE`.
+ */
+export function hydrateListingsByIds(args: {
+  db: Db;
+  kind: SearchKind;
+  ids: string[];
+}): Promise<SearchListingItem[]> {
+  return hydrate(args.db, args.kind, args.ids);
+}
+
 export async function browseListings(args: {
   db: Db;
   kind: SearchKind;
