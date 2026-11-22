@@ -6,6 +6,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 
 const items = [
   { href: "/company", key: "overview" },
+  { href: "/company/publish", key: "publish" },
   { href: "/company/profile", key: "profile" },
   { href: "/company/team", key: "team" },
   { href: "/company/offers", key: "offers" },
