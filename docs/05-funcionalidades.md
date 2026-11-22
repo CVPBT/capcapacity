@@ -101,8 +101,9 @@
 - **Descrição:** cada categoria define atributos com `key`, `dataType`, `unit`, `isRequired`, `isFilterable`, `validationRules`.
 - **Aceitação:** adicionar categoria/atributo **sem alterar o código**.
 
-### F-CAT-03 · Editor de categorias na interface · `Pós-MVP`
-- **Descrição:** administradores criam/editam categorias e atributos pela UI.
+### F-CAT-03 · Editor de categorias na interface · `MVP`
+- **Descrição:** administradores da plataforma criam/editam categorias e atributos pela UI em `/admin/categories`, sem deploy.
+- **Implementado:** Sprint 4 (allowlist `ADMIN_EMAILS`). Slug e chave normalizados; duplicados rejeitados; categorias com publicações não podem ser eliminadas.
 
 ---
 
@@ -216,10 +217,12 @@
 ## 12. ADMIN — Administração
 
 ### F-ADMIN-01 · Gestão de catálogo · `MVP`
-- **Descrição:** criar/editar categorias e definições de atributos (via seed/route handler na primeira versão; UI em F-CAT-03).
+- **Descrição:** criar/editar categorias e definições de atributos. O seed continua a existir para o catálogo inicial; a UI em `/admin/categories` (F-CAT-03) permite operar sem deploy.
+- **Implementado:** Sprint 4. Visão geral em `/admin` com empresas, publicações, correspondências e desbloqueios.
 
-### F-ADMIN-02 · Moderação · `Pós-MVP`
-- **Descrição:** rever/ocultar ofertas, necessidades e empresas reportadas.
+### F-ADMIN-02 · Moderação · `MVP`
+- **Descrição:** rever ofertas/necessidades e arquivá-las com motivo obrigatório. A ação remove a publicação do mercado e fica registada numa auditoria imutável (`ModerationAction`: administrador, data, entidade, motivo).
+- **Implementado:** Sprint 4. Arquivar é idempotente; não há reposição automática nesta versão. Empresas reportadas e reposição ficam para pós-MVP (F-ADMIN-03).
 
 ### F-ADMIN-03 · Tabelas administrativas complexas · `Pós-MVP`
 - **Detalhe:** [09 §3](./09-frontend.md#3-mapa-de-páginas).

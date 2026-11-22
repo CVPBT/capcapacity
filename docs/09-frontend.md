@@ -66,16 +66,20 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/company/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
 | `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
 | `/subscription` | Subscrição, limites e desbloqueios | RSC | Autenticado — previsto (Sprint 1) |
-| `/admin` | Painel administrativo | RSC | Admin — previsto (Sprint 4) |
-| `/admin/categories` | Catálogo | RSC + tabela cliente | Admin — previsto (Sprint 4) |
-| `/admin/moderation` | Moderação | Client | Admin — previsto (Sprint 4) |
-| `/help`, `/legal/*` | Ajuda, privacidade e termos | RSC | Público — previsto (Sprint 4) |
+| `/admin` | Painel administrativo (visão geral real) | RSC | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
+| `/admin/categories` | Catálogo editável (categorias + atributos) | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
+| `/admin/moderation` | Moderação + auditoria | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
+| `/help` | Ajuda, FAQ e contactos | RSC + conteúdo cliente | Público (Sprint 4) |
+| `/legal/privacidade` (alias `/legal/privacy`) | Política de privacidade | RSC + conteúdo cliente | Público (Sprint 4) |
+| `/legal/termos` (alias `/legal/terms`) | Termos de utilização | RSC + conteúdo cliente | Público (Sprint 4) |
 | `/app/search` | Pesquisa avançada | Client | Autenticado — pós-MVP |
 | `/app/notifications` | Notificações interativas / chat | Client | Futuro |
 
 > **Redirects atuais:** `/offers` → `/market?tab=offers`, `/needs` → `/market?tab=needs`, `/discover` → `/market`, `/team` → `/company/team`, `/app/offers/*` → `/company/offers/*`, `/app/needs/*` → `/company/needs/*`.
 
 > **Nota:** uma página pode ser RSC e conter um form cliente; a regra é não sobrepor controlo na **mesma região** do DOM.
+
+**Área `/admin` (Sprint 4):** as páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada página chamam `requirePlatformAdmin` (sessão + `ADMIN_EMAILS`) no servidor; fora da allowlist devolvem 404. As procedures `admin.*` usam `platformAdminProcedure` e devolvem `FORBIDDEN`. A interface nunca é a autoridade: esconder um link não protege nada.
 
 ---
 
@@ -85,10 +89,12 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 src/
 ├── app/
 │   ├── [locale]/                   # segmento de idioma (pt, en)
-│   │   ├── (public)/               # landing, empresas, ofertas
+│   │   ├── (public)/               # landing, legal, ajuda
+│   │   │   ├── help/
+│   │   │   └── legal/{privacidade,termos}/
 │   │   ├── (auth)/                 # entrar, registar, recuperar
 │   │   ├── (app)/                  # área autenticada
-│   │   ├── (admin)/                # área administrativa
+│   │   │   └── admin/              # admin guardado por ADMIN_EMAILS
 │   │   ├── layout.tsx              # <html lang={locale}>
 │   │   └── page.tsx
 │   ├── api/                        # não localizado
