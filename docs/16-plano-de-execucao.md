@@ -6,7 +6,7 @@
 >
 > **Regra:** cada sprint termina com o repositório verde e um PR revisto. Nenhum sprint começa com o anterior a meio.
 >
-> **Estado em 2026-11-22:** Sprints 0 e 1 fechados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) estão organizados em cinco workstreams paralelos no [documento 18](./18-execucao-paralela.md), que é o quadro operacional canónico a partir desta data.
+> **Estado em 2026-11-22:** Sprints 0 e 1 fechados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) estão organizados em cinco workstreams paralelos no [documento 18](./18-execucao-paralela.md), que é o quadro operacional canónico a partir desta data. O Sprint 2 e a Fase 0 lexical estão implementados no Workstream A, à espera do gate de integração.
 
 ---
 
@@ -61,11 +61,11 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 |---|---|---|---|---|---|
 | **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — | ✅ |
 | **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 | ✅ |
-| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | 🚧 WS A |
+| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | ✅ WS A (a integrar) |
 | **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | 🚧 WS C |
 | **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | 🚧 WS D |
 | **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 | 🚧 WS E |
-| **P0** | Pesquisa lexical (Fase 0) | Pesquisa no servidor com acentos/gralhas/sinónimos | 5–8 dias | Sprint 2 | 🚧 WS A |
+| **P0** | Pesquisa lexical (Fase 0) | Pesquisa no servidor com acentos/gralhas/sinónimos | 5–8 dias | Sprint 2 | ✅ WS A (a integrar) |
 | **P1** | Pesquisa vetorial local (Fase 1) | pgvector + e5-small + híbrido + avaliação | 8–12 dias | P0 | 🚧 WS B |
 
 **Ordem de integração (2026-11-22):** 0 → 1 → (A = Sprint 2 + P0) → (B = P1) → C → D → E. Detalhe, donos de ficheiros e gates em [18 — Execução paralela](./18-execucao-paralela.md).
@@ -213,17 +213,18 @@ Ficheiro: `src/features/listings/format.ts`.
 
 **Objetivo:** decidir e implementar D30. Se o produto é uma plataforma de descoberta, as publicações têm de ser indexáveis e visíveis sem login.
 
-- [ ] Mover detalhe de oferta/necessidade e perfil de empresa para `(public)`.
-- [ ] Separar o shell autenticado do público: o header público mostra "Entrar/Registar"; não chamar `requireSession` no layout público.
-- [ ] Mercado: ofertas/necessidades públicas; tab "Para ti" autenticada (ou CTA de login).
-- [ ] Contactos continuam protegidos (Sprint 1); desbloquear pede login.
-- [ ] `generateMetadata` por publicação/empresa; Open Graph básico.
-- [ ] `sitemap.ts` e `robots.ts` coerentes; canonical por locale.
-- [ ] Paginação/“carregar mais” no mercado.
-- [ ] E2E: visitante vê mercado e detalhe; é convidado a entrar para contacto.
-- [ ] Atualizar docs/05, docs/09 e docs/10 com a decisão.
+- [x] Mover mercado, detalhe de oferta/necessidade e perfil de empresa para `(public)`.
+- [x] Separar o shell autenticado do público: header público com Mercado/Ofertas/Necessidades + Entrar/Registar; `requireSession` fica fora do layout público.
+- [x] Mercado: ofertas/necessidades públicas; tab “Para ti” autenticada ou CTA de login; CTAs de publicar pedem sessão.
+- [x] Contactos continuam protegidos (Sprint 1); desbloquear pede login. Procedures públicas só devolvem `ACTIVE` e campos públicos.
+- [x] `generateMetadata` por publicação/empresa; canonical e alternates pt/en; Open Graph básico.
+- [x] `sitemap.ts` e `robots.ts` coerentes; canonical por locale; área `(app)` `noindex`.
+- [x] Paginação/“carregar mais” no mercado; categoria e ordenação no servidor; `q`/`category`/`sort` no URL.
+- [x] Pesquisa lexical Fase 0 no servidor (`search.listings`): FTS pt-PT + `unaccent` + `pg_trgm` + sinónimos + ranking.
+- [x] E2E escrito: `e2e/public-discovery.spec.ts` (visitante vê mercado/detalhe; CTA de contacto leva a sign-in; `DRAFT` não aparece).
+- [x] Atualizar docs/05, docs/07, docs/09, docs/10 e docs/12 com a decisão.
 
-**Critérios de saída:** visitante navega e indexa publicações; nenhuma fuga de contactos.
+**Critérios de saída:** visitante navega e indexa publicações; nenhuma fuga de contactos. **Estado:** implementado no Workstream A; build/E2E correm no gate de integração.
 
 ---
 
@@ -306,7 +307,7 @@ Ficheiro: `src/features/listings/format.ts`.
 
 A pesquisa deixou de ser “Futuro”: o [documento 17](./17-pesquisa-vector-search.md) fixou a decisão (lexical primeiro, pgvector condicional) e o [17a](./17a-vector-search-poc.md) o plano de PoC. A execução está dividida:
 
-- **Fase 0 (lexical)** no Workstream A: FTS pt-PT, `unaccent`, `pg_trgm`, sinónimos, ranking, `search.listings`.
+- **Fase 0 (lexical)** no Workstream A: FTS pt-PT, `unaccent`, `pg_trgm`, sinónimos, ranking, `search.listings`. **Estado:** implementada (migração `search_lexical`, módulo `src/server/modules/search`, router público, UI com debounce/paginação); falta a medição nDCG no golden set do Workstream B.
 - **Fase 1 (vector local)** no Workstream B: `multilingual-e5-small`, pgvector exato, jobs em Postgres, RRF, golden set e avaliação.
 - **Casos B/C e Fase 2** continuam no backlog, dependentes de evidência (ver [17 §14.3](./17-pesquisa-vector-search.md#143-caso-b--recall-semântico-no-matching) e [§15](./17-pesquisa-vector-search.md#15-rollout-faseado)).
 

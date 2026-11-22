@@ -5,18 +5,50 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { DEMO_MODE } from "@/lib/demo";
+import {
+  noIndexMetadata,
+  publicPageMetadata,
+  truncateDescription,
+} from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
 };
+
+const loadCompany = cache(async (slug: string) => {
+  const caller = await createCaller();
+  return caller.company.bySlug({ slug });
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+  const company = await loadCompany(slug);
+
+  if (!company) {
+    return noIndexMetadata(t("companyNotFound"));
+  }
+
+  return publicPageMetadata({
+    locale,
+    path: `/companies/${company.slug}`,
+    title: company.name,
+    description: truncateDescription(
+      company.profile?.description,
+      t("companyFallbackDescription"),
+    ),
+    type: "website",
+  });
+}
 
 export default function CompanyPage({ params }: Props) {
   return (
@@ -35,8 +67,7 @@ export default function CompanyPage({ params }: Props) {
 async function CompanyContent({ params }: Props) {
   const { slug } = await params;
   const t = await getTranslations("Public");
-  const caller = await createCaller();
-  const company = await caller.company.bySlug({ slug });
+  const company = await loadCompany(slug);
 
   if (!company) {
     notFound();

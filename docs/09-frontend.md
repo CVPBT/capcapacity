@@ -45,10 +45,10 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | Rota | Página | Tipo | Acesso |
 |---|---|---|---|
 | `/` | Landing page | RSC | Público |
-| `/market` | Mercado: tabs “Para ti”, Ofertas e Necessidades | RSC + Client | Autenticado (D30 a decidir para leitura pública) |
-| `/offers/[id]` | Detalhe de oferta | RSC + Client | Autenticado (D30) |
-| `/needs/[id]` | Detalhe de necessidade | RSC + Client | Autenticado (D30) |
-| `/companies/[slug]` | Perfil público de empresa | RSC | Autenticado (D30) |
+| `/market` | Mercado: tabs “Para ti”, Ofertas e Necessidades | RSC + Client | **Público** (só leitura); “Para ti” exige sessão |
+| `/offers/[id]` | Detalhe de oferta | RSC + Client | **Público** (só `ACTIVE`) |
+| `/needs/[id]` | Detalhe de necessidade | RSC + Client | **Público** (só `ACTIVE`) |
+| `/companies/[slug]` | Perfil público de empresa | RSC | **Público** (só conteúdo `ACTIVE`) |
 | `/sign-up` | Registo | RSC + form cliente | Público |
 | `/sign-in` | Login | RSC + form cliente | Público |
 | `/forgot-password` | Recuperação de palavra-passe | RSC + form cliente | Público |
@@ -70,12 +70,19 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/admin/categories` | Catálogo | RSC + tabela cliente | Admin — previsto (Sprint 4) |
 | `/admin/moderation` | Moderação | Client | Admin — previsto (Sprint 4) |
 | `/help`, `/legal/*` | Ajuda, privacidade e termos | RSC | Público — previsto (Sprint 4) |
-| `/app/search` | Pesquisa avançada | Client | Autenticado — pós-MVP |
 | `/app/notifications` | Notificações interativas / chat | Client | Futuro |
 
 > **Redirects atuais:** `/offers` → `/market?tab=offers`, `/needs` → `/market?tab=needs`, `/discover` → `/market`, `/team` → `/company/team`, `/app/offers/*` → `/company/offers/*`, `/app/needs/*` → `/company/needs/*`.
 
 > **Nota:** uma página pode ser RSC e conter um form cliente; a regra é não sobrepor controlo na **mesma região** do DOM.
+
+### 3.1 Descoberta pública e pesquisa (D30 implementado)
+
+- **Shell separado:** o route group `(public)` tem header com Mercado/Ofertas/Necessidades + Entrar/Registar; a área `(app)` continua autenticada e `noindex`. `src/proxy.ts` protege `/account`, `/company`, `/onboarding`, `/accept-invitation`, etc., mas não o mercado.
+- **Só `ACTIVE`:** o mercado, os detalhes e o perfil de empresa usam procedures públicas com projeção explícita. Contactos, email, telefone e `metadata` nunca entram no payload; “Para ti” e desbloqueio de contacto pedem sessão.
+- **Pesquisa no servidor:** `search.listings({ kind, q, categoryId, cursor, limit, sort })` corre FTS pt-PT + `unaccent` + `pg_trgm` sobre todo o catálogo `ACTIVE`. A UI faz debounce de 300 ms, guarda `q`, `category` e `sort` no URL e usa “Carregar mais” (cursor opaco, até 200 resultados).
+- **Filtros secundários:** tipo, material, capacidade mínima, certificações, temperatura e disponibilidade continuam a ser aplicados no cliente sobre as páginas já carregadas. A categoria, a pesquisa e a ordenação são server-side. Migrar os filtros JSONB para SQL fica registado como trabalho seguinte.
+- **SEO:** `generateMetadata` por publicação/empresa com canonical e alternates pt/en, Open Graph; `src/app/sitemap.ts` lista apenas conteúdo `ACTIVE` nos dois locales; `src/app/robots.ts` exclui APIs e área autenticada.
 
 ---
 
@@ -85,9 +92,9 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 src/
 ├── app/
 │   ├── [locale]/                   # segmento de idioma (pt, en)
-│   │   ├── (public)/               # landing, empresas, ofertas
+│   │   ├── (public)/               # landing, mercado, detalhes, empresas
 │   │   ├── (auth)/                 # entrar, registar, recuperar
-│   │   ├── (app)/                  # área autenticada
+│   │   ├── (app)/                  # área autenticada (noindex)
 │   │   ├── (admin)/                # área administrativa
 │   │   ├── layout.tsx              # <html lang={locale}>
 │   │   └── page.tsx

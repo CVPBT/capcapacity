@@ -26,6 +26,7 @@ src/server/api/
     ├── company.ts
     ├── offer.ts
     ├── need.ts
+    ├── search.ts
     ├── match.ts
     ├── billing.ts
     └── admin.ts
@@ -55,7 +56,7 @@ type Context = {
 
 > `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
 
-> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`); o par é persistido em `matches` apenas no desbloqueio de contacto (`match.unlockContact`).
+> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need`, `search` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`); o par é persistido em `matches` apenas no desbloqueio de contacto (`match.unlockContact`). As leituras públicas (`offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug`, `search.listings`) usam `publicProcedure` e só devolvem `ACTIVE`.
 
 ---
 
@@ -114,24 +115,52 @@ O servidor lança `TRPCError` com um `code` estável e, quando aplicável, um `d
 
 ---
 
-## 5. Listagens: paginação e filtros
+## 5. Listagens públicas: pesquisa, paginação e filtros
 
-Paginação **por cursor**, adequada a feeds e resultados de matching.
+Paginação **por cursor opaco** (offset codificado no servidor), adequada a feeds e resultados de pesquisa. O cursor não é construído pelo cliente.
+
+### 5.1 `search.listings`
 
 ```ts
 input: {
-  cursor?: string;
-  limit?: number;      // máximo imposto no servidor (ex.: 100)
+  kind: "offer" | "need";
+  q?: string;                // máx. 120 caracteres
   categoryId?: string;
-  status?: OfferStatus;
-  q?: string;
+  cursor?: string;           // opaco; devolvido em nextCursor
+  limit?: number;            // 1–50, por omissão 20
+  sort?: "relevance" | "recent" | "title";
 }
 
 output: {
-  items: Offer[];
-  nextCursor: string | null;
+  items: SearchListingItem[]; // sem contactos/metadata; só ACTIVE
+  nextCursor: string | null;  // null quando não há mais
 }
+
+// SearchListingItem
+{
+  id: string;
+  kind: "offer" | "need";
+  title: string;
+  description: string | null;
+  attributes: Record<string, unknown>;
+  createdAt: Date;
+  category: { id: string; name: string; slug: string; attributeDefinitions: AttributeDefinition[] };
+  organization: { name: string; slug: string; profile: { location: string | null } | null };
+}
+
+// AttributeDefinition
+{ key: string; name: string; dataType: string; unit: string | null; isRequired: boolean }
 ```
+
+- `q` é normalizado no servidor (Unicode, acentos, stopwords) e expandido com sinónimos; a pesquisa usa FTS pt-PT + trigram e tolera gralhas.
+- `sort` é resolvido no servidor; sem `q`, `relevance` comporta-se como `recent`.
+- O filtro de categoria é server-side. Os filtros JSONB secundários (tipo, material, capacidade, certificações, temperatura, disponibilidade) são aplicados no cliente sobre as páginas carregadas — migração para SQL fica como trabalho seguinte.
+- Máximo de 200 resultados alcançáveis por cursor; `nextCursor` para antes desse limite.
+- Cursor inválido devolve `BAD_REQUEST`.
+
+### 5.2 Outras listagens
+
+`offer.listPublic`/`need.listPublic` continuam a existir para listagens simples e “semelhantes” no detalhe: `{ categoryId?, cursor?, limit }` → `{ items, nextCursor }`, apenas `ACTIVE`.
 
 - Filtros explícitos no schema Zod.
 - Ordenação definida por procedure (não arbitrária pelo cliente).
@@ -150,9 +179,14 @@ output: {
 |---|---|---|
 | `category.list` | query | Listar categorias |
 | `category.attributes` | query | Definições de atributos de uma categoria |
-| `company.publicProfile` | query | Perfil público de uma organização |
-| `offer.list` | query | Listar ofertas públicas (filtros + cursor) |
-| `offer.byId` | query | Detalhe público de uma oferta |
+| `company.bySlug` | query | Perfil público de uma organização (só ofertas/necessidades `ACTIVE`) |
+| `offer.listPublic` | query | Listar ofertas públicas (`ACTIVE`, filtro de categoria + cursor) |
+| `offer.byId` | query | Detalhe público de uma oferta (`ACTIVE`) |
+| `need.listPublic` | query | Listar necessidades públicas (`ACTIVE`, filtro de categoria + cursor) |
+| `need.byId` | query | Detalhe público de uma necessidade (`ACTIVE`) |
+| `search.listings` | query | Pesquisa lexical em todo o catálogo `ACTIVE` (`kind`, `q`, `categoryId`, `cursor`, `limit`, `sort`) |
+
+> Nenhuma destas procedures inclui contactos, email, telefone ou `metadata`.
 
 ### 6.2 Empresa (perfil de domínio)
 | Procedure | Tipo | Descrição |
@@ -168,7 +202,8 @@ output: {
 | `offer.create` | mutation | Criar oferta |
 | `offer.update` | mutation | Atualizar oferta |
 | `offer.archive` | mutation | Arquivar oferta |
-| `offer.mine` | query | Ofertas da organização ativa |
+| `offer.listMine` | query | Ofertas da organização ativa |
+| `offer.byIdMine` | query | Detalhe de uma oferta da organização ativa |
 
 ### 6.4 Necessidades
 | Procedure | Tipo | Descrição |
@@ -176,7 +211,8 @@ output: {
 | `need.create` | mutation | Criar necessidade |
 | `need.update` | mutation | Atualizar necessidade |
 | `need.archive` | mutation | Arquivar necessidade |
-| `need.mine` | query | Necessidades da organização ativa |
+| `need.listMine` | query | Necessidades da organização ativa |
+| `need.byIdMine` | query | Detalhe de uma necessidade da organização ativa |
 
 ### 6.5 Matching e acesso
 | Procedure | Tipo | Descrição |

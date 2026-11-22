@@ -152,6 +152,17 @@ Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-at
 - O desbloqueio é **idempotente** ([07 §8](./07-api.md#8-exemplo-desbloquear-contacto)).
 - Desbloqueios são registados em `match_access` (auditoria) — ver §11.
 
+### 9.1 Projeção pública da descoberta (D30)
+
+O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. A autorização não desaparece: muda de “exigir sessão” para “projetar apenas campos públicos e só `ACTIVE`”.
+
+- Procedures públicas: `offer.listPublic`, `offer.byId`, `need.listPublic`, `need.byId`, `company.bySlug`, `search.listings` (e `category.*`).
+- Todas filtram `status = 'ACTIVE'`; `DRAFT`, `PAUSED` e `ARCHIVED` não aparecem no mercado, na pesquisa nem no sitemap.
+- O `select` do Prisma é explícito: id, título, descrição, atributos, categoria, nome/slug da organização e localização do perfil. **Nunca** `metadata`, email, telefone, NIF ou notas internas.
+- A pesquisa pública é cross-tenant por desenho; a projeção é o controlo. O `organizationId` só é obrigatório em queries privadas/matching.
+- Teste de regressão: `src/server/modules/search/search.integration.test.ts` cria uma organização com contactos em `metadata`, chama as procedures públicas sem sessão e verifica que o payload não contém email, telefone, nome de contacto nem a chave `metadata`.
+- “Para ti” e o desbloqueio de contacto continuam a exigir sessão, organização ativa e `MatchAccess`.
+
 ---
 
 ## 10. Segredos e configuração

@@ -1,0 +1,380 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { appRouter } from "@/server/api/root";
+import type { Context } from "@/server/api/trpc";
+import { getPrisma } from "@/server/db/client";
+import { searchListings } from "@/server/modules/search/service";
+
+const db = getPrisma();
+const suffix = randomUUID().slice(0, 8);
+const createdOrganizationIds: string[] = [];
+const createdCategoryIds: string[] = [];
+
+let categoryId: string;
+let otherCategoryId: string;
+let organizationId: string;
+let otherOrganizationId: string;
+let needCategoryId: string;
+
+const ids: Record<string, string> = {};
+
+function context(): Context {
+  return {
+    db,
+    session: null,
+    headers: new Headers(),
+    locale: "pt",
+    activeOrganizationId: null,
+    membership: null,
+  };
+}
+
+async function createOffer(input: {
+  key: string;
+  title: string;
+  description?: string;
+  status?: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED";
+  category?: string;
+}) {
+  const offer = await db.offer.create({
+    data: {
+      organizationId,
+      categoryId: input.category ?? categoryId,
+      title: input.title,
+      description: input.description,
+      attributes: { capacity: 100 },
+      status: input.status ?? "ACTIVE",
+    },
+  });
+
+  ids[input.key] = offer.id;
+  return offer;
+}
+
+async function createNeed(input: {
+  key: string;
+  title: string;
+  status?: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED";
+}) {
+  const need = await db.need.create({
+    data: {
+      organizationId,
+      categoryId: needCategoryId,
+      title: input.title,
+      attributes: { capacity: 100 },
+      status: input.status ?? "ACTIVE",
+    },
+  });
+
+  ids[input.key] = need.id;
+  return need;
+}
+
+beforeAll(async () => {
+  const category = await db.category.create({
+    data: {
+      name: "Armazenagem teste",
+      slug: `search-test-${suffix}`,
+      attributeDefinitions: {
+        create: [
+          {
+            name: "Capacidade",
+            key: "capacity",
+            dataType: "NUMBER",
+            isRequired: false,
+          },
+        ],
+      },
+    },
+  });
+  categoryId = category.id;
+  createdCategoryIds.push(category.id);
+
+  const otherCategory = await db.category.create({
+    data: {
+      name: "Outra categoria teste",
+      slug: `search-other-${suffix}`,
+    },
+  });
+  otherCategoryId = otherCategory.id;
+  createdCategoryIds.push(otherCategory.id);
+
+  const needCategory = await db.category.create({
+    data: {
+      name: "Necessidades teste",
+      slug: `search-need-${suffix}`,
+    },
+  });
+  needCategoryId = needCategory.id;
+  createdCategoryIds.push(needCategory.id);
+
+  organizationId = randomUUID();
+  await db.organization.create({
+    data: {
+      id: organizationId,
+      name: "Empresa Pesquisa A",
+      slug: `search-a-${suffix}`,
+      metadata: JSON.stringify({
+        contactName: "Contacto Secreto",
+        contactEmail: "secreto@example.com",
+        contactPhone: "910000099",
+      }),
+    },
+  });
+  createdOrganizationIds.push(organizationId);
+
+  otherOrganizationId = randomUUID();
+  await db.organization.create({
+    data: {
+      id: otherOrganizationId,
+      name: "Empresa Pesquisa B",
+      slug: `search-b-${suffix}`,
+      profile: { create: { location: "Porto" } },
+      metadata: JSON.stringify({
+        contactName: "Outro Contacto",
+        contactEmail: "outro@example.com",
+        contactPhone: "910000098",
+      }),
+    },
+  });
+  createdOrganizationIds.push(otherOrganizationId);
+
+  await createOffer({
+    key: "frio1",
+    title: "Câmara frigorífica 200 paletes",
+    description: "Armazenagem a -18 °C para congelados.",
+  });
+  await createOffer({
+    key: "frio2",
+    title: "Armazém frigorificado 800 m²",
+    description: "Espaço refrigerado para produtos frescos.",
+  });
+  await createOffer({
+    key: "packing",
+    title: "Co-packing para marcas",
+    description: "Serviço de acondicionamento primário e secundário.",
+  });
+  await createOffer({
+    key: "machining",
+    title: "Maquinação CNC e fresagem",
+    description: "Peças metálicas em pequenas séries.",
+  });
+  await createOffer({
+    key: "draft",
+    title: "Câmara frigorífica secreta em rascunho",
+    status: "DRAFT",
+  });
+  await createOffer({
+    key: "paused",
+    title: "Armazém frigorificado secreto pausado",
+    status: "PAUSED",
+  });
+  await createOffer({
+    key: "archived",
+    title: "Armazém secreto arquivado",
+    status: "ARCHIVED",
+  });
+  await createOffer({
+    key: "otherCategory",
+    title: "Armazém frigorificado noutra categoria",
+    category: otherCategoryId,
+  });
+
+  for (let index = 1; index <= 51; index += 1) {
+    await createOffer({
+      key: `page${index}`,
+      title: `Paginação teste ${index}`,
+      category: otherCategoryId,
+    });
+  }
+
+  await createNeed({
+    key: "needActive",
+    title: "Preciso de armazenagem frigorífica",
+  });
+  await createNeed({
+    key: "needDraft",
+    title: "Necessidade secreta em rascunho",
+    status: "DRAFT",
+  });
+});
+
+afterAll(async () => {
+  await db.organization.deleteMany({
+    where: { id: { in: createdOrganizationIds } },
+  });
+  await db.category.deleteMany({ where: { id: { in: createdCategoryIds } } });
+  await db.$disconnect();
+});
+
+function titles(page: { items: Array<{ title: string }> }) {
+  return page.items.map((item) => item.title);
+}
+
+describe("pesquisa lexical", () => {
+  it("encontra acentos e sinónimos e só devolve ACTIVE", async () => {
+    const cold = await searchListings({
+      db,
+      input: { kind: "offer", q: "frigorifico", limit: 20 },
+    });
+    expect(titles(cold)).toContain("Câmara frigorífica 200 paletes");
+    expect(titles(cold)).toContain("Armazém frigorificado 800 m²");
+    expect(titles(cold)).not.toContain(
+      "Câmara frigorífica secreta em rascunho",
+    );
+    expect(titles(cold)).not.toContain("Armazém frigorificado secreto pausado");
+
+    const warehouse = await searchListings({
+      db,
+      input: { kind: "offer", q: "armazem frigorifico", limit: 20 },
+    });
+    expect(titles(warehouse)).toContain("Armazém frigorificado 800 m²");
+
+    const packing = await searchListings({
+      db,
+      input: { kind: "offer", q: "embalagem", limit: 20 },
+    });
+    expect(titles(packing)).toContain("Co-packing para marcas");
+
+    const machining = await searchListings({
+      db,
+      input: { kind: "offer", q: "usinagem", limit: 20 },
+    });
+    expect(titles(machining)).toContain("Maquinação CNC e fresagem");
+  });
+
+  it("tolera gralhas no título via trigram", async () => {
+    const page = await searchListings({
+      db,
+      input: { kind: "offer", q: "armazem frigorifco", limit: 20 },
+    });
+
+    expect(titles(page)).toContain("Armazém frigorificado 800 m²");
+  });
+
+  it("nunca devolve DRAFT, PAUSED ou ARCHIVED", async () => {
+    const page = await searchListings({
+      db,
+      input: { kind: "offer", q: "secreto", limit: 50 },
+    });
+
+    expect(page.items).toHaveLength(0);
+
+    const browse = await searchListings({
+      db,
+      input: { kind: "offer", categoryId, limit: 50 },
+    });
+    const returned = new Set(browse.items.map((item) => item.id));
+
+    expect(returned.has(ids.frio1)).toBe(true);
+    expect(returned.has(ids.draft)).toBe(false);
+    expect(returned.has(ids.paused)).toBe(false);
+    expect(returned.has(ids.archived)).toBe(false);
+  });
+
+  it("filtra a categoria no servidor", async () => {
+    const page = await searchListings({
+      db,
+      input: {
+        kind: "offer",
+        q: "armazem frigorifico",
+        categoryId,
+        limit: 20,
+      },
+    });
+
+    expect(page.items.length).toBeGreaterThan(0);
+    expect(page.items.every((item) => item.category.id === categoryId)).toBe(
+      true,
+    );
+    expect(page.items.map((item) => item.id)).not.toContain(ids.otherCategory);
+  });
+
+  it("pagina de forma estável, sem duplicados, acima de 48 itens", async () => {
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+
+    do {
+      const page = await searchListings({
+        db,
+        input: { kind: "offer", q: "paginacao", limit: 10, cursor },
+      });
+
+      seen.push(...page.items.map((item) => item.id));
+      cursor = page.nextCursor ?? undefined;
+      pages += 1;
+    } while (cursor && pages < 20);
+
+    expect(seen).toHaveLength(51);
+    expect(new Set(seen).size).toBe(51);
+    expect(cursor).toBeUndefined();
+  });
+
+  it("pesquisa necessidades e aplica o mesmo isolamento", async () => {
+    const page = await searchListings({
+      db,
+      input: { kind: "need", q: "armazenagem", limit: 20 },
+    });
+
+    expect(page.items.map((item) => item.id)).toContain(ids.needActive);
+    expect(page.items.map((item) => item.id)).not.toContain(ids.needDraft);
+  });
+
+  it("rejeita um cursor inválido com BAD_REQUEST", async () => {
+    const caller = appRouter.createCaller(context());
+
+    await expect(
+      caller.search.listings({
+        kind: "offer",
+        q: "frigorifico",
+        cursor: "lixo",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+});
+
+describe("leitura pública sem sessão", () => {
+  it("expõe listagens e detalhes sem contactos nem metadata", async () => {
+    const caller = appRouter.createCaller(context());
+
+    const search = await caller.search.listings({
+      kind: "offer",
+      q: "frigorifico",
+      limit: 20,
+    });
+    const list = await caller.offer.listPublic({ limit: 50 });
+    const detail = await caller.offer.byId({ id: ids.frio1 });
+    const needs = await caller.need.listPublic({ limit: 50 });
+    const needDetail = await caller.need.byId({ id: ids.needActive });
+    const company = await caller.company.bySlug({
+      slug: `search-a-${suffix}`,
+    });
+
+    expect(search.items.length).toBeGreaterThan(0);
+    expect(list.items.length).toBeGreaterThan(0);
+    expect(detail?.id).toBe(ids.frio1);
+    expect(needs.items.length).toBeGreaterThan(0);
+    expect(needDetail?.id).toBe(ids.needActive);
+    expect(company?.id).toBe(organizationId);
+
+    const payload = JSON.stringify({
+      search,
+      list,
+      detail,
+      needs,
+      needDetail,
+      company,
+    });
+
+    expect(payload).not.toContain("secreto@example.com");
+    expect(payload).not.toContain("910000099");
+    expect(payload).not.toContain("Contacto Secreto");
+    expect(payload).not.toContain("contactEmail");
+    expect(payload).not.toContain("contactPhone");
+    expect(payload).not.toContain('"metadata"');
+
+    expect(await caller.offer.byId({ id: ids.draft })).toBeNull();
+    expect(company?.offers.map((offer) => offer.id)).not.toContain(ids.draft);
+  });
+});

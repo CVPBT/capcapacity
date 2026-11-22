@@ -56,9 +56,11 @@
 | **Fase 2** | D5 (estratégia de IDs), D24 (base de dados de teste) |
 | **Fase 3** | D8 (email em dev), D22 (papéis/access control), D25 (rate limiting) |
 | **Fase 4/5** | D9 (formato dos pesos), D10 (estratégia de cálculo), D23 (serialização de Decimal) |
-| **Fase 6** | D11 (pagamentos), D12 (modelo comercial), D30 (acesso público), D31 (contactos/limites), D32 (email), D35 (verificação de email) |
+| **Fase 6** | D11 (pagamentos), D12 (modelo comercial), D31 (contactos/limites), D32 (email), D35 (verificação de email) |
 | **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker), D33 (runtime), D34 (admin) |
 | **Pós-MVP** | D17 (PostGIS), D18 (pgvector), D19 (serviço Python de IA), D20 (microserviços), D28 (tradução de conteúdo) |
+
+> **Resolvida em 2026-11-22:** D30 (acesso público só de leitura), no Workstream A do Sprint 2. Ver §4.
 
 ---
 
@@ -194,6 +196,7 @@
 - **Proposta por omissão:** **público só de leitura**; desbloquear contacto pede sessão.
 - **Critério:** SEO/descoberta vs. privacidade dos dados e simplicidade de autorização.
 - **Quando:** Sprint 2 do [plano de execução](./16-plano-de-execucao.md). **Impacto:** alto.
+- **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. “Para ti”, publicar e desbloquear contacto exigem sessão. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
 
 ### D31. Contactos e limites do plano gratuito
 - **Contexto:** hoje os contactos são devolvidos diretamente ao cliente; não há quota nem registo de desbloqueios.

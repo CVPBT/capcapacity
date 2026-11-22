@@ -21,6 +21,7 @@ import {
   monogram,
 } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
 import { DEMO_MODE } from "@/lib/demo";
 
 type AttributeDefinition = {
@@ -74,6 +75,8 @@ export default function ListingDetail({
   locale,
 }: Props) {
   const t = useTranslations("Public");
+  const { data: session } = authClient.useSession();
+  const isAuthenticated = Boolean(session?.user);
   const attributes = asRecord(listing.attributes);
   const definitions = listing.category.attributeDefinitions;
   const verified = DEMO_MODE && isVerifiedListing(listing.id);
@@ -300,9 +303,15 @@ export default function ListingDetail({
             </div>
 
             <div className="flex flex-col gap-2">
-              <h2 className="text-h3">{t("contactLockedTitle")}</h2>
+              <h2 className="text-h3">
+                {isAuthenticated
+                  ? t("contactLockedTitle")
+                  : t("contactGuestTitle")}
+              </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {t("contactLockedBody")}
+                {isAuthenticated
+                  ? t("contactLockedBody")
+                  : t("contactGuestBody")}
               </p>
             </div>
 
@@ -320,9 +329,12 @@ export default function ListingDetail({
               </a>
             ) : null}
 
-            <Link href={marketPath} className={buttonVariants({ size: "lg" })}>
+            <Link
+              href={isAuthenticated ? marketPath : "/sign-in"}
+              className={buttonVariants({ size: "lg" })}
+            >
               <LockKeyhole aria-hidden="true" className="size-4" />
-              {t("contactLockedCta")}
+              {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
             </Link>
 
             <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">

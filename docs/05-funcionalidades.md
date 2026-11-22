@@ -143,12 +143,14 @@
 ## 8. DISC — Descoberta e pesquisa
 
 ### F-DISC-01 · Listagem pública de ofertas/empresas · `MVP`
+- **Descrição:** mercado, detalhe de oferta/necessidade e perfil de empresa acessíveis **sem sessão, só de leitura** (D30). Apenas publicações `ACTIVE`; contactos e a vista “Para ti” exigem sessão.
+- **Detalhe:** [09 §3](./09-frontend.md#3-mapa-de-páginas) e [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos).
 ### F-DISC-02 · Filtros básicos · `MVP`
-- **Descrição:** categoria, atributos filtráveis, localização aproximada.
-### F-DISC-03 · Pesquisa avançada · `Pós-MVP`
-- **Descrição:** combinação de filtros, ordenação, guardar pesquisas (Client Component).
+- **Descrição:** categoria filtrável no servidor, localização e atributos filtráveis sobre os resultados carregados; paginação por cursor com “carregar mais”.
+### F-DISC-03 · Pesquisa lexical no servidor · `MVP`
+- **Descrição:** pesquisa sobre todo o catálogo `ACTIVE` com FTS pt-PT, `unaccent`, `pg_trgm`, sinónimos por categoria, ranking e paginação (`search.listings`). Implementa a Fase 0 de [17](./17-pesquisa-vector-search.md#15-rollout-faseado).
 ### F-DISC-04 · Pesquisa semântica · `Futuro`
-- **Descrição:** embeddings + `pgvector`.
+- **Descrição:** embeddings + `pgvector` (Fase 1, condicional à avaliação; ver [17](./17-pesquisa-vector-search.md#15-rollout-faseado)).
 
 ---
 

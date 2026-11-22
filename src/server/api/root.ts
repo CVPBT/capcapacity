@@ -5,6 +5,7 @@ import { meRouter } from "./routers/me";
 import { needRouter } from "./routers/need";
 import { offerRouter } from "./routers/offer";
 import { organizationRouter } from "./routers/organization";
+import { searchRouter } from "./routers/search";
 import { router } from "./trpc";
 
 export const appRouter = router({
@@ -14,6 +15,7 @@ export const appRouter = router({
   category: categoryRouter,
   offer: offerRouter,
   need: needRouter,
+  search: searchRouter,
   match: matchRouter,
 });
 
