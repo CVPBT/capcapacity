@@ -6,7 +6,8 @@ import { routing } from "./i18n/routing";
 const intlMiddleware = createMiddleware(routing);
 
 // Segmentos protegidos (sem o prefixo de locale), do route group `(app)`.
-// `market`, `offers`, `needs`, `companies` e `discover` são públicos (D30).
+// `market`, `offers`, `needs` e `companies` são públicos (D30); as
+// correspondências vivem em `/matches` e exigem sessão.
 const PROTECTED_SEGMENTS = [
   "app",
   "account",
@@ -15,6 +16,7 @@ const PROTECTED_SEGMENTS = [
   "company",
   "accept-invitation",
   "admin",
+  "matches",
 ];
 
 function getLocaleFromPathname(pathname: string): string | null {
@@ -37,6 +39,21 @@ export function proxy(request: NextRequest) {
 
   if (locale) {
     const segment = getSegmentAfterLocale(pathname, locale);
+
+    // O antigo separador “Para ti” do mercado foi substituído pela área
+    // autenticada de correspondências. Redirecionar no proxy garante um 307
+    // real antes de a página começar a transmitir.
+    if (
+      segment === "/market" &&
+      request.nextUrl.searchParams.get("tab") === "forYou"
+    ) {
+      const target = getSessionCookie(request)
+        ? `/${locale}/matches`
+        : `/${locale}/sign-in?next=${encodeURIComponent("/matches")}`;
+
+      return NextResponse.redirect(new URL(target, request.url));
+    }
+
     const isProtected = PROTECTED_SEGMENTS.some(
       (item) => segment === `/${item}` || segment.startsWith(`/${item}/`),
     );

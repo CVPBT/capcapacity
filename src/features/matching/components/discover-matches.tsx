@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   Building2,
+  ChevronDown,
   FileText,
   Filter,
   LockKeyhole,
@@ -10,7 +11,9 @@ import {
   Phone,
   Radar,
   Star,
+  X,
 } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -72,25 +75,163 @@ type ContactQuota = {
   remaining: number;
 };
 
-type QueryInput =
-  | { scope: "all" | "offers" | "needs" }
-  | { scope: "offer"; offerId: string }
-  | { scope: "need"; needId: string };
+type MatchFilter =
+  | { kind: "all" }
+  | { kind: "offers" }
+  | { kind: "needs" }
+  | { kind: "listing"; listingKind: "offer" | "need"; id: string }
+  | { kind: "company"; slug: string };
 
-function parseFilter(value: string): QueryInput {
+const FILTER_PARAMS = ["listing", "offer", "need", "company", "scope"] as const;
+
+function parseListingValue(value: string | null): MatchFilter | null {
+  if (!value) {
+    return null;
+  }
+
+  const separator = value.indexOf(":");
+  if (separator <= 0) {
+    return null;
+  }
+
+  const kind = value.slice(0, separator);
+  const id = value.slice(separator + 1);
+
+  if (!id || (kind !== "offer" && kind !== "need")) {
+    return null;
+  }
+
+  return { kind: "listing", listingKind: kind, id };
+}
+
+function parseMatchFilter(params: {
+  get: (name: string) => string | null;
+}): MatchFilter {
+  const listing = parseListingValue(params.get("listing"));
+  if (listing) {
+    return listing;
+  }
+
+  const offerId = params.get("offer");
+  if (offerId) {
+    return { kind: "listing", listingKind: "offer", id: offerId };
+  }
+
+  const needId = params.get("need");
+  if (needId) {
+    return { kind: "listing", listingKind: "need", id: needId };
+  }
+
+  const company = params.get("company");
+  if (company) {
+    return { kind: "company", slug: company };
+  }
+
+  const scope = params.get("scope");
+  if (scope === "offers" || scope === "needs") {
+    return { kind: scope };
+  }
+
+  return { kind: "all" };
+}
+
+function filterSelectValue(filter: MatchFilter): string {
+  switch (filter.kind) {
+    case "listing":
+      return `${filter.listingKind}:${filter.id}`;
+    case "company":
+      return `company:${filter.slug}`;
+    default:
+      return filter.kind;
+  }
+}
+
+function parseSelectValue(value: string): MatchFilter {
   if (value === "offers" || value === "needs") {
-    return { scope: value };
+    return { kind: value };
   }
 
-  if (value.startsWith("offer:")) {
-    return { scope: "offer", offerId: value.slice("offer:".length) };
+  const listing = parseListingValue(value);
+  if (listing) {
+    return listing;
   }
 
-  if (value.startsWith("need:")) {
-    return { scope: "need", needId: value.slice("need:".length) };
+  if (value.startsWith("company:")) {
+    const slug = value.slice("company:".length);
+    if (slug) {
+      return { kind: "company", slug };
+    }
   }
 
-  return { scope: "all" };
+  return { kind: "all" };
+}
+
+function matchesFilter(match: MatchItem, filter: MatchFilter): boolean {
+  switch (filter.kind) {
+    case "offers":
+      return match.ownKind === "offer";
+    case "needs":
+      return match.ownKind === "need";
+    case "listing":
+      return filter.listingKind === "offer"
+        ? match.offerId === filter.id
+        : match.needId === filter.id;
+    case "company":
+      return match.counterpart.organization.slug === filter.slug;
+    default:
+      return true;
+  }
+}
+
+function filterParamUpdates(filter: MatchFilter): Record<string, string> {
+  switch (filter.kind) {
+    case "offers":
+      return { scope: "offers" };
+    case "needs":
+      return { scope: "needs" };
+    case "listing":
+      return { listing: `${filter.listingKind}:${filter.id}` };
+    case "company":
+      return { company: filter.slug };
+    default:
+      return {};
+  }
+}
+
+function listingTitleInMatches(
+  matches: MatchItem[],
+  listingKind: "offer" | "need",
+  id: string,
+): string | null {
+  for (const match of matches) {
+    if (listingKind === "offer") {
+      if (match.ownKind === "offer" && match.own.id === id) {
+        return match.own.title;
+      }
+      if (match.counterpart.kind === "offer" && match.counterpart.id === id) {
+        return match.counterpart.title;
+      }
+    } else {
+      if (match.ownKind === "need" && match.own.id === id) {
+        return match.own.title;
+      }
+      if (match.counterpart.kind === "need" && match.counterpart.id === id) {
+        return match.counterpart.title;
+      }
+    }
+  }
+
+  return null;
+}
+
+function companyNameInMatches(
+  matches: MatchItem[],
+  slug: string,
+): string | null {
+  return (
+    matches.find((match) => match.counterpart.organization.slug === slug)
+      ?.counterpart.organization.name ?? null
+  );
 }
 
 function percent(value: number) {
@@ -99,17 +240,63 @@ function percent(value: number) {
 
 export default function DiscoverMatches() {
   const t = useTranslations("Discover");
-  const [filter, setFilter] = useState("all");
-  const input = useMemo(() => parseFilter(filter), [filter]);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const filterKey = searchParams.toString();
+  const filter = useMemo(
+    () => parseMatchFilter(new URLSearchParams(filterKey)),
+    [filterKey],
+  );
 
   const filtersQuery = trpc.match.filters.useQuery();
-  const matchesQuery = trpc.match.list.useQuery(input);
+  const matchesQuery = trpc.match.list.useQuery({ scope: "all" });
   const quotaQuery = trpc.match.contactQuota.useQuery();
 
   const offers = filtersQuery.data?.offers ?? [];
   const needs = filtersQuery.data?.needs ?? [];
   const hasListings = offers.length > 0 || needs.length > 0;
-  const matches = (matchesQuery.data ?? []) as MatchItem[];
+  const allMatches = (matchesQuery.data ?? []) as MatchItem[];
+  const matches = allMatches.filter((match) => matchesFilter(match, filter));
+  const selectValue = filterSelectValue(filter);
+  const ownListing =
+    filter.kind === "listing"
+      ? [
+          ...offers.map((offer) => ({
+            value: `offer:${offer.id}`,
+            title: offer.title,
+          })),
+          ...needs.map((need) => ({
+            value: `need:${need.id}`,
+            title: need.title,
+          })),
+        ].find((option) => option.value === selectValue)
+      : undefined;
+  const listingTitle =
+    filter.kind === "listing"
+      ? (ownListing?.title ??
+        listingTitleInMatches(allMatches, filter.listingKind, filter.id))
+      : null;
+  const companyName =
+    filter.kind === "company"
+      ? companyNameInMatches(allMatches, filter.slug)
+      : null;
+
+  const activeFilterLabel = (() => {
+    switch (filter.kind) {
+      case "offers":
+        return t("allOffers");
+      case "needs":
+        return t("allNeeds");
+      case "listing":
+        return listingTitle ?? t("selectedListing");
+      case "company":
+        return t("companyOption", { company: companyName ?? filter.slug });
+      default:
+        return null;
+    }
+  })();
+
   const bestScore = matches.length
     ? Math.max(...matches.map((match) => match.compatibilityScore))
     : 0;
@@ -117,6 +304,21 @@ export default function DiscoverMatches() {
     ? matches.reduce((sum, match) => sum + match.compatibilityScore, 0) /
       matches.length
     : 0;
+
+  function updateFilter(nextFilter: MatchFilter) {
+    const params = new URLSearchParams(searchParams.toString());
+
+    for (const key of FILTER_PARAMS) {
+      params.delete(key);
+    }
+
+    for (const [key, value] of Object.entries(filterParamUpdates(nextFilter))) {
+      params.set(key, value);
+    }
+
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -153,13 +355,20 @@ export default function DiscoverMatches() {
             <Select
               id="matchFilter"
               containerClassName="w-full sm:w-80"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
+              value={selectValue}
+              onChange={(event) =>
+                updateFilter(parseSelectValue(event.target.value))
+              }
               disabled={filtersQuery.isLoading}
             >
               <option value="all">{t("all")}</option>
               <option value="offers">{t("allOffers")}</option>
               <option value="needs">{t("allNeeds")}</option>
+
+              {filter.kind === "company" ||
+              (filter.kind === "listing" && !ownListing) ? (
+                <option value={selectValue}>{activeFilterLabel}</option>
+              ) : null}
 
               {offers.length > 0 ? (
                 <optgroup label={t("offersGroup")}>
@@ -186,10 +395,26 @@ export default function DiscoverMatches() {
 
         {matchesQuery.data ? (
           <p className="text-sm text-muted-foreground">
-            {t("results", { count: matchesQuery.data.length })}
+            {t("results", { count: matches.length })}
           </p>
         ) : null}
       </div>
+
+      {activeFilterLabel ? (
+        <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+          <span className="label-tech">{t("activeFilter")}</span>
+          <Badge variant="outline">{activeFilterLabel}</Badge>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => updateFilter({ kind: "all" })}
+          >
+            <X aria-hidden="true" className="size-3.5" />
+            {t("clearFilter")}
+          </Button>
+        </div>
+      ) : null}
 
       {filtersQuery.isLoading ? <ListSkeleton /> : null}
 
@@ -255,9 +480,7 @@ export default function DiscoverMatches() {
         </Alert>
       ) : null}
 
-      {hasListings &&
-      matchesQuery.isSuccess &&
-      matchesQuery.data.length === 0 ? (
+      {hasListings && matchesQuery.isSuccess && matches.length === 0 ? (
         <EmptyState
           icon={Radar}
           title={t("noMatchesTitle")}
@@ -265,7 +488,7 @@ export default function DiscoverMatches() {
         />
       ) : null}
 
-      {matchesQuery.data && matchesQuery.data.length > 0 ? (
+      {matches.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {matches.map((match, index) => (
             <li key={match.id}>
@@ -408,13 +631,124 @@ function MatchCard({
         <Measure label={t("confidence")} value={match.confidenceScore} />
       </div>
 
+      <div
+        className="flex flex-col gap-3 border-t border-border pt-4"
+        aria-live="polite"
+      >
+        {contact ? (
+          <>
+            <div className="flex items-center gap-2">
+              <p className="label-tech">{t("contactUnlocked")}</p>
+            </div>
+            <div className="flex flex-col gap-1.5 text-sm">
+              {contact.name ? <p>{contact.name}</p> : null}
+              {contact.email ? (
+                <a
+                  href={`mailto:${contact.email}`}
+                  className="flex items-center gap-2 text-primary underline-offset-4 hover:underline"
+                >
+                  <Mail aria-hidden="true" className="size-4 shrink-0" />
+                  <span className="truncate">{contact.email}</span>
+                </a>
+              ) : null}
+              {contact.phone ? (
+                <p className="flex items-center gap-2">
+                  <Phone
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
+                  {contact.phone}
+                </p>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2">
+              <LockKeyhole
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              <p className="text-sm font-medium">{t("contactTitle")}</p>
+            </div>
+            <p className="max-w-[70ch] text-sm text-muted-foreground">
+              {t("contactLockedBody")}
+            </p>
+
+            {match.contactUnlocked ? (
+              <Button
+                type="button"
+                size="sm"
+                className="w-full sm:w-fit"
+                disabled={contactBusy}
+                onClick={() => {
+                  setWantsContact(true);
+                  if (contactQuery.isError) {
+                    void contactQuery.refetch();
+                  }
+                }}
+              >
+                {contactBusy ? t("loadingContact") : t("viewContact")}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="w-full sm:w-fit"
+                  disabled={contactBusy || currentQuota?.remaining === 0}
+                  onClick={() =>
+                    unlock.mutate({
+                      offerId: match.offerId,
+                      needId: match.needId,
+                    })
+                  }
+                >
+                  <LockKeyhole aria-hidden="true" className="size-4" />
+                  {unlock.isPending
+                    ? t("unlockingContact")
+                    : t("unlockContact")}
+                </Button>
+                {currentQuota ? (
+                  <p className="text-xs text-muted-foreground">
+                    {currentQuota.remaining > 0
+                      ? t("quotaRemaining", {
+                          remaining: currentQuota.remaining,
+                          limit: currentQuota.limit,
+                        })
+                      : t("quotaExhausted")}
+                  </p>
+                ) : null}
+              </>
+            )}
+
+            {contactError ? (
+              <p role="alert" className="text-xs text-danger">
+                {t("unlockError")}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+
       {match.explanation.factors.length > 0 ? (
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="label-tech">{t("factors")}</p>
-            <p className="text-xs text-muted-foreground">{t("factorLegend")}</p>
-          </div>
-          <ul className="grid gap-2 sm:grid-cols-2">
+        <details className="group border-t border-border pt-4">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2">
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
+              />
+              <span className="text-sm font-medium">{t("factors")}</span>
+              <Badge variant="neutral">
+                {match.explanation.factors.length}
+              </Badge>
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {t("factorLegend")}
+            </span>
+          </summary>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {match.explanation.factors.map((factor) => (
               <li
                 key={factor.key}
@@ -460,106 +794,8 @@ function MatchCard({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
-
-      <div className="flex flex-col gap-3 border-t border-border pt-4">
-        {contact ? (
-          <>
-            <div className="flex items-center gap-2">
-              <p className="label-tech">{t("contactUnlocked")}</p>
-            </div>
-            <div className="flex flex-col gap-1.5 text-sm">
-              {contact.name ? <p>{contact.name}</p> : null}
-              {contact.email ? (
-                <a
-                  href={`mailto:${contact.email}`}
-                  className="flex items-center gap-2 text-primary underline-offset-4 hover:underline"
-                >
-                  <Mail aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="truncate">{contact.email}</span>
-                </a>
-              ) : null}
-              {contact.phone ? (
-                <p className="flex items-center gap-2">
-                  <Phone
-                    aria-hidden="true"
-                    className="size-4 shrink-0 text-muted-foreground"
-                  />
-                  {contact.phone}
-                </p>
-              ) : null}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-2">
-              <LockKeyhole
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-              <p className="text-sm font-medium">{t("contactTitle")}</p>
-            </div>
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
-              {t("contactLockedBody")}
-            </p>
-
-            {match.contactUnlocked ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                disabled={contactBusy}
-                onClick={() => {
-                  setWantsContact(true);
-                  if (contactQuery.isError) {
-                    void contactQuery.refetch();
-                  }
-                }}
-              >
-                {contactBusy ? t("loadingContact") : t("viewContact")}
-              </Button>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="w-fit"
-                  disabled={contactBusy || currentQuota?.remaining === 0}
-                  onClick={() =>
-                    unlock.mutate({
-                      offerId: match.offerId,
-                      needId: match.needId,
-                    })
-                  }
-                >
-                  <LockKeyhole aria-hidden="true" className="size-4" />
-                  {unlock.isPending
-                    ? t("unlockingContact")
-                    : t("unlockContact")}
-                </Button>
-                {currentQuota ? (
-                  <p className="text-xs text-muted-foreground">
-                    {currentQuota.remaining > 0
-                      ? t("quotaRemaining", {
-                          remaining: currentQuota.remaining,
-                          limit: currentQuota.limit,
-                        })
-                      : t("quotaExhausted")}
-                  </p>
-                ) : null}
-              </>
-            )}
-
-            {contactError ? (
-              <p role="alert" className="text-xs text-danger">
-                {t("unlockError")}
-              </p>
-            ) : null}
-          </>
-        )}
-      </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Link

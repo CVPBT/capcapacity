@@ -127,7 +127,7 @@ async function DashboardContent({ params }: Props) {
           label={t("dashboard.kpiMatches")}
           value={String(matches.length)}
           hint={t("dashboard.kpiMatchesHint")}
-          href="/market"
+          href="/matches"
         />
         <Kpi
           icon={Users}
@@ -148,7 +148,7 @@ async function DashboardContent({ params }: Props) {
               </p>
             </div>
             <Link
-              href="/market"
+              href="/matches"
               className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               {t("dashboard.viewAll")}

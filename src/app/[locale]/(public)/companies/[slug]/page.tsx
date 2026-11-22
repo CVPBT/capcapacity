@@ -6,6 +6,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
@@ -19,6 +20,7 @@ import {
   truncateDescription,
 } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
+import { auth } from "@/server/auth";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -72,6 +74,12 @@ async function CompanyContent({ params }: Props) {
   if (!company) {
     notFound();
   }
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  const isAuthenticated = Boolean(session?.user);
+  const contactHref = isAuthenticated
+    ? `/matches?company=${company.slug}`
+    : `/sign-in?next=${encodeURIComponent(`/companies/${company.slug}`)}`;
 
   return (
     <>
@@ -141,16 +149,20 @@ async function CompanyContent({ params }: Props) {
               aria-hidden="true"
               className="size-4 text-muted-foreground"
             />
-            <p className="text-sm font-medium">{t("contactLockedTitle")}</p>
+            <p className="text-sm font-medium">
+              {isAuthenticated
+                ? t("contactLockedTitle")
+                : t("contactGuestTitle")}
+            </p>
           </div>
           <p className="max-w-[70ch] text-sm text-muted-foreground">
-            {t("contactLockedBody")}
+            {isAuthenticated ? t("contactLockedBody") : t("contactGuestBody")}
           </p>
           <Link
-            href="/market"
+            href={contactHref}
             className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            {t("contactLockedCta")}
+            {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
           </Link>
         </div>
       </header>
