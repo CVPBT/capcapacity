@@ -1,6 +1,9 @@
 services:
   db:
-    image: postgres:18-alpine
+    # pgvector/pgvector:pg18 = PostgreSQL 18 + extensão vector.
+    # Necessário para a Fase 1 da pesquisa (docs/17) e para os testes de
+    # integração de embeddings. Mantém as extensões unaccent/pg_trgm.
+    image: pgvector/pgvector:pg18
     restart: unless-stopped
     environment:
       POSTGRES_USER: capcapacity
