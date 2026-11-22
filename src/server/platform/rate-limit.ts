@@ -1,5 +1,10 @@
 // Rate limiting simples em memória (por processo).
-// Suficiente para uma instância; a limitação multi-instância é a decisão D25.
+//
+// Decisão D25: intencional para a instância única de D33. Limitações:
+// - com N instâncias, o limite efetivo é ~N×;
+// - os contadores reiniciam em cada deploy;
+// - não protege contra ataques distribuídos.
+// Antes de escalar horizontalmente, migrar para PostgreSQL/Redis (runbook §9.2).
 type Bucket = {
   count: number;
   resetAt: number;

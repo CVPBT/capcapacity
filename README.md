@@ -61,7 +61,7 @@ pnpm db:seed:mockups      # dados de demonstração (limpa dados de domínio —
 pnpm db:studio            # explorar dados
 ```
 
-O `/api/health` verifica também a ligação à base de dados (200 se OK, 503 se falhar).
+O `/api/health` verifica também a ligação à base de dados (200 se OK, 503 se falhar). `/api/health/live` testa apenas o processo e `/api/health/ready` é o readiness com BD; ver [runbook](./docs/runbook.md#81-health-endpoints).
 
 #### Como apontar para Supabase
 
@@ -86,7 +86,9 @@ pnpm dev
 
 - `/pt` e `/en` — páginas (i18n **por URL**, ambos os locales com prefixo).
 - `/` — redireciona para o locale do utilizador (fallback `pt`).
-- `/api/health` — health check da aplicação.
+- `/api/health` — health check completo (processo + BD).
+- `/api/health/live` — liveness (só processo).
+- `/api/health/ready` — readiness (processo + BD).
 
 ### Docker
 
@@ -98,7 +100,32 @@ pnpm db:generate            # gera o cliente Prisma
 pnpm dev                    # app no host (http://localhost:3000)
 ```
 
-Não existe imagem de produção da app por agora — será criada (Dockerfile) quando houver decisão de alojamento.
+## Produção
+
+A app tem uma imagem de produção multi-stage (`Dockerfile`) com `output: "standalone"`, utilizador non-root, `HEALTHCHECK` e sem segredos/devDependencies. As migrações correm numa imagem `migrator` separada, com `prisma migrate deploy` — **nunca** `db push`.
+
+```bash
+# Imagem da app (o URL público é inlined no build; reconstrói por ambiente)
+docker build --target runner \
+  --build-arg NEXT_PUBLIC_APP_URL=https://app.exemplo.pt \
+  -t capcapacity:local .
+
+# Imagem de migrações
+docker build --target migrator -t capcapacity:local-migrator .
+
+# Migrar + arrancar (usa scripts/deploy.sh e espera por /api/health/ready)
+ENV_FILE=.env.production scripts/deploy.sh capcapacity:local capcapacity:local-migrator
+```
+
+> `NEXT_PUBLIC_APP_URL` e `BETTER_AUTH_URL` têm de coincidir com o URL público. Se a imagem for construída com outro URL, as mutações autenticadas podem ser rejeitadas como origem não confiável — reconstrói a imagem por ambiente.
+
+- **Release:** `prisma migrate deploy` antes de arrancar a app; a imagem de runtime recusa `RUN_MIGRATIONS=true`.
+- **Health:** `/api/health/live` (processo), `/api/health/ready` (BD) e `/api/health` (contrato completo).
+- **Observabilidade:** logs JSON com `requestId` e redação de PII; error tracking opcional via `SENTRY_DSN` (sem SDK).
+- **Segurança:** CSP conservadora (sem `unsafe-eval` em produção), HSTS em produção, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy` e `Permissions-Policy`; `x-powered-by` desativado. Ver [docs/10](./docs/10-seguranca.md) e [docs/runbook.md](./docs/runbook.md).
+- **Backups/restauro, staging, rollback e rate limiting:** procedimento completo no [runbook de produção](./docs/runbook.md).
+
+> O rate limiting de mutações é em memória (60/min por utilizador) e assume **uma instância**; antes de escalar horizontalmente, migrar para PostgreSQL/Redis ([D25](./docs/12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting)).
 
 ## Estrutura da documentação
 
@@ -117,6 +144,8 @@ Não existe imagem de produção da app por agora — será criada (Dockerfile) 
 | [11 — Planeamento](./docs/11-planeamento.md) | Fases, marcos, critérios de saída |
 | [12 — Decisões abertas](./docs/12-decisoes-abertas.md) | O que falta decidir e quando |
 | [13 — Revisão de consistência](./docs/13-revisao-consistencia.md) | Registo das passagens de revisão |
+| [16 — Plano de execução](./docs/16-plano-de-execucao.md) | Sprints, critérios de aceitação e backlog |
+| [Runbook de produção](./docs/runbook.md) | Deploy, rollback, backups/restauro, staging e observabilidade |
 
 ## Princípios em uma linha
 

@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { buildSecurityHeaders } from "./src/server/platform/security-headers";
 
 const nextConfig: NextConfig = {
+  // Imagem mínima para produção: `.next/standalone` inclui só os ficheiros
+  // rastreados pelo Next. Ver Dockerfile e docs/runbook.md.
+  output: "standalone",
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   devIndicators: false,
@@ -20,6 +25,17 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: buildSecurityHeaders({
+          isProduction: process.env.NODE_ENV === "production",
+          appUrl: process.env.NEXT_PUBLIC_APP_URL,
+        }),
+      },
+    ];
   },
   async redirects() {
     return [

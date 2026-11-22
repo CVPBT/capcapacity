@@ -1,34 +1,25 @@
-import { NextResponse } from "next/server";
-import { getPrisma } from "@/server/db";
+import { connection, NextResponse } from "next/server";
+import { logger } from "@/server/platform/logger";
+import { databaseHealthReport } from "./readiness";
 
-// Health check da aplicação e da ligação à base de dados.
+// Health check completo (readiness): 200 apenas com a base de dados acessível.
+// O contrato é estável para o Playwright, Docker e monitorização.
+
 export async function GET() {
-  const startedAt = Date.now();
+  // Exclui o health check do prerender (cacheComponents): corre por pedido.
+  await connection();
 
-  try {
-    await getPrisma().$queryRaw`SELECT 1`;
+  const report = await databaseHealthReport();
 
-    return NextResponse.json({
-      status: "ok",
-      database: "ok",
-      timestamp: new Date().toISOString(),
-      durationMs: Date.now() - startedAt,
+  if (report.status !== "ok") {
+    logger.warn("health.readiness_failed", {
+      durationMs: report.durationMs,
+      checks: report.checks,
     });
-  } catch (error) {
-    // Não expor detalhes internos em produção.
-    if (process.env.NODE_ENV !== "production") {
-      console.error("[health] falha na ligação à base de dados:", error);
-    }
-
-    return NextResponse.json(
-      {
-        status: "degraded",
-        database: "error",
-        message: "Não foi possível ligar à base de dados.",
-        timestamp: new Date().toISOString(),
-        durationMs: Date.now() - startedAt,
-      },
-      { status: 503 },
-    );
   }
+
+  return NextResponse.json(report, {
+    status: report.status === "ok" ? 200 : 503,
+    headers: { "Cache-Control": "no-store" },
+  });
 }

@@ -134,7 +134,7 @@ Ficheiro: `src/features/listings/format.ts`.
 
 - [x] `pnpm test` corre apenas testes unitários (sem BD).
 - [x] Adicionar `pnpm test:integration` para `*.integration.test.ts`, exigindo `DATABASE_URL` e falhando com mensagem clara se a BD não estiver acessível.
-- [x] CI corre unitários; integração entra no Sprint 5 (serviço PostgreSQL no workflow).
+- [x] CI corre unitários, integração, E2E e build da imagem (Sprint 5 — ver §10).
 
 **Aceitação:** `pnpm test` verde sem BD; `pnpm test:integration` verde com BD.
 
@@ -282,28 +282,28 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ### Build e deploy
 
-- [ ] `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root e healthcheck.
-- [ ] `prisma migrate deploy` como passo de release (nunca `db push`).
-- [ ] Script de deploy e runbook de rollback.
-- [ ] Segredos fora da imagem; validação de env no arranque.
+- [x] `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root e healthcheck.
+- [x] `prisma migrate deploy` como passo de release (nunca `db push`), com imagem `migrator` separada.
+- [x] Script de deploy e runbook de rollback (`scripts/deploy.sh`, [runbook](./runbook.md)).
+- [x] Segredos fora da imagem; validação de env no arranque (`src/instrumentation.ts` → `requireServerEnv()`).
 
 ### CI/CD
 
-- [ ] Serviço PostgreSQL no CI para testes de integração.
-- [ ] E2E no CI (pelo menos auth + publicar + desbloquear contacto).
-- [ ] `pnpm verify` como gate único; cache de pnpm/Next.
-- [ ] Build da imagem no CI.
+- [x] Serviço PostgreSQL no CI para testes de integração (`pgvector/pgvector:pg18`).
+- [x] E2E no CI (auth, publicar, desbloquear contacto, health e headers).
+- [x] `pnpm verify` como gate de qualidade; cache de pnpm/Next (o job `quality` corre lint/tipos/unit/build em sequência).
+- [x] Build da imagem no CI (stages `runner` e `migrator`, com cache BuildKit) e smoke com migrações + readiness.
 
 ### Observabilidade e operação
 
-- [ ] Logs estruturados (JSON) com request id; nunca logar contactos/tokens.
-- [ ] Error tracking (Sentry ou equivalente) com ambientes.
-- [ ] `/api/health` distingue liveness/readiness e verifica BD.
-- [ ] Backups automáticos + teste de restauro documentado.
-- [ ] Rate limiting: manter memória documentando limitação **ou** tabela na BD; decidir com base no alojamento.
-- [ ] HTTPS, headers de segurança (CSP, HSTS, frame-ancestors) e revisão de dependências.
+- [x] Logs estruturados (JSON) com request id; nunca logar contactos/tokens.
+- [x] Error tracking (Sentry ou equivalente) por env, sem SDK obrigatório.
+- [x] `/api/health` distingue liveness/readiness e verifica BD.
+- [x] Backups automáticos + teste de restauro documentado (runbook §7; primeiro drill pendente).
+- [x] Rate limiting: mantido em memória com limitação de instância única documentada (D25).
+- [x] HTTPS, headers de segurança (CSP, HSTS, frame-ancestors) e revisão de dependências (audit triado no runbook).
 
-**Critérios de saída:** deploy reproduzível, observável e recuperável; checklist de segurança assinada.
+**Critérios de saída:** deploy reproduzível, observável e recuperável; checklist de segurança assinada. Verificação final no gate de integração (Docker smoke, E2E e restauro real).
 
 ### 10.1 Pesquisa (Fases 0–1) — em paralelo com os Sprints 2–5
 

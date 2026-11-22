@@ -20,6 +20,6 @@ export default defineConfig({
     command: "pnpm dev",
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
   },
 });
