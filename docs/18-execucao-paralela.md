@@ -2,7 +2,7 @@
 
 > **Documento operacional.** Consolida **todas as tarefas pendentes** do [plano de execução](./16-plano-de-execucao.md) (Sprints 2–5) e da iniciativa de [pesquisa e vector search](./17-pesquisa-vector-search.md) (Fases 0–1) num único quadro, atribuído a **cinco workstreams paralelos**.
 >
-> **Data de referência:** 2026-11-22. **Estado:** em execução.
+> **Data de referência:** 2026-11-22. **Estado:** Sprints 0–5 concluídos; **Sprint 6 (UX/dados) em [documento 19](./19-melhorias-ux-dados.md)**.
 > **Regra de ouro:** este documento manda sobre a ordem de trabalho; os documentos 05–17 continuam a mandar sobre o desenho.
 
 ---
