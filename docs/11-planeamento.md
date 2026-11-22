@@ -138,20 +138,22 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 ### Fase 7 — Preparação para produção (Workstream E)
 
-> Execução detalhada em [18 — Execução paralela](./18-execucao-paralela.md#workstream-e--preparação-para-produção-sprint-5).
+> Execução detalhada em [18 — Execução paralela](./18-execucao-paralela.md#workstream-e--preparação-para-produção-sprint-5). Operação em [runbook](./runbook.md).
 
 - [ ] Testes unitários e de integração abrangentes.
 - [ ] Testes de autorização e isolamento entre empresas.
-- [ ] Logs estruturados.
-- [ ] Monitorização e alertas.
-- [ ] Backups e teste de recuperação.
-- [ ] Gestão de segredos e variáveis de ambiente.
-- [ ] HTTPS.
-- [ ] Imagem de produção (multi-stage, `standalone`, não-root) quando o alojamento for decidido ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento)) e `prisma migrate deploy` no *release*.
-- [ ] Processo de *deploy* e *rollback*.
+- [x] Logs estruturados (JSON, `requestId`, redação de PII/tokens) e error tracking opcional (`SENTRY_DSN`, sem SDK).
+- [ ] Monitorização e alertas (endpoints e logs prontos; configuração no fornecedor pendente — D14).
+- [x] Backups e teste de recuperação: procedimento, dono, retenção e RPO/RTO definidos no runbook; primeiro *drill* de restauro tem de ser executado antes do go-live.
+- [x] Gestão de segredos e variáveis de ambiente: validação no arranque, segredos fora da imagem e por ambiente.
+- [ ] HTTPS (terminado no proxy; HSTS configurado na app; validar no ambiente real).
+- [x] Imagem de produção (multi-stage, `standalone`, não-root) e `prisma migrate deploy` no *release* ([D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app), [D33](./12-decisoes-abertas.md#d33-runtime-de-produção-da-app)).
+- [x] Processo de *deploy* e *rollback* (`scripts/deploy.sh` + runbook).
 - [ ] Revisão de privacidade, proteção de dados e requisitos legais.
+- [x] Health checks de liveness/readiness e cabeçalhos de segurança (CSP/HSTS/nosniff/frame-ancestors/permissions; `x-powered-by` desativado).
+- [x] Rate limiting decidido e documentado (memória, instância única — D25).
 
-**Critérios de saída:** aplicação observável, recuperável e auditável em produção.
+**Critérios de saída:** aplicação observável, recuperável e auditável em produção. A verificação final (Docker smoke, E2E no CI, restauro real e alertas) pertence ao gate de integração.
 
 ---
 

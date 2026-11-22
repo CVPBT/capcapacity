@@ -109,10 +109,12 @@
 - **Contexto:** onde correr em produção.
 - **Opções:** Vercel · contentores geridos · VPS.
 - **Critério:** suporte a runtime Node com Prisma, ligações persistentes à BD, backups geridos.
+- **Decisão-base (Sprint 5):** **contentor Node + PostgreSQL gerido**, atrás de reverse proxy com TLS; o fornecedor concreto (Fly/Railway/Render/VPS) fica por escolher. A app corre numa única instância — ver [D33](#d33-runtime-de-produção-da-app).
 - **Quando:** Fase 7. **Impacto:** médio.
 
 ### D14. Monitorização e alertas
 - **Opções:** ferramenta gerida · *self-hosted*.
+- **Estado (Sprint 5):** base implementada — logs JSON (`LOG_LEVEL`, `requestId`, redação), `/api/health/live` + `/api/health/ready`, e interface de error tracking com `SENTRY_DSN` opcional (HTTP, sem SDK). Falta contratar/configurar a ferramenta e os alertas (readiness, 5xx, latência, backups, ligações à BD); ver [runbook §8](./runbook.md#8-observabilidade).
 - **Quando:** Fase 7. **Impacto:** baixo/médio.
 
 ### D15. Armazenamento de ficheiros
@@ -161,7 +163,8 @@
 - **Contexto:** sem `Redis` na primeira versão.
 - **Opções:** memória do processo · tabela na base de dados · serviço externo.
 - **Critério:** funcionar com uma instância; documentar limitação multi-instância.
-- **Estado:** implementado em memória (`src/server/platform/rate-limit.ts`), 60 mutações/min por utilizador. Rever se houver várias instâncias.
+- **Decisão (Sprint 5):** **memória por processo**, 60 mutações/min por utilizador (`src/server/platform/rate-limit.ts`), coerente com a instância única de [D33](#d33-runtime-de-produção-da-app). Limitações assumidas: N instâncias multiplicam o limite por ~N, os contadores reiniciam em cada deploy e não há defesa contra ataques distribuídos; o proxy deve limitar por IP, sobretudo `/api/auth/*`.
+- **Gatilho de revisão:** ao passar para mais de uma instância, migrar para tabela PostgreSQL (com limpeza periódica) ou Redis e testar concorrência. O Better Auth mantém os seus limites de autenticação.
 - **Quando:** Fase 3. **Impacto:** médio.
 
 ### D26. Runtime de deploy
@@ -184,9 +187,10 @@
 - **Quando:** Pós-MVP. **Impacto:** médio.
 
 ### D29. Imagem Docker da app
-- **Contexto:** não existe `Dockerfile`; o Compose serve apenas o PostgreSQL. A imagem de produção só faz sentido depois de decidir o alojamento ([D13](#d13-plataforma-de-alojamento)).
-- **Decisões-base quando existir:** `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root, `prisma migrate deploy` num passo de *release*.
-- **Quando:** ao escolher o alojamento. **Impacto:** médio.
+- **Contexto:** o Compose serve apenas o PostgreSQL; faltava a imagem de produção.
+- **Decisão (Sprint 5):** implementado `Dockerfile` multi-stage com `output: "standalone"`, utilizador non-root (`nextjs`, uid 1001), `HEALTHCHECK` em `/api/health/live` e stage `migrator` separado para `prisma migrate deploy`. A imagem `runner` não tem Prisma CLI, devDependencies nem segredos. `.dockerignore` exclui `.env*`, `.next`, `node_modules` e testes.
+- **Release:** migrações correm com a imagem `migrator` (`RUN_MIGRATIONS=true`) antes de arrancar a app; a imagem de runtime recusa esse flag. Ver [runbook](./runbook.md).
+- **Quando:** Sprint 5. **Impacto:** médio.
 
 ### D30. Acesso público às publicações
 - **Contexto:** as listagens, detalhes e perfis de empresa foram desenhados como públicos (F-DISC-01), mas a implementação atual coloca-os na área autenticada. É preciso decidir se a descoberta exige conta.
@@ -211,9 +215,9 @@
 - **Quando:** Sprint 3. **Impacto:** médio.
 
 ### D33. Runtime de produção da app
-- **Contexto:** consolida [D13](#d13-plataforma-de-alojamento) e [D29](#d29-imagem-docker-da-app). O build atual usa `--webpack` como workaround do bug de `next/font` no Turbopack.
-- **Proposta por omissão:** contentor Node com `output: "standalone"`, `prisma migrate deploy` no release e PostgreSQL gerido.
-- **Critério:** compatibilidade com Prisma/Better Auth, ligações persistentes, rollback simples.
+- **Contexto:** consolida [D13](#d13-plataforma-de-alojamento) e [D29](#d29-imagem-docker-da-app). O build usa `--webpack` como workaround do bug de `next/font` no Turbopack.
+- **Decisão (Sprint 5):** **contentor Node com `output: "standalone"`, uma instância, PostgreSQL gerido**, `prisma migrate deploy` no release e imagem `migrator` dedicada. O deploy usa `scripts/deploy.sh`, com readiness obrigatório e rollback automático para a imagem anterior. Migrações são forward-only; rollback de BD só por restauro validado.
+- **Critério:** compatibilidade com Prisma/Better Auth, ligações persistentes, rollback simples. Limitações (rate limit em memória, cache local, sem zero-downtime) em [runbook §11](./runbook.md#11-limitações-conhecidas-e-próximos-passos).
 - **Quando:** Sprint 5. **Impacto:** médio.
 
 ### D34. Identidade de administrador da plataforma

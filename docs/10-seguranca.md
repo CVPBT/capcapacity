@@ -97,7 +97,9 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - `match.unlock` e pesquisa terão limites próprios quando existirem.
 - Resposta `TOO_MANY_REQUESTS` com indicação de retry.
 - Registo de tentativas para análise, **sem** guardar credenciais.
-- Sem `Redis` no MVP: usar armazenamento em memória/BD conforme [D25](./12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting).
+- Sem `Redis` no MVP: armazenamento em memória conforme [D25](./12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting).
+
+**Decisão implementada (D25):** memória por processo, com **uma única instância** (D33). Limitações assumidas: com N instâncias o limite efetivo é ~N×60, os contadores reiniciam em cada deploy e não há proteção contra ataques distribuídos. O reverse proxy deve limitar por IP, sobretudo `/api/auth/*`. Antes de escalar horizontalmente, migrar para tabela PostgreSQL/Redis e testar concorrência.
 
 ---
 
@@ -161,14 +163,30 @@ Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-at
 - `.env` só em desenvolvimento; nunca no Git.
 - Segredos **distintos** por ambiente.
 - Apenas variáveis `NEXT_PUBLIC_*` chegam ao cliente — e nunca para segredos.
+- Em produção, `requireServerEnv()` corre no arranque (`src/instrumentation.ts`) e falha cedo se faltar `DATABASE_URL`, `BETTER_AUTH_SECRET` ou `BETTER_AUTH_URL`.
+- A imagem de produção (`output: "standalone"`) não inclui `.env`, segredos nem `node_modules` de desenvolvimento. As migrações correm numa imagem `migrator` separada (`prisma migrate deploy`, nunca `db push`). Procedimento completo em [runbook](./runbook.md).
+
+### 10.1 Cabeçalhos de segurança e CSP
+
+Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
+
+- `Content-Security-Policy` conservadora: `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `script-src 'self' 'unsafe-inline'` (sem `'unsafe-eval'` em produção), `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob:`, `connect-src 'self'` (+ app URL; WebSockets só em dev).
+- `Strict-Transport-Security` em produção (`max-age=63072000; includeSubDomains`; `preload` só depois de validar todos os subdomínios).
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restritiva.
+
+**Débito assumido:** o Next injeta scripts/estilos inline e a app usa `cacheComponents`; `'unsafe-inline'` mantém a hidratação a funcionar. O caminho para CSP estrita é gerar nonces no `proxy.ts`, aplicar o header por pedido e aceitar renderização dinâmica; ver [runbook §9.1](./runbook.md#91-cabeçalhos-e-csp).
 
 ---
 
 ## 11. Registos, auditoria e privacidade
 
 - Logs estruturados com `requestId`; **sem** dados sensíveis ([04 §10](./04-principios-implementacao.md#10-logging-e-observabilidade)).
+- Implementado em `src/server/platform/logger.ts`: uma linha JSON por evento (`level`, `time`, `message`, contexto), com `requestId` quando disponível.
+- Redação automática de chaves sensíveis (`email`, `phone`, `contactEmail`, `password`, `token`, `authorization`, `cookie`, `DATABASE_URL`, `SENTRY_DSN`, etc.) e de emails/tokens/credenciais em strings. O logger nunca recebe headers/cookies completos nem corpos de pedido.
+- Erros não tratados passam por `src/instrumentation.ts` (`onRequestError`) e pela interface `src/server/platform/error-tracking.ts`; sem `SENTRY_DSN` ficam apenas no log local. Eventos enviados ao Sentry (opcional, sem SDK) são sanitizados e não incluem query strings.
+- `LOG_LEVEL` controla o nível mínimo (`info` em produção). `APP_ENV`/`APP_VERSION` etiquetam eventos.
 - Eventos auditáveis (proposta, tabela `audit_logs`): autenticação, alterações de permissão, desbloqueios, alterações de dados de empresa.
-- Retenção de logs definida antes de produção.
+- Retenção de logs definida antes de produção (proposta: 30 dias para logs de aplicação; definir no fornecedor).
 
 ---
 
@@ -176,7 +194,7 @@ Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-at
 
 - Minimizar dependências; preferir bibliotecas maduras e mantidas.
 - Fixar versões (lockfile) e atualizar de forma controlada.
-- Auditoria de vulnerabilidades no CI (proposta).
+- Auditoria de vulnerabilidades no CI: `pnpm audit --prod --audit-level=high` (passo informativo; triagem registada no runbook §9.3).
 - Revisar permissões de pacotes e scripts de instalação.
 
 ---
@@ -199,12 +217,14 @@ Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-at
 - [ ] Cookies `HttpOnly`; `Secure` em produção; `SameSite` definido.
 - [ ] Hashing e tokens delegados no Better Auth (sem implementação caseira).
 - [ ] Verificação de `Origin` nas mutações tRPC.
-- [ ] Rate limiting ativo em autenticação e procedures sensíveis.
+- [x] Rate limiting ativo em mutações (memória, uma instância; limitação documentada em D25).
 - [ ] Respostas não revelam existência de emails/recursos.
 - [ ] Testes de isolamento entre organizações existem e passam.
-- [ ] Sem segredos no repositório; `.env.example` sem valores reais.
+- [x] Sem segredos no repositório; `.env.example` sem valores reais.
+- [x] Logs estruturados sem contactos/tokens; redação testada.
+- [x] Cabeçalhos de segurança (CSP/HSTS/nosniff/frame-ancestors/permissions) e `x-powered-by` desativado.
+- [x] Imagem de produção sem segredos/devDependencies; migrações por `migrate deploy`.
 - [ ] Mensagens de erro e emails localizados sem revelar dados sensíveis.
-- [ ] Logs sem dados sensíveis.
 
 ---
 
