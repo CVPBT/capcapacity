@@ -718,9 +718,11 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </Alert>
         ) : null}
 
-        {isLoading ? <ListingSkeleton count={6} /> : null}
+        {isLoading || (isSearching && visibleItems.length === 0) ? (
+          <ListingSkeleton count={6} />
+        ) : null}
 
-        {!isLoading && !isError && visibleItems.length === 0 ? (
+        {!isLoading && !isError && !isSearching && visibleItems.length === 0 ? (
           <EmptyState
             icon={PackageOpen}
             title={t("emptyTitle")}
@@ -855,6 +857,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           ) : null}
 
           {!isLoading &&
+          !isSearching &&
           !listingQuery.hasNextPage &&
           visibleItems.length > 0 ? (
             <p className="text-xs text-muted-foreground">{t("endOfResults")}</p>
