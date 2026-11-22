@@ -25,18 +25,6 @@ function SiteHeader() {
             {t("market")}
           </Link>
           <Link
-            href="/market?tab=offers"
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
-          >
-            {t("offers")}
-          </Link>
-          <Link
-            href="/market?tab=needs"
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
-          >
-            {t("needs")}
-          </Link>
-          <Link
             href="/#how-it-works"
             className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
           >
@@ -82,18 +70,6 @@ function SiteHeader() {
                   className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
                 >
                   {t("market")}
-                </Link>
-                <Link
-                  href="/market?tab=offers"
-                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-                >
-                  {t("offers")}
-                </Link>
-                <Link
-                  href="/market?tab=needs"
-                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-                >
-                  {t("needs")}
                 </Link>
                 <Link
                   href="/#how-it-works"

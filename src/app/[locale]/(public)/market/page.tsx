@@ -13,6 +13,7 @@ import { auth } from "@/server/auth";
 
 type Props = {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -27,19 +28,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function MarketPage({ params }: Props) {
+export default async function MarketPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<MarketSkeleton />}>
-      <MarketContent params={params} />
+      <MarketContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function MarketContent({ params }: Props) {
+async function MarketContent({ params, searchParams }: Props) {
   const { locale } = await params;
   const t = await getTranslations("Market");
   const session = await auth.api.getSession({ headers: await headers() });
   const isAuthenticated = Boolean(session?.user);
+  const requestedTab = await searchParams;
+  const tab = Array.isArray(requestedTab.tab)
+    ? requestedTab.tab[0]
+    : requestedTab.tab;
+
+  // Compatibilidade com o antigo separador “Para ti”: as correspondências
+  // passaram para a área autenticada em `/matches`.
+  if (tab === "forYou") {
+    if (isAuthenticated) {
+      redirect(`/${locale}/matches`);
+    }
+
+    redirect(`/${locale}/sign-in?next=${encodeURIComponent("/matches")}`);
+  }
 
   if (isAuthenticated && !session?.session.activeOrganizationId) {
     const organizations = await auth.api.listOrganizations({
@@ -70,7 +85,7 @@ async function MarketContent({ params }: Props) {
         </Link>
       </div>
 
-      <MarketTabs authenticated={isAuthenticated} />
+      <MarketTabs />
     </div>
   );
 }

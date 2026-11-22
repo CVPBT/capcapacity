@@ -93,22 +93,18 @@
     "clientArea": "Client area",
     "company": "Company",
     "discover": "Discover",
-    "market": "Market"
+    "market": "Market",
+    "matches": "Matches"
   },
   "Market": {
     "eyebrow": "Market",
     "title": "Capacity market",
-    "subtitle": "Explore offers and needs from other companies. Matches for your company come first.",
+    "subtitle": "Explore offers and needs from other companies. Your matches live in the client area.",
     "tabsLabel": "Market views",
-    "forYou": "For you",
     "offers": "Offers",
     "needs": "Needs",
     "publishCta": "Publish offer",
-    "publishCtaGuest": "Publish offer",
-    "forYouGuestTitle": "Sign in to see your matches",
-    "forYouGuestBody": "The “For you” view compares your company's listings with the rest of the market. Create an account or sign in to unlock contacts.",
-    "forYouGuestSignIn": "Sign in",
-    "forYouGuestSignUp": "Create account"
+    "publishCtaGuest": "Publish offer"
   },
   "AuthLayout": {
     "eyebrow": "B2B industrial capacity platform",
@@ -555,7 +551,11 @@
     "eyebrow": "Discover",
     "title": "Matches",
     "subtitle": "Companies whose capacity meets your needs, and needs your capacity can serve. Filter by a listing or view everything.",
-    "filterLabel": "Filter by listing",
+    "filterLabel": "Filter matches",
+    "activeFilter": "Active filter",
+    "clearFilter": "Clear filter",
+    "selectedListing": "Selected listing",
+    "companyOption": "Company: {company}",
     "all": "Everything",
     "allOffers": "All offers",
     "allNeeds": "All needs",
