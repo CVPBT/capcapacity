@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import LocaleSwitcher from "@/components/locale-switcher";
@@ -10,6 +11,12 @@ import { requireSession } from "@/server/auth/session";
 type Props = {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
+};
+
+// A área autenticada não deve ser indexada (o mercado público está fora deste
+// route group).
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
 };
 
 // Shell estática; a parte que depende da sessão é transmitida em streaming

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { routing } from "@/i18n/routing";
+import { siteUrl } from "@/lib/seo";
 import { TRPCProvider } from "@/lib/trpc/react";
 import "../globals.css";
 
@@ -38,6 +39,7 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "Metadata" });
 
   return {
+    metadataBase: new URL(siteUrl()),
     title: t("title"),
     description: t("description"),
   };
