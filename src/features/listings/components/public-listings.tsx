@@ -7,8 +7,9 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,44 @@ type ListingItem = {
   };
 };
 
-type SortOption = "match" | "recent" | "capacity" | "distance" | "title";
+type SortOption =
+  | "relevance"
+  | "match"
+  | "recent"
+  | "capacity"
+  | "distance"
+  | "title";
+
+const SORT_OPTIONS: SortOption[] = [
+  "relevance",
+  "match",
+  "recent",
+  "capacity",
+  "distance",
+  "title",
+];
+
+function parseSort(value: string | null): SortOption {
+  const allowed = DEMO_MODE
+    ? SORT_OPTIONS
+    : SORT_OPTIONS.filter(
+        (option) => option !== "match" && option !== "distance",
+      );
+
+  if (value && allowed.includes(value as SortOption)) {
+    return value as SortOption;
+  }
+
+  return "relevance";
+}
+
+function serverSortFor(sort: SortOption): "relevance" | "recent" | "title" {
+  if (sort === "recent" || sort === "title") {
+    return sort;
+  }
+
+  return "relevance";
+}
 
 function capacityValue(
   item: ListingItem,
@@ -97,9 +135,21 @@ function toArray(value: unknown): string[] {
 export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const t = useTranslations("Public");
   const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchParamsString = searchParams.toString();
 
-  const [search, setSearch] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [debouncedSearch, setDebouncedSearch] = useState(
+    searchParams.get("q") ?? "",
+  );
+  const [categoryId, setCategoryId] = useState(
+    searchParams.get("category") ?? "",
+  );
+  const [sort, setSort] = useState<SortOption>(() =>
+    parseSort(searchParams.get("sort")),
+  );
   const [location, setLocation] = useState("");
   const [radius, setRadius] = useState("");
   const [type, setType] = useState("");
@@ -109,26 +159,87 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const [temperature, setTemperature] = useState(false);
   const [availability, setAvailability] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [sort, setSort] = useState<SortOption>(DEMO_MODE ? "match" : "recent");
+
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    debounceRef.current = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, [search]);
 
   const { data: categories } = trpc.category.list.useQuery();
+  const serverSort = serverSortFor(sort);
 
-  const offerQuery = trpc.offer.listPublic.useQuery(
-    { categoryId: categoryId || undefined, limit: 48 },
-    { enabled: kind === "offer" },
-  );
-  const needQuery = trpc.need.listPublic.useQuery(
-    { categoryId: categoryId || undefined, limit: 48 },
-    { enabled: kind === "need" },
+  const listingQuery = trpc.search.listings.useInfiniteQuery(
+    {
+      kind,
+      q: debouncedSearch || undefined,
+      categoryId: categoryId || undefined,
+      limit: 12,
+      sort: serverSort,
+    },
+    {
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      placeholderData: (previousData) => previousData,
+    },
   );
 
-  const activeQuery = kind === "offer" ? offerQuery : needQuery;
-  const isLoading = activeQuery.isLoading;
-  const isError = activeQuery.isError;
+  const isLoading = listingQuery.isPending;
+  const isError = listingQuery.isError;
+  const isSearching =
+    listingQuery.isFetching && !listingQuery.isFetchingNextPage && !isLoading;
+
+  const items = useMemo(
+    () =>
+      (listingQuery.data?.pages.flatMap((page) => page.items) ??
+        []) as unknown as ListingItem[],
+    [listingQuery.data],
+  );
+
+  // Mantém os filtros principais no URL para partilha e recarregamento.
+  useEffect(() => {
+    const params = new URLSearchParams(searchParamsString);
+
+    if (debouncedSearch) {
+      params.set("q", debouncedSearch);
+    } else {
+      params.delete("q");
+    }
+
+    if (categoryId) {
+      params.set("category", categoryId);
+    } else {
+      params.delete("category");
+    }
+
+    if (sort !== "relevance") {
+      params.set("sort", sort);
+    } else {
+      params.delete("sort");
+    }
+
+    const next = params.toString();
+
+    if (next !== searchParamsString) {
+      router.replace(next ? `${pathname}?${next}` : pathname, {
+        scroll: false,
+      });
+    }
+  }, [categoryId, debouncedSearch, pathname, router, searchParamsString, sort]);
+
   const basePath = kind === "offer" ? "/offers" : "/needs";
   const actionLabel = kind === "offer" ? t("viewOffer") : t("viewNeed");
-
-  const items = (activeQuery.data?.items ?? []) as unknown as ListingItem[];
 
   const locations = useMemo(() => {
     const values = new Set<string>();
@@ -201,21 +312,12 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   }, [items, locale]);
 
   const filteredItems = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
     return items.filter((item) => {
       const attributes = asRecord(item.attributes);
       const typeValue =
         attributes.productionType ??
         attributes.storageType ??
         attributes.equipmentType;
-
-      if (query) {
-        const haystack =
-          `${item.title} ${item.description ?? ""} ${item.category.name} ${item.organization.name}`.toLowerCase();
-
-        if (!haystack.includes(query)) return false;
-      }
 
       if (location && item.organization.profile?.location !== location) {
         return false;
@@ -266,7 +368,6 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     });
   }, [
     items,
-    search,
     location,
     radius,
     type,
@@ -292,31 +393,18 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
       case "distance":
         if (DEMO_MODE) {
           sorted.sort((a, b) => distanceFor(a.id) - distanceFor(b.id));
-        } else {
-          sorted.sort(
-            (a, b) =>
-              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-          );
         }
         break;
       case "title":
         sorted.sort((a, b) => a.title.localeCompare(b.title, locale));
         break;
-      case "recent":
-        sorted.sort(
-          (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-        break;
-      default:
+      case "match":
         if (DEMO_MODE) {
           sorted.sort((a, b) => matchPercent(b.id) - matchPercent(a.id));
-        } else {
-          sorted.sort(
-            (a, b) =>
-              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-          );
         }
+        break;
+      default:
+        break;
     }
 
     return sorted;
@@ -338,6 +426,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
 
   function clearAll() {
     setSearch("");
+    setDebouncedSearch("");
     setCategoryId("");
     setLocation("");
     setRadius("");
@@ -348,6 +437,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     setTemperature(false);
     setAvailability("");
     setVerifiedOnly(false);
+    setSort("relevance");
   }
 
   function toggleCertification(value: string) {
@@ -422,6 +512,9 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <p className="text-[0.6875rem] text-muted-foreground">
+            {t("searchScope")}
+          </p>
         </FilterField>
 
         <FilterField label={t("filterCategory")}>
@@ -578,9 +671,9 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            {isLoading
+            {isLoading || isSearching
               ? t("loading")
-              : t("results", { count: visibleItems.length })}
+              : t("resultsLoaded", { count: visibleItems.length })}
           </p>
 
           <div className="flex items-center gap-2">
@@ -596,6 +689,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
               {DEMO_MODE ? (
                 <option value="match">{t("sortMatch")}</option>
               ) : null}
+              <option value="relevance">{t("sortRelevance")}</option>
               <option value="recent">{t("sortRecent")}</option>
               <option value="capacity">{t("sortCapacity")}</option>
               {DEMO_MODE ? (
@@ -614,7 +708,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => void activeQuery.refetch()}
+                onClick={() => void listingQuery.refetch()}
               >
                 {t("retry")}
               </Button>
@@ -745,6 +839,27 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
             })}
           </ul>
         ) : null}
+
+        <div className="flex flex-col items-center gap-2 pt-2">
+          {listingQuery.hasNextPage ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={listingQuery.isFetchingNextPage}
+              onClick={() => void listingQuery.fetchNextPage()}
+            >
+              {listingQuery.isFetchingNextPage
+                ? t("loadingMore")
+                : t("loadMore")}
+            </Button>
+          ) : null}
+
+          {!isLoading &&
+          !listingQuery.hasNextPage &&
+          visibleItems.length > 0 ? (
+            <p className="text-xs text-muted-foreground">{t("endOfResults")}</p>
+          ) : null}
+        </div>
       </div>
     </div>
   );
