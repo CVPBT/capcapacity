@@ -266,12 +266,12 @@ E apresenta no relatório final: branch, commits, ficheiros tocados, testes corr
 
 | Verificação | Resultado |
 |---|---|
-| `pnpm lint` | ✅ 229 ficheiros, 0 erros |
+| `pnpm lint` | ✅ 230 ficheiros, 0 erros |
 | `pnpm typecheck` | ✅ 0 erros (após `pnpm clean`) |
 | `pnpm test` | ✅ 27 ficheiros, 146 testes |
 | `pnpm test:integration` | ✅ 6 ficheiros, 35 testes |
 | `pnpm verify` | ✅ lint + tipos + unitários + build |
-| `pnpm test:e2e` | ✅ 19/19 testes |
+| `pnpm test:e2e` | ✅ 20/20 testes (inclui redirecionamento pós-login e convite) |
 | `docker build` (runner) | ✅ imagem construída; `--check` sem avisos |
 | Smoke do contentor | ✅ `/api/health/ready` e `/api/health/live` 200; CSP/HSTS/nosniff/frame-ancestors presentes; `x-powered-by` ausente |
 | Módulo de embeddings no standalone | ✅ `import('@huggingface/transformers')` resolve dentro da imagem |
