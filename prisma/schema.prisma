@@ -99,10 +99,12 @@ model Organization {
   invitations Invitation[]
 
   // Relações de domínio
-  profile     CompanyProfile?
-  offers      Offer[]
-  needs       Need[]
-  matchAccess MatchAccess[]
+  profile          CompanyProfile?
+  offers           Offer[]
+  needs            Need[]
+  matchAccess      MatchAccess[]
+  offerEmbeddings  OfferEmbedding[]
+  needEmbeddings   NeedEmbedding[]
 
   @@unique([slug])
   @@map("organization")
@@ -217,6 +219,7 @@ model Offer {
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
   matches        Match[]
+  embeddings     OfferEmbedding[]
 
   @@index([organizationId])
   @@index([categoryId])
@@ -244,6 +247,7 @@ model Need {
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
   matches        Match[]
+  embeddings     NeedEmbedding[]
 
   @@index([organizationId])
   @@index([categoryId])
@@ -289,4 +293,81 @@ model MatchAccess {
   @@index([organizationId])
   @@index([organizationId, accessType, grantedAt])
   @@map("match_access")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Pesquisa vetorial (Fase 1 — aditivo; não altera o domínio)
+//
+// O campo `embedding` usa `Unsupported("vector")`: a migração cria a
+// coluna, mas o Prisma Client não a lê nem escreve. Todo o acesso ao
+// vetor é feito com `$queryRaw`/`Prisma.sql` no módulo de embeddings.
+// ─────────────────────────────────────────────────────────────
+
+model OfferEmbedding {
+  id             String       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  offerId        String
+  offer          Offer        @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  model          String
+  modelRevision  String
+  dimensions     Int
+  contentHash    String
+  embedding      Unsupported("vector")
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([offerId, model])
+  @@index([organizationId, model])
+  @@index([model])
+  @@map("offer_embeddings")
+}
+
+model NeedEmbedding {
+  id             String       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  needId         String
+  need           Need         @relation(fields: [needId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  model          String
+  modelRevision  String
+  dimensions     Int
+  contentHash    String
+  embedding      Unsupported("vector")
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([needId, model])
+  @@index([organizationId, model])
+  @@index([model])
+  @@map("need_embeddings")
+}
+
+enum EmbeddingJobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  CANCELLED
+
+  @@map("embedding_job_status")
+}
+
+model EmbeddingJob {
+  id          BigInt              @id @default(autoincrement())
+  listingKind String
+  listingId   String
+  model       String
+  contentHash String
+  status      EmbeddingJobStatus  @default(PENDING)
+  attempts    Int                 @default(0)
+  nextRunAt   DateTime            @default(now()) @db.Timestamptz(3)
+  lastError   String?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([listingKind, listingId, model, contentHash])
+  @@index([status, nextRunAt])
+  @@index([listingKind, listingId, model])
+  @@map("embedding_jobs")
 }
