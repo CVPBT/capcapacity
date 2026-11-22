@@ -1,7 +1,7 @@
 # 17a — Plano de PoC de vector search
 
 > Plano de execução do PoC que decide se a Fase 1 do [documento principal](./17-pesquisa-vector-search.md) avança.
-> **Data:** 2026-11-19. **Estado:** proposto. **Não é** implementação de produção nem autorização para abrir PR.
+> **Data:** 2026-11-19. **Estado atualizado em 2026-11-22:** pipeline local implementado e backfill de 500 listagens executado; avaliação de relevância **não executada** por falta de julgamentos. Ver [17b](./17b-poc-results.md). **Não é** implementação de produção nem autorização para abrir PR.
 
 ---
 

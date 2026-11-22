@@ -1,0 +1,373 @@
+{
+  "version": "1.0.0",
+  "frozenAt": "2026-11-22",
+  "description": "Golden set da variante PC fraco (40 consultas, 8 classes). Os julgamentos humanos estão vazios de propósito: nDCG@10, recall@10 e MRR ficam N/A até serem preenchidos. Ver docs/eval/README.md.",
+  "judgingProtocol": {
+    "scale": "0-3",
+    "relevantThreshold": 2,
+    "pooling": "União dos top 20 de lexical, vector e híbrido; julgar cego ao sistema.",
+    "notes": "Nunca inventar julgamentos. Consultas sem corpus relevante devem ficar com judgments vazio e ser excluídas do recall."
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "query": "armazém frigorífico",
+      "lang": "pt",
+      "class": "synonym",
+      "mustHave": ["armazenagem", "temperatura controlada"],
+      "notes": "Câmara/armazém frigorífico; penalizar frigorífico doméstico.",
+      "judgments": []
+    },
+    {
+      "id": "q02",
+      "query": "câmara frigorífica",
+      "lang": "pt",
+      "class": "synonym",
+      "mustHave": ["armazenagem frigorífica"],
+      "notes": "Sinónimo de armazém frigorificado.",
+      "judgments": []
+    },
+    {
+      "id": "q03",
+      "query": "armazém frigorificado",
+      "lang": "pt",
+      "class": "synonym",
+      "mustHave": ["armazenagem frigorífica"],
+      "notes": "Variante pt-PT.",
+      "judgments": []
+    },
+    {
+      "id": "q04",
+      "query": "espaço refrigerado",
+      "lang": "pt",
+      "class": "synonym",
+      "mustHave": ["temperatura controlada"],
+      "notes": "Foco em temperatura controlada.",
+      "judgments": []
+    },
+    {
+      "id": "q05",
+      "query": "cadeia de frio",
+      "lang": "pt",
+      "class": "synonym",
+      "mustHave": ["logística/armazenagem frigorífica"],
+      "notes": "Pode incluir transporte e armazenagem a frio.",
+      "judgments": []
+    },
+    {
+      "id": "q06",
+      "query": "armazem frigorifico",
+      "lang": "pt",
+      "class": "typo_accent",
+      "mustHave": ["armazenagem frigorífica"],
+      "notes": "Sem acentos; unaccent + trigram.",
+      "judgments": []
+    },
+    {
+      "id": "q07",
+      "query": "camara frigorifica",
+      "lang": "pt",
+      "class": "typo_accent",
+      "mustHave": ["armazenagem frigorífica"],
+      "notes": "Sem acentos.",
+      "judgments": []
+    },
+    {
+      "id": "q08",
+      "query": "produçao CNC",
+      "lang": "pt",
+      "class": "typo_accent",
+      "mustHave": ["produção CNC"],
+      "notes": "Gralha + acento.",
+      "judgments": []
+    },
+    {
+      "id": "q09",
+      "query": "maquinaçao CNC",
+      "lang": "pt",
+      "class": "typo_accent",
+      "mustHave": ["maquinação CNC"],
+      "notes": "Gralha + acento.",
+      "judgments": []
+    },
+    {
+      "id": "q10",
+      "query": "frigorifico",
+      "lang": "pt",
+      "class": "typo_accent",
+      "mustHave": ["câmara/armazém frigorífico"],
+      "notes": "Acento em falta.",
+      "judgments": []
+    },
+    {
+      "id": "q11",
+      "query": "Bosch KGN56",
+      "lang": "pt/en",
+      "class": "code",
+      "mustHave": ["modelo exato"],
+      "notes": "Código de marca/modelo.",
+      "judgments": []
+    },
+    {
+      "id": "q12",
+      "query": "KGN56VI30",
+      "lang": "code",
+      "class": "code",
+      "mustHave": ["código exato"],
+      "notes": "Código alfanumérico.",
+      "judgments": []
+    },
+    {
+      "id": "q13",
+      "query": "Atlas Copco GA30",
+      "lang": "pt/en",
+      "class": "code",
+      "mustHave": ["modelo exato"],
+      "notes": "Marca + modelo.",
+      "judgments": []
+    },
+    {
+      "id": "q14",
+      "query": "Siemens iQ500",
+      "lang": "pt/en",
+      "class": "code",
+      "mustHave": ["modelo exato"],
+      "notes": "Marca + gama.",
+      "judgments": []
+    },
+    {
+      "id": "q15",
+      "query": "GA30",
+      "lang": "code",
+      "class": "code",
+      "mustHave": ["código exato"],
+      "notes": "Código curto; o lexical deve dominar.",
+      "judgments": []
+    },
+    {
+      "id": "q16",
+      "query": "empilhador eléctrico 2 toneladas",
+      "lang": "pt",
+      "class": "number_unit",
+      "mustHave": ["empilhador eléctrico", "capacidade >= 2 t"],
+      "notes": "Número + unidade.",
+      "judgments": []
+    },
+    {
+      "id": "q17",
+      "query": "200 paletes",
+      "lang": "pt",
+      "class": "number_unit",
+      "mustHave": ["capacidade >= 200 paletes"],
+      "notes": "Número; embedding não compara quantidades.",
+      "judgments": []
+    },
+    {
+      "id": "q18",
+      "query": "500 m2 armazém",
+      "lang": "pt",
+      "class": "number_unit",
+      "mustHave": ["área >= 500 m²"],
+      "notes": "Área.",
+      "judgments": []
+    },
+    {
+      "id": "q19",
+      "query": "-18 °C",
+      "lang": "pt",
+      "class": "number_unit",
+      "mustHave": ["temperatura <= -18 °C"],
+      "notes": "Temperatura com sinal e unidade.",
+      "judgments": []
+    },
+    {
+      "id": "q20",
+      "query": "10.000 unidades/mês",
+      "lang": "pt",
+      "class": "number_unit",
+      "mustHave": ["capacidade >= 10 000/mês"],
+      "notes": "Volume mensal.",
+      "judgments": []
+    },
+    {
+      "id": "q21",
+      "query": "sem no frost",
+      "lang": "pt",
+      "class": "negation",
+      "mustHave": ["noFrost=false/frostFree=true"],
+      "notes": "Negação explícita.",
+      "judgments": []
+    },
+    {
+      "id": "q22",
+      "query": "com no frost",
+      "lang": "pt",
+      "class": "negation",
+      "mustHave": ["noFrost=true"],
+      "notes": "Contraste booleano da q21.",
+      "judgments": []
+    },
+    {
+      "id": "q23",
+      "query": "sem certificação ISO 9001",
+      "lang": "pt",
+      "class": "negation",
+      "mustHave": ["sem ISO 9001"],
+      "notes": "Negação de compliance.",
+      "judgments": []
+    },
+    {
+      "id": "q24",
+      "query": "não quero armazém, quero produção",
+      "lang": "pt",
+      "class": "negation",
+      "mustHave": ["produção", "não armazenagem"],
+      "notes": "Negação + intenção.",
+      "judgments": []
+    },
+    {
+      "id": "q25",
+      "query": "sem produtos congelados",
+      "lang": "pt",
+      "class": "negation",
+      "mustHave": ["não aceita congelados"],
+      "notes": "Restrição negativa.",
+      "judgments": []
+    },
+    {
+      "id": "q26",
+      "query": "preciso de capacidade para embalar 10k unidades/mês",
+      "lang": "pt",
+      "class": "intent",
+      "mustHave": ["embalagem", "volume >= 10k/mês"],
+      "notes": "Intenção e volume.",
+      "judgments": []
+    },
+    {
+      "id": "q27",
+      "query": "quero subcontratar produção de peças em alumínio",
+      "lang": "pt",
+      "class": "intent",
+      "mustHave": ["CNC", "alumínio"],
+      "notes": "Intenção de subcontratação.",
+      "judgments": []
+    },
+    {
+      "id": "q28",
+      "query": "procuro armazém perto do Porto",
+      "lang": "pt",
+      "class": "intent",
+      "mustHave": ["armazenagem", "localização Porto"],
+      "notes": "Localização textual; raio real é PostGIS (fora de âmbito).",
+      "judgments": []
+    },
+    {
+      "id": "q29",
+      "query": "espaço para 2 contentores",
+      "lang": "pt",
+      "class": "intent",
+      "mustHave": ["armazenagem >= 2 contentores"],
+      "notes": "Intenção + número.",
+      "judgments": []
+    },
+    {
+      "id": "q30",
+      "query": "torno CNC séries pequenas",
+      "lang": "pt",
+      "class": "intent",
+      "mustHave": ["torno", "séries curtas"],
+      "notes": "Intenção de produção.",
+      "judgments": []
+    },
+    {
+      "id": "q31",
+      "query": "cold storage portugal",
+      "lang": "en",
+      "class": "cross_lingual",
+      "mustHave": ["armazenagem frigorífica em PT"],
+      "notes": "Caso ideal para o modelo multilingue.",
+      "judgments": []
+    },
+    {
+      "id": "q32",
+      "query": "warehouse space",
+      "lang": "en",
+      "class": "cross_lingual",
+      "mustHave": ["armazenagem"],
+      "notes": "EN → PT.",
+      "judgments": []
+    },
+    {
+      "id": "q33",
+      "query": "contract manufacturing packaging",
+      "lang": "en",
+      "class": "cross_lingual",
+      "mustHave": ["produção/embalagem por contrato"],
+      "notes": "EN → PT.",
+      "judgments": []
+    },
+    {
+      "id": "q34",
+      "query": "refrigerated warehouse",
+      "lang": "en",
+      "class": "cross_lingual",
+      "mustHave": ["armazém refrigerado"],
+      "notes": "EN → PT.",
+      "judgments": []
+    },
+    {
+      "id": "q35",
+      "query": "I need 200 pallets of storage",
+      "lang": "en",
+      "class": "cross_lingual",
+      "mustHave": ["armazenagem >= 200 paletes"],
+      "notes": "EN + número.",
+      "judgments": []
+    },
+    {
+      "id": "q36",
+      "query": "linha de montagem",
+      "lang": "pt",
+      "class": "category",
+      "mustHave": ["equipamento/linha de montagem"],
+      "notes": "Categoria.",
+      "judgments": []
+    },
+    {
+      "id": "q37",
+      "query": "equipamento de laboratório",
+      "lang": "pt",
+      "class": "category",
+      "mustHave": ["equipamento de laboratório"],
+      "notes": "Categoria; pode não existir no corpus.",
+      "judgments": []
+    },
+    {
+      "id": "q38",
+      "query": "corte laser",
+      "lang": "pt",
+      "class": "category",
+      "mustHave": ["corte laser"],
+      "notes": "Categoria.",
+      "judgments": []
+    },
+    {
+      "id": "q39",
+      "query": "tratamento de superfície",
+      "lang": "pt",
+      "class": "category",
+      "mustHave": ["tratamento de superfície"],
+      "notes": "Categoria; pode não existir no corpus.",
+      "judgments": []
+    },
+    {
+      "id": "q40",
+      "query": "pintura industrial",
+      "lang": "pt",
+      "class": "category",
+      "mustHave": ["pintura industrial"],
+      "notes": "Categoria.",
+      "judgments": []
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 - **Decisores:** fundador, lead de engenharia, responsável de produto
 - **Documento principal:** [17 — Pesquisa e vector search](../17-pesquisa-vector-search.md)
 - **PoC:** [17a — Plano de PoC](../17a-vector-search-poc.md)
+- **Resultados do PoC:** [17b — Resultados](../17b-poc-results.md) (pipeline local executado; relevância N/A por falta de julgamentos; decisão inalterada)
 
 ---
 

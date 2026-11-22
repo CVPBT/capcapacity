@@ -1288,6 +1288,8 @@ Preços Supabase: Pro $25/mês, inclui 8 GB de disco e $10 de crédito de comput
 
 ### Fase 1 — pgvector híbrido (MVP local obrigatório; versão completa condicional)
 
+> **Estado da implementação (2026-11-22):** a variante local está implementada e o pipeline foi executado (500 listagens, 100% de cobertura, $0). A avaliação de relevância está **N/A** por falta de julgamentos humanos; a decisão continua provisória e o ADR 0001 permanece `proposed`. Resultados técnicos e limitações em [17b](./17b-poc-results.md).
+
 **Âmbito:** tabelas de embeddings, provider local, backfill, hybrid RRF, avaliação e feature flag. No MVP em PC fraco, usar `multilingual-e5-small` @384, índice exato e 500–10 000 listagens. A versão completa acrescenta worker/outbox, rollout 10/50/100% e, se necessário, API. **Não inclui** o caso B (recall no matching); esse é um piloto separado, depois da Fase 1.
 
 **Pré-requisitos:** Fase 0 concluída; DPA/região ou modelo local; pgvector disponível no Postgres; compute/RAM; *golden set* de 60 consultas (40 na variante PC fraco); owner de relevância. Para a variante MVP em PC fraco, o modelo é `multilingual-e5-small` local e não há DPA de API.

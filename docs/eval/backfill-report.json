@@ -1,0 +1,56 @@
+{
+  "phase": "result",
+  "startedAt": "2026-11-22T19:29:21.799Z",
+  "durationMs": 55198,
+  "selected": 500,
+  "enqueued": 500,
+  "unchanged": 0,
+  "notActive": 0,
+  "errors": 0,
+  "estimatedTokens": 32632,
+  "estimatedCostUsd": 0,
+  "worker": {
+    "leased": 0,
+    "claimed": 501,
+    "done": 500,
+    "skipped": 0,
+    "cancelled": 1,
+    "retried": 0,
+    "failed": 0
+  },
+  "pending": 0,
+  "coverage": [
+    {
+      "kind": "offer",
+      "active": 250,
+      "embedded": 250,
+      "missing": 0,
+      "coveragePct": 100
+    },
+    {
+      "kind": "need",
+      "active": 250,
+      "embedded": 250,
+      "missing": 0,
+      "coveragePct": 100
+    }
+  ],
+  "report": {
+    "offer": {
+      "selected": 250,
+      "enqueued": 250,
+      "unchanged": 0,
+      "notActive": 0,
+      "disabled": 0,
+      "errors": 0
+    },
+    "need": {
+      "selected": 250,
+      "enqueued": 250,
+      "unchanged": 0,
+      "notActive": 0,
+      "disabled": 0,
+      "errors": 0
+    }
+  }
+}

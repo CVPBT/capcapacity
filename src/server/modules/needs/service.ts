@@ -6,6 +6,7 @@ import {
   AttributeValidationError,
   validateAttributes,
 } from "@/server/modules/categories/attributes";
+import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -73,15 +74,30 @@ export async function createNeed(args: {
     input.attributes ?? {},
   );
 
-  return db.need.create({
-    data: {
+  return db.$transaction(async (tx) => {
+    const need = await tx.need.create({
+      data: {
+        organizationId,
+        categoryId: category.id,
+        title: input.title,
+        description: input.description,
+        attributes: attributes as Prisma.InputJsonValue,
+        status: input.status ?? "DRAFT",
+      },
+    });
+
+    await enqueueEmbeddingForListing(tx, {
+      kind: "need",
+      listingId: need.id,
       organizationId,
-      categoryId: category.id,
-      title: input.title,
-      description: input.description,
-      attributes: attributes as Prisma.InputJsonValue,
-      status: input.status ?? "DRAFT",
-    },
+      title: need.title,
+      description: need.description,
+      categoryName: category.name,
+      attributes: need.attributes,
+      status: need.status,
+    });
+
+    return need;
   });
 }
 
@@ -97,34 +113,50 @@ export async function updateNeed(args: {
 
   const existing = await db.need.findFirst({
     where: { id: needId, organizationId },
-    select: { id: true, categoryId: true },
+    select: {
+      id: true,
+      categoryId: true,
+      title: true,
+      description: true,
+      attributes: true,
+      status: true,
+    },
   });
 
   if (!existing) {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
+  const nextCategoryId = input.categoryId ?? existing.categoryId;
+  const category = await getCategoryWithDefinitions(db, nextCategoryId);
   const attributes = input.attributes
-    ? assertValidAttributes(
-        (
-          await getCategoryWithDefinitions(
-            db,
-            input.categoryId ?? existing.categoryId,
-          )
-        ).attributeDefinitions,
-        input.attributes,
-      )
+    ? assertValidAttributes(category.attributeDefinitions, input.attributes)
     : undefined;
 
-  return db.need.update({
-    where: { id: needId },
-    data: {
-      categoryId: input.categoryId,
-      title: input.title,
-      description: input.description,
-      status: input.status,
-      attributes: attributes as Prisma.InputJsonValue | undefined,
-    },
+  return db.$transaction(async (tx) => {
+    const need = await tx.need.update({
+      where: { id: needId },
+      data: {
+        categoryId: input.categoryId,
+        title: input.title,
+        description: input.description,
+        status: input.status,
+        attributes: attributes as Prisma.InputJsonValue | undefined,
+      },
+    });
+
+    await enqueueEmbeddingForListing(tx, {
+      kind: "need",
+      listingId: need.id,
+      organizationId,
+      title: need.title,
+      description: need.description,
+      categoryName: category.name,
+      attributes: need.attributes,
+      status: need.status,
+    });
+
+    return need;
   });
 }
 
@@ -139,16 +171,28 @@ export async function archiveNeed(args: {
 
   const existing = await db.need.findFirst({
     where: { id: needId, organizationId },
-    select: { id: true },
+    select: { id: true, title: true },
   });
 
   if (!existing) {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
-  return db.need.update({
-    where: { id: needId },
-    data: { status: "ARCHIVED" },
+  return db.$transaction(async (tx) => {
+    const need = await tx.need.update({
+      where: { id: needId },
+      data: { status: "ARCHIVED" },
+    });
+
+    await enqueueEmbeddingForListing(tx, {
+      kind: "need",
+      listingId: need.id,
+      organizationId,
+      title: need.title,
+      status: need.status,
+    });
+
+    return need;
   });
 }
 
