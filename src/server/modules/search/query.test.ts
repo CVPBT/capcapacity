@@ -3,8 +3,11 @@ import {
   buildSearchQuery,
   decodeSearchCursor,
   encodeSearchCursor,
+  hasListingFilters,
   InvalidSearchCursorError,
+  normalizeListingFilters,
   normalizeText,
+  resolveSort,
 } from "./query";
 import { relatedTermsFor } from "./synonyms";
 
@@ -66,6 +69,53 @@ describe("construção do tsquery", () => {
 
   it("devolve hasFullText falso para input vazio", () => {
     expect(buildSearchQuery("   ").hasFullText).toBe(false);
+  });
+});
+
+describe("filtros de listagem", () => {
+  it("normaliza espaços, remove vazios e deduplica certificações", () => {
+    expect(
+      normalizeListingFilters({
+        location: "  Braga  ",
+        type: " ",
+        material: " Aço ",
+        minCapacity: 500,
+        certifications: [" ISO 9001 ", "ISO 9001", "", "AS9100"],
+        temperature: true,
+        availability: " Imediata ",
+      }),
+    ).toEqual({
+      location: "Braga",
+      material: "Aço",
+      minCapacity: 500,
+      certifications: ["ISO 9001", "AS9100"],
+      temperature: true,
+      availability: "Imediata",
+    });
+  });
+
+  it("descarta capacidade inválida e temperatura falsa", () => {
+    expect(
+      normalizeListingFilters({
+        minCapacity: Number.NaN,
+        temperature: false,
+      }),
+    ).toEqual({});
+  });
+
+  it("deteta se há filtros efetivos", () => {
+    expect(hasListingFilters({})).toBe(false);
+    expect(hasListingFilters({ certifications: [] })).toBe(false);
+    expect(hasListingFilters({ temperature: false })).toBe(false);
+    expect(hasListingFilters({ location: "Porto" })).toBe(true);
+    expect(hasListingFilters({ minCapacity: 0 })).toBe(true);
+    expect(hasListingFilters({ certifications: ["ISO 9001"] })).toBe(true);
+  });
+
+  it("resolve o sort de capacidade e o default sem query", () => {
+    expect(resolveSort("capacity", false)).toBe("capacity");
+    expect(resolveSort(undefined, false)).toBe("recent");
+    expect(resolveSort(undefined, true)).toBe("relevance");
   });
 });
 
