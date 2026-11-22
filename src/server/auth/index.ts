@@ -17,7 +17,9 @@ import {
 } from "@/server/platform/email";
 
 const appUrl = (
-  process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+  process.env.NEXT_PUBLIC_APP_URL ??
+  process.env.BETTER_AUTH_URL ??
+  "http://localhost:3000"
 ).replace(/\/+$/, "");
 
 // Restrição atual do produto: uma empresa por utilizador.
