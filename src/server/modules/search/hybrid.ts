@@ -162,13 +162,15 @@ export async function hybridSearch(
   const lexicalLimit = clampLimit(args.lexicalLimit ?? limit * 4, limit);
   const vectorLimit = clampLimit(args.vectorLimit ?? limit * 4, limit);
 
-  const lexical = args.lexicalSearch({
-    kind: args.kind,
-    query: args.query,
-    limit: lexicalLimit,
-    categoryId: args.categoryId,
-    organizationId: args.organizationId,
-  });
+  const lexical = Promise.resolve().then(() =>
+    args.lexicalSearch({
+      kind: args.kind,
+      query: args.query,
+      limit: lexicalLimit,
+      categoryId: args.categoryId,
+      organizationId: args.organizationId,
+    }),
+  );
 
   if (!vectorEnabled || !hybridEnabled) {
     const candidates = normalizeLexical(await lexical);
