@@ -6,6 +6,7 @@ import {
   AttributeValidationError,
   validateAttributes,
 } from "@/server/modules/categories/attributes";
+import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -73,15 +74,30 @@ export async function createOffer(args: {
     input.attributes ?? {},
   );
 
-  return db.offer.create({
-    data: {
+  return db.$transaction(async (tx) => {
+    const offer = await tx.offer.create({
+      data: {
+        organizationId,
+        categoryId: category.id,
+        title: input.title,
+        description: input.description,
+        attributes: attributes as Prisma.InputJsonValue,
+        status: input.status ?? "DRAFT",
+      },
+    });
+
+    await enqueueEmbeddingForListing(tx, {
+      kind: "offer",
+      listingId: offer.id,
       organizationId,
-      categoryId: category.id,
-      title: input.title,
-      description: input.description,
-      attributes: attributes as Prisma.InputJsonValue,
-      status: input.status ?? "DRAFT",
-    },
+      title: offer.title,
+      description: offer.description,
+      categoryName: category.name,
+      attributes: offer.attributes,
+      status: offer.status,
+    });
+
+    return offer;
   });
 }
 
@@ -97,34 +113,50 @@ export async function updateOffer(args: {
 
   const existing = await db.offer.findFirst({
     where: { id: offerId, organizationId },
-    select: { id: true, categoryId: true },
+    select: {
+      id: true,
+      categoryId: true,
+      title: true,
+      description: true,
+      attributes: true,
+      status: true,
+    },
   });
 
   if (!existing) {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
+  const nextCategoryId = input.categoryId ?? existing.categoryId;
+  const category = await getCategoryWithDefinitions(db, nextCategoryId);
   const attributes = input.attributes
-    ? assertValidAttributes(
-        (
-          await getCategoryWithDefinitions(
-            db,
-            input.categoryId ?? existing.categoryId,
-          )
-        ).attributeDefinitions,
-        input.attributes,
-      )
+    ? assertValidAttributes(category.attributeDefinitions, input.attributes)
     : undefined;
 
-  return db.offer.update({
-    where: { id: offerId },
-    data: {
-      categoryId: input.categoryId,
-      title: input.title,
-      description: input.description,
-      status: input.status,
-      attributes: attributes as Prisma.InputJsonValue | undefined,
-    },
+  return db.$transaction(async (tx) => {
+    const offer = await tx.offer.update({
+      where: { id: offerId },
+      data: {
+        categoryId: input.categoryId,
+        title: input.title,
+        description: input.description,
+        status: input.status,
+        attributes: attributes as Prisma.InputJsonValue | undefined,
+      },
+    });
+
+    await enqueueEmbeddingForListing(tx, {
+      kind: "offer",
+      listingId: offer.id,
+      organizationId,
+      title: offer.title,
+      description: offer.description,
+      categoryName: category.name,
+      attributes: offer.attributes,
+      status: offer.status,
+    });
+
+    return offer;
   });
 }
 
@@ -139,16 +171,28 @@ export async function archiveOffer(args: {
 
   const existing = await db.offer.findFirst({
     where: { id: offerId, organizationId },
-    select: { id: true },
+    select: { id: true, title: true },
   });
 
   if (!existing) {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
-  return db.offer.update({
-    where: { id: offerId },
-    data: { status: "ARCHIVED" },
+  return db.$transaction(async (tx) => {
+    const offer = await tx.offer.update({
+      where: { id: offerId },
+      data: { status: "ARCHIVED" },
+    });
+
+    await enqueueEmbeddingForListing(tx, {
+      kind: "offer",
+      listingId: offer.id,
+      organizationId,
+      title: offer.title,
+      status: offer.status,
+    });
+
+    return offer;
   });
 }
 
