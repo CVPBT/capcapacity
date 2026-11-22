@@ -198,11 +198,11 @@
 
 ### D30. Acesso público às publicações
 - **Contexto:** as listagens, detalhes e perfis de empresa foram desenhados como públicos (F-DISC-01), mas a implementação atual coloca-os na área autenticada. É preciso decidir se a descoberta exige conta.
-- **Opções:** público só de leitura (contactos e “Para ti” autenticados) · tudo autenticado · tudo público.
+- **Opções:** público só de leitura (contactos e correspondências autenticados) · tudo autenticado · tudo público.
 - **Proposta por omissão:** **público só de leitura**; desbloquear contacto pede sessão.
 - **Critério:** SEO/descoberta vs. privacidade dos dados e simplicidade de autorização.
 - **Quando:** Sprint 2 do [plano de execução](./16-plano-de-execucao.md). **Impacto:** alto.
-- **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. “Para ti”, publicar e desbloquear contacto exigem sessão. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
+- **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. As correspondências passaram para `/matches` (route group `(app)`, protegido no `proxy.ts`), assim como publicar e desbloquear contacto. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` ou sign-in. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
 
 ### D31. Contactos e limites do plano gratuito
 - **Contexto:** hoje os contactos são devolvidos diretamente ao cliente; não há quota nem registo de desbloqueios.

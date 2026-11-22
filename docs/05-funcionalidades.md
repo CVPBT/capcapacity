@@ -145,7 +145,7 @@
 ## 8. DISC — Descoberta e pesquisa
 
 ### F-DISC-01 · Listagem pública de ofertas/empresas · `MVP`
-- **Descrição:** mercado, detalhe de oferta/necessidade e perfil de empresa acessíveis **sem sessão, só de leitura** (D30). Apenas publicações `ACTIVE`; contactos e a vista “Para ti” exigem sessão.
+- **Descrição:** mercado, detalhe de oferta/necessidade e perfil de empresa acessíveis **sem sessão, só de leitura** (D30). Apenas publicações `ACTIVE`; contactos e a área de correspondências (`/matches`) exigem sessão.
 - **Detalhe:** [09 §3](./09-frontend.md#3-mapa-de-páginas) e [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos).
 ### F-DISC-02 · Filtros básicos · `MVP`
 - **Descrição:** categoria filtrável no servidor, localização e atributos filtráveis sobre os resultados carregados; paginação por cursor com “carregar mais”.
@@ -153,6 +153,10 @@
 - **Descrição:** pesquisa sobre todo o catálogo `ACTIVE` com FTS pt-PT, `unaccent`, `pg_trgm`, sinónimos por categoria, ranking e paginação (`search.listings`). Implementa a Fase 0 de [17](./17-pesquisa-vector-search.md#15-rollout-faseado).
 ### F-DISC-04 · Pesquisa semântica · `Futuro`
 - **Descrição:** embeddings + `pgvector` (Fase 1, condicional à avaliação; ver [17](./17-pesquisa-vector-search.md#15-rollout-faseado)).
+
+### F-DISC-05 · Correspondências dedicadas · `MVP`
+- **Descrição:** `/matches` é a área autenticada de correspondências. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` (sessão) ou sign-in. Deep links `?listing=offer:{id}`, `?listing=need:{id}` e `?company={slug}` filtram a lista, mostram um chip de filtro ativo e podem ser limpos.
+- **Detalhe:** [09 §3.1](./09-frontend.md#31-descoberta-pública-e-pesquisa-d30-implementado) e [07 §6.5](./07-api.md#65-matching-e-acesso).
 
 ---
 

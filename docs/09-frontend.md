@@ -45,7 +45,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | Rota | Página | Tipo | Acesso |
 |---|---|---|---|
 | `/` | Landing page | RSC | Público |
-| `/market` | Mercado: tabs “Para ti”, Ofertas e Necessidades | RSC + Client | **Público** (só leitura); “Para ti” exige sessão |
+| `/market` | Mercado: tabs Ofertas e Necessidades | RSC + Client | **Público** (só leitura) |
 | `/offers/[id]` | Detalhe de oferta | RSC + Client | **Público** (só `ACTIVE`) |
 | `/needs/[id]` | Detalhe de necessidade | RSC + Client | **Público** (só `ACTIVE`) |
 | `/companies/[slug]` | Perfil público de empresa | RSC | **Público** (só conteúdo `ACTIVE`) |
@@ -56,6 +56,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/onboarding` | Onboarding (criar empresa) | RSC + form cliente | Autenticado |
 | `/account` | Definições de conta, segurança e privacidade | RSC + form cliente | Autenticado |
 | `/company` | Dashboard da empresa | RSC | Autenticado |
+| `/matches` | Correspondências da empresa (filtros por publicação ou empresa) | RSC + Client | Autenticado |
 | `/company/profile` | Perfil da empresa (nome, descrição, website, localização) | RSC + form cliente | Autenticado |
 | `/company/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
 | `/company/offers` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
@@ -75,14 +76,16 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/app/search` | Pesquisa avançada | Client | Autenticado — pós-MVP |
 | `/app/notifications` | Notificações interativas / chat | Client | Futuro |
 
-> **Redirects atuais:** `/offers` → `/market?tab=offers`, `/needs` → `/market?tab=needs`, `/discover` → `/market`, `/team` → `/company/team`, `/app/offers/*` → `/company/offers/*`, `/app/needs/*` → `/company/needs/*`.
+> **Redirects atuais:** `/offers` → `/market?tab=offers`, `/needs` → `/market?tab=needs`, `/discover` → `/market`, `/market?tab=forYou` → `/matches` (com sessão) ou `/sign-in?next=/matches` (visitante), `/team` → `/company/team`, `/app/offers/*` → `/company/offers/*`, `/app/needs/*` → `/company/needs/*`.
 
 > **Nota:** uma página pode ser RSC e conter um form cliente; a regra é não sobrepor controlo na **mesma região** do DOM.
 
 ### 3.1 Descoberta pública e pesquisa (D30 implementado)
 
-- **Shell separado:** o route group `(public)` tem header com Mercado/Ofertas/Necessidades + Entrar/Registar; a área `(app)` continua autenticada e `noindex`. `src/proxy.ts` protege `/account`, `/company`, `/onboarding`, `/accept-invitation`, etc., mas não o mercado.
-- **Só `ACTIVE`:** o mercado, os detalhes e o perfil de empresa usam procedures públicas com projeção explícita. Contactos, email, telefone e `metadata` nunca entram no payload; “Para ti” e desbloqueio de contacto pedem sessão.
+- **Shell separado:** o route group `(public)` tem header com Mercado e Como funciona + Entrar/Registar; a área `(app)` continua autenticada e `noindex`. `src/proxy.ts` protege `/account`, `/company`, `/matches`, `/onboarding`, `/accept-invitation`, etc., mas não o mercado.
+- **Só `ACTIVE`:** o mercado, os detalhes e o perfil de empresa usam procedures públicas com projeção explícita. Contactos, email, telefone e `metadata` nunca entram no payload; as correspondências (`/matches`) e o desbloqueio de contacto pedem sessão.
+- **Mercado vs. correspondências:** `/market` é público e tem só dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências vivem em `/matches`, na área autenticada, e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.
+- **CTAs de contacto:** no detalhe, uma sessão leva a `/matches?listing=...` e um visitante a `/sign-in?next=/offers/{id}` (ou `/needs/{id}`); no perfil de empresa, uma sessão leva a `/matches?company={slug}` e um visitante a `/sign-in?next=/companies/{slug}`. O destino é sanitizado por `safeNextPath`.
 - **Pesquisa no servidor:** `search.listings({ kind, q, categoryId, cursor, limit, sort })` corre FTS pt-PT + `unaccent` + `pg_trgm` sobre todo o catálogo `ACTIVE`. A UI faz debounce de 300 ms, guarda `q`, `category` e `sort` no URL e usa “Carregar mais” (cursor opaco, até 200 resultados).
 - **Filtros secundários:** tipo, material, capacidade mínima, certificações, temperatura e disponibilidade continuam a ser aplicados no cliente sobre as páginas já carregadas. A categoria, a pesquisa e a ordenação são server-side. Migrar os filtros JSONB para SQL fica registado como trabalho seguinte.
 - **SEO:** `generateMetadata` por publicação/empresa com canonical e alternates pt/en, Open Graph; `src/app/sitemap.ts` lista apenas conteúdo `ACTIVE` nos dois locales; `src/app/robots.ts` exclui APIs e área autenticada.
@@ -106,7 +109,7 @@ src/
 │   │   │   ├── help/
 │   │   │   └── legal/{privacidade,termos}/
 │   │   ├── (auth)/                 # entrar, registar, recuperar
-│   │   ├── (app)/                  # área autenticada (noindex)
+│   │   ├── (app)/                  # área autenticada (noindex): matches, company, admin
 │   │   │   └── admin/              # admin guardado por ADMIN_EMAILS
 │   │   ├── layout.tsx              # <html lang={locale}>
 │   │   └── page.tsx
