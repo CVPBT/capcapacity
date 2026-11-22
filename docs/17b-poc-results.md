@@ -255,3 +255,55 @@ Para fechar o PoC:
 - O baseline lexical do harness é mínimo (FTS + trigram), não o serviço final do Workstream A.
 - A latência foi medida numa máquina de desenvolvimento partilhada, com o modelo e a base quentes; a primeira execução (modelo frio) também ficou dentro do alvo, mas não é um SLA.
 - A avaliação usou apenas ofertas; a pesquisa de necessidades é suportada pelo código mas não foi pontuada no golden set.
+
+---
+
+## 9. Integração com o Workstream A
+
+O contrato foi desenhado para o router `search` continuar a pertencer ao Workstream A. O módulo de vector **não importa** o serviço lexical nem o router.
+
+### Assinatura
+
+```ts
+import { hybridSearch } from "@/server/modules/search/hybrid";
+
+const result = await hybridSearch({
+  db,
+  kind: input.kind,              // "offer" | "need"
+  query: input.q,
+  limit: input.limit,
+  categoryId: input.categoryId,
+  organizationId: input.organizationId, // só em pesquisa privada
+  scope: input.organizationId ? "organization" : "public",
+  model: config.model,           // EMBEDDING_MODEL
+  dimensions: config.dimensions, // EMBEDDING_DIMENSIONS
+  provider: getEmbeddingProvider(config),
+  lexicalSearch: async ({ kind, query, limit, categoryId }) => {
+    // A função do Workstream A pode devolver um array ou `{ items }`.
+    return searchListings({ kind, query, limit, categoryId });
+  },
+});
+
+// result.items: candidatos com rrfScore/lexicalRank/vectorRank
+// result.system: "lexical" | "hybrid"
+// result.degraded / result.degradedReason: fallback observável
+```
+
+- A projeção dos itens lexicais é responsabilidade do Workstream A; o híbrido não acrescenta campos privados, mas também não remove campos que A já devolveu.
+- Sem `organizationId`, o scope é público (cross-tenant por desenho, só `ACTIVE`).
+- Com `organizationId` e `scope="organization"`, o filtro é aplicado no CTE vetorial; sem `organizationId` a função lança erro.
+
+### Migração, flags e conflitos
+
+| Item | Valor |
+|---|---|
+| Migração | `prisma/migrations/20261122191401_vector_search` (aditiva) |
+| Tabelas | `offer_embeddings`, `need_embeddings`, `embedding_jobs` |
+| Env | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_MODEL_REVISION`, `EMBEDDING_DIMENSIONS`, `EMBEDDING_LOCAL_MODEL_ID`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_LOAD_TIMEOUT_MS`, `SEARCH_VECTOR_ENABLED`, `SEARCH_HYBRID_ENABLED` |
+| Schema | relações inversas `Offer.embeddings`/`Need.embeddings`; nenhuma coluna de domínio alterada |
+| Serviços | hunks de enqueue em `offers/service.ts` e `needs/service.ts` (create/update/archive) |
+| Dependência | `@huggingface/transformers` + `allowBuilds` em `pnpm-workspace.yaml` |
+
+**Nota de build (E/main agent):** o provider local usa `await import("@huggingface/transformers")` para não descarregar o modelo no build. Se o Next tentar empacotar o `onnxruntime-node` nativo, adicionar `@huggingface/transformers` (e/ou `onnxruntime-node`) a `serverExternalPackages` no `next.config.ts` — ficheiro do Workstream E, por isso não foi alterado aqui. Alternativa operacional: correr a inferência de queries num processo de serving local; o pipeline de jobs já é um processo separado.
+
+**Conflitos esperados:** `prisma/schema.prisma` (relações), `offers/service.ts`/`needs/service.ts` (hunks de escrita), `package.json`/`pnpm-lock.yaml`/`pnpm-workspace.yaml`, `.env.example`. O Workstream A pode criar `src/server/modules/search/service.ts` e o router; este worktree não lhes toca.

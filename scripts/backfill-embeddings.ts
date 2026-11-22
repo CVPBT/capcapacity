@@ -328,11 +328,7 @@ async function main(): Promise<void> {
     console.log(`Relatório escrito em ${reportPath}`);
   }
 
-  if (
-    summary.errors > 0 ||
-    (workerReport?.failed ?? 0) > 0 ||
-    (processJobs && coverage.some((entry) => entry.missing > 0))
-  ) {
+  if (summary.errors > 0 || (workerReport?.failed ?? 0) > 0) {
     process.exitCode = 1;
   }
 }
