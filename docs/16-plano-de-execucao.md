@@ -63,7 +63,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 | **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 | ✅ |
 | **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | ✅ WS A (a integrar) |
 | **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | 🚧 WS C |
-| **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | 🚧 WS D |
+| **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | ✅ WS D |
 | **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 | 🚧 WS E |
 | **P0** | Pesquisa lexical (Fase 0) | Pesquisa no servidor com acentos/gralhas/sinónimos | 5–8 dias | Sprint 2 | ✅ WS A (a integrar) |
 | **P1** | Pesquisa vetorial local (Fase 1) | pgvector + e5-small + híbrido + avaliação | 8–12 dias | P0 | 🚧 WS B |
@@ -256,21 +256,21 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ### Administração
 
-- [ ] Guard de admin (D34) no `proxy.ts` e nas procedures (nunca só na UI).
-- [ ] `/admin`: visão geral mínima.
-- [ ] `/admin/categories`: CRUD de categorias e definições de atributos (F-CAT-03), com validação.
-- [ ] Moderação mínima (F-ADMIN-02): arquivar/ocultar publicações; registar motivo.
-- [ ] Testes de autorização: utilizador normal recebe 403.
+- [x] Guard de admin (D34) no layout de `/admin` e nas procedures (nunca só na UI). `ADMIN_EMAILS` com falha fechada; 404 na UI e `FORBIDDEN` no tRPC.
+- [x] `/admin`: visão geral real (empresas, ofertas, necessidades, correspondências, desbloqueios e atividade recente).
+- [x] `/admin/categories`: CRUD de categorias e definições de atributos (F-CAT-03), com Zod, normalização e erros claros.
+- [x] Moderação mínima (F-ADMIN-02): arquivar publicações com motivo obrigatório; auditoria `ModerationAction` idempotente.
+- [x] Testes de autorização: utilizador normal recebe `FORBIDDEN`; página admin devolve 404.
 
 ### Legal e suporte
 
-- [ ] `/legal/privacidade` e `/legal/termos` (conteúdo real, não placeholder).
-- [ ] `/help` com contactos e FAQ curta.
-- [ ] Links no footer; páginas em `pt` e `en`.
-- [ ] Rever exportação/eliminação de conta e prazos de retenção.
-- [ ] Se houver analytics/cookies, adicionar aviso e base legal.
+- [x] `/legal/privacidade` e `/legal/termos` (conteúdo real, não placeholder).
+- [x] `/help` com contactos e FAQ curta.
+- [x] Links no footer; páginas em `pt` e `en`.
+- [x] Rever exportação/eliminação de conta e prazos de retenção (docs/10 §13).
+- [x] Sem analytics/cookies não essenciais: não é necessário banner; requisitos de uma futura introdução documentados.
 
-**Critérios de saída:** catálogo editável sem deploy; páginas legais publicadas e ligadas.
+**Critérios de saída:** catálogo editável sem deploy; páginas legais publicadas e ligadas. ✅
 
 ---
 

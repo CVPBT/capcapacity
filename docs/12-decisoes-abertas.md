@@ -12,7 +12,7 @@
 
 ---
 
-## 2. Resolvidas pela mudança de stack
+## 2. Resolvidas
 
 | ID | Tema | Decisão | Data |
 |---|---|---|---|
@@ -22,6 +22,7 @@
 | D6 | Hashing de palavras-passe | **Better Auth** (algoritmo seguro por omissão) | 2026-10-18 |
 | D7 | Armazenamento de sessões | **Better Auth** com sessões em base de dados | 2026-10-18 |
 | D21 | Gestor de pacotes | **pnpm** | 2026-10-18 |
+| D34 | Identidade de administrador da plataforma | **Allowlist `ADMIN_EMAILS`**, normalizada e com falha fechada | 2026-11-22 |
 
 ### D1. Ferramenta de migrações — resolvida
 - **Decisão:** Prisma Migrate.
@@ -56,7 +57,7 @@
 | **Fase 2** | D5 (estratégia de IDs), D24 (base de dados de teste) |
 | **Fase 3** | D8 (email em dev), D22 (papéis/access control), D25 (rate limiting) |
 | **Fase 4/5** | D9 (formato dos pesos), D10 (estratégia de cálculo), D23 (serialização de Decimal) |
-| **Fase 6** | D11 (pagamentos), D12 (modelo comercial), D31 (contactos/limites), D32 (email), D35 (verificação de email) |
+| **Fase 6** | D11 (pagamentos), D12 (modelo comercial), D30 (acesso público), D31 (contactos/limites), D32 (email), D35 (verificação de email) |
 | **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker), D33 (runtime), D34 (admin) |
 | **Pós-MVP** | D17 (PostGIS), D18 (pgvector), D19 (serviço Python de IA), D20 (microserviços), D28 (tradução de conteúdo) |
 
@@ -221,12 +222,11 @@
 - **Critério:** compatibilidade com Prisma/Better Auth, ligações persistentes, rollback simples.
 - **Quando:** Sprint 5. **Impacto:** médio.
 
-### D34. Identidade de administrador da plataforma
-- **Contexto:** o catálogo precisa de edição sem deploy e não existe noção de “admin da plataforma” (distinto dos papéis de empresa).
-- **Opções:** allowlist por env · campo `platformRole` no utilizador · tabela de administradores.
-- **Proposta por omissão:** **allowlist `ADMIN_EMAILS`** no MVP.
-- **Critério:** simplicidade e auditoria; migrar para campo/tabela quando houver mais admins.
-- **Quando:** Sprint 4. **Impacto:** médio.
+### D34. Identidade de administrador da plataforma — resolvida
+- **Decisão:** **allowlist `ADMIN_EMAILS`** no MVP, separada por vírgulas, normalizada (trim + minúsculas).
+- **Falha fechada:** sem a variável, ou com a lista vazia, não existe nenhum administrador.
+- **Implementação (Sprint 4, 2026-11-22):** `src/server/platform/admin.ts`, `platformAdminProcedure` em `src/server/api/trpc.ts` e guard no layout/páginas `/admin`. A UI devolve 404 fora da allowlist; as procedures devolvem `FORBIDDEN`.
+- **Consequência:** os papéis de empresa (`owner`/`admin`/…​) continuam a ser apenas para organizações; não há `platformRole` na base de dados. Migrar para tabela de admins quando houver necessidade de delegação/auditoria de papéis.
 
 ### D35. Enforcement de verificação de email
 - **Contexto:** `requireEmailVerification` estava desligado para não bloquear o desenvolvimento.

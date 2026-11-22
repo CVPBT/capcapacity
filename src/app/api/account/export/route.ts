@@ -131,6 +131,22 @@ export async function GET() {
       }),
     ]);
 
+  // Ações de moderação em que o utilizador foi o administrador. Os registos
+  // são mantidos para auditoria após a eliminação da conta, mas os dados
+  // pessoais do próprio administrador são-lhe exportáveis.
+  const moderationActions = await db.moderationAction.findMany({
+    where: { adminUserId: userId },
+    select: {
+      id: true,
+      entityKind: true,
+      entityId: true,
+      action: true,
+      reason: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
   const payload = {
     exportedAt: new Date().toISOString(),
     user,
@@ -139,6 +155,7 @@ export async function GET() {
     memberships,
     invitations,
     matchAccess,
+    moderationActions,
   };
 
   const date = new Date().toISOString().slice(0, 10);

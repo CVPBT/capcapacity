@@ -139,6 +139,17 @@ sessão válida?
 
 Papéis: `owner`, `admin`, `member`, `viewer` ([01 §6](./01-visao-geral.md#6-atores-e-papéis)).
 
+### 8.1 Administração da plataforma (D34)
+
+O administrador da plataforma é distinto dos papéis de empresa. No MVP é definido por allowlist:
+
+- `ADMIN_EMAILS` contém emails separados por vírgulas; são normalizados (trim + minúsculas) e entradas sem `@` são ignoradas.
+- **Falha fechada:** sem `ADMIN_EMAILS`, ou com a lista vazia, ninguém é administrador.
+- `src/server/platform/admin.ts` é o único leitor da variável; não é importado por Client Components.
+- `platformAdminProcedure` (`src/server/api/trpc.ts`) exige sessão e allowlist e devolve `FORBIDDEN` fora dela. Todas as procedures de `/admin` usam-na.
+- O layout e cada página de `/admin` voltam a validar a allowlist no servidor (`requirePlatformAdmin`). A UI devolve **404** para não revelar a existência da área; esconder links não é autorização.
+- Não há `platformRole` na base de dados; migrar para campo/tabela quando a allowlist deixar de ser suficiente.
+
 ---
 
 ## 9. Exposição de dados protegidos e contactos
@@ -180,8 +191,12 @@ O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. 
 ## 11. Registos, auditoria e privacidade
 
 - Logs estruturados com `requestId`; **sem** dados sensíveis ([04 §10](./04-principios-implementacao.md#10-logging-e-observabilidade)).
-- Eventos auditáveis (proposta, tabela `audit_logs`): autenticação, alterações de permissão, desbloqueios, alterações de dados de empresa.
-- Retenção de logs definida antes de produção.
+- Eventos auditáveis: autenticação, alterações de permissão, desbloqueios e alterações de dados de empresa.
+- **Moderação (Sprint 4):** a tabela `moderation_actions` (`ModerationAction`) guarda `adminUserId`, `adminEmail`, `entityKind` (`OFFER`/`NEED`), `entityId`, `action` (`ARCHIVE`), `reason` e `createdAt`. A ação e o novo estado (`ARCHIVED`) são escritos na mesma transação.
+- A chave única `(entityKind, entityId, action)` torna o arquivo idempotente: repetir o pedido devolve o registo existente e não duplica auditoria. O motivo é obrigatório (mínimo 3 caracteres após trim) tanto no router como no serviço.
+- Os registos não têm relação com `User`: sobrevivem à eliminação da conta do administrador e não são apagados em cascata com a organização. A retenção é uma decisão operacional (alvo: 24 meses) documentada em §13.3.
+- As mutações do catálogo (`/admin/categories`) são registadas no log do servidor, sem PII; ainda não existe tabela de auditoria genérica.
+- Retenção de logs definida antes de produção (ver §13.3).
 
 ---
 
@@ -194,13 +209,49 @@ O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. 
 
 ---
 
-## 13. RGPD e requisitos legais (nota inicial)
+## 13. RGPD, retenção e transparência
 
-- Definir finalidade e base legal para dados de contacto.
-- Minimização: recolher apenas o necessário.
-- Direito de acesso/eliminação: prever mecanismo de exportação/eliminação de conta.
-- Páginas legais (privacidade, termos) publicadas antes de uso real e **localizadas** ([09 §10](./09-frontend.md#10-i18n-e-formatação)).
-- **Nota:** isto é um esboço técnico, não aconselhamento jurídico; revisão legal formal é necessária antes de produção ([11 — Fase 7](./11-planeamento.md#fase-7--preparação-para-produção)).
+> Esta secção descreve a implementação técnica. Não é aconselhamento jurídico; a revisão formal é necessária antes de produção ([11 — Fase 7](./11-planeamento.md#fase-7--preparação-para-produção)).
+
+### 13.1 Dados, finalidades e minimização
+
+- **Conta:** nome, email, hash da palavra-passe (Better Auth), locale, verificação de email, datas e metadados de sessão.
+- **Empresa:** nome, slug, descrição, website, localização, setor/dimensão quando fornecidos e contactos profissionais.
+- **Publicações:** ofertas/necessidades, categoria, atributos `JSONB`, estado e datas.
+- **Matching e contactos:** correspondências calculadas, acessos (`match_access`) e desbloqueios; os contactos só saem após verificação de autorização.
+- **Finalidades:** execução do contrato (conta e serviço), interesse legítimo (segurança, prevenção de abuso, operação), obrigações legais e resposta a pedidos.
+- **Minimização:** não há analytics, publicidade, pagamentos nem upload de ficheiros no MVP; os logs e o export não incluem segredos (palavras-passe, tokens de sessão).
+
+### 13.2 Exportação e eliminação de conta (implementado)
+
+- **Exportação:** `GET /api/account/export` exige sessão e devolve JSON com utilizador, sessões (metadados), contas de autenticação, empresas/publicações a que pertence, convites, acessos de matching e ações de moderação em que foi administrador. Não inclui hashes de palavra-passe nem tokens.
+- **Eliminação:** a UI em `/account` usa `authClient.deleteUser`, que exige a palavra-passe e confirmação do email. O Better Auth remove `user`, `session` e `account` em cascata.
+- **Empresa:** `beforeDelete` liberta as organizações. Se o utilizador for o último membro, a organização é eliminada e as publicações, perfil, matches e acessos caem em cascata. Se houver outros membros, é garantido um `owner` e os dados da empresa mantêm-se.
+- **Auditoria:** `moderation_actions` não tem FK para `user`; os registos permanecem para auditoria/defesa de direitos. O `adminEmail` é mantido como parte do registo de auditoria. Um pedido de eliminação de administrador deve ser avaliado caso a caso (interesse legítimo vs. direito ao apagamento).
+
+### 13.3 Retenção
+
+| Dados | Retenção implementada/política |
+|---|---|
+| Conta e perfil | Enquanto a conta estiver ativa; remoção imediata na BD principal após eliminação |
+| Empresa e publicações | Enquanto a empresa existir; cascata quando o último membro elimina a conta |
+| Sessões | Até expirarem ou serem revogadas |
+| `match_access` / correspondências | Enquanto a organização existir |
+| `moderation_actions` | Alvo operacional: 24 meses após a ação; limpeza a agendar na operação |
+| Cópias de segurança | Até 30 dias após a eliminação na BD principal (runbook de produção) |
+| Logs técnicos | Até 30 dias, salvo incidente de segurança |
+
+### 13.4 Cookies e analytics
+
+- **Não há analytics, pixels de marketing nem cookies publicitários.** Não é necessário banner de consentimento nesta versão.
+- Cookies essenciais usados: sessão do Better Auth (`HttpOnly`, `Secure` em produção, `SameSite=Lax`) e preferência de idioma do `next-intl`.
+- **Se forem adicionados analytics/cookies não essenciais:** passa a ser necessário (a) base legal e consentimento prévio, (b) banner com aceitar/rejeitar e granularidade, (c) registo do consentimento e forma de o retirar, (d) atualização da política de privacidade e (e) revisão de transferências/subcontratantes. Nada disso deve ser ativado antes de estar implementado.
+
+### 13.5 Páginas legais e suporte
+
+- `/legal/privacidade`, `/legal/termos` e `/help` são públicas, em `pt` e `en`, e estão ligadas no footer público (`src/components/shared/site-footer.tsx`).
+- O conteúdo é renderizado a partir de `messages/{pt,en}.json` (sem `dangerouslySetInnerHTML`) e cobre dados, finalidades, retenção, direitos, subcontratantes, cookies, contas, publicações, contactos, uso aceitável, moderação, responsabilidade e lei aplicável.
+- Contactos publicados: `apoio@capcapacity.pt` (geral) e `privacidade@capcapacity.pt` (privacidade). Confirmar a caixa de correio real antes de produção.
 
 ---
 
@@ -215,6 +266,9 @@ O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. 
 - [ ] Rate limiting ativo em autenticação e procedures sensíveis.
 - [ ] Respostas não revelam existência de emails/recursos.
 - [ ] Testes de isolamento entre organizações existem e passam.
+- [x] Administração da plataforma exige allowlist no servidor; procedures devolvem 403 e a UI 404.
+- [x] Exportação e eliminação de conta revistas e documentadas; exportação inclui ações de moderação.
+- [x] Páginas legais e de ajuda publicadas em `pt`/`en` e ligadas no footer.
 - [ ] Sem segredos no repositório; `.env.example` sem valores reais.
 - [ ] Mensagens de erro e emails localizados sem revelar dados sensíveis.
 - [ ] Logs sem dados sensíveis.

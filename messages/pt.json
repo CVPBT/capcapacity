@@ -269,7 +269,7 @@
       "exportBody": "Descarrega um ficheiro JSON com os dados pessoais, publicações e acessos associados à tua conta.",
       "export": "Descarregar dados",
       "deleteTitle": "Eliminar conta",
-      "deleteBody": "Esta ação é definitiva. A conta, as sessões e os dados pessoais são eliminados.",
+      "deleteBody": "Esta ação é definitiva. A conta, as sessões e os dados pessoais são eliminados. Registos de auditoria podem ser conservados pelo período legalmente exigido.",
       "ownerNote": "Como proprietário, se fores o único membro da empresa, a empresa e as respetivas publicações também são eliminadas. Se houver outros membros, a propriedade passa para outro membro.",
       "confirmLabel": "Escreve o teu email para confirmar",
       "passwordLabel": "Palavra-passe",
@@ -443,7 +443,11 @@
     "market": "Mercado",
     "account": "Conta",
     "rights": "Todos os direitos reservados.",
-    "builtFor": "Para empresas industriais."
+    "builtFor": "Para empresas industriais.",
+    "legal": "Legal",
+    "privacy": "Privacidade",
+    "terms": "Termos",
+    "help": "Ajuda"
   },
   "Company": {
     "eyebrow": "Empresa",
@@ -603,5 +607,346 @@
     "unlockError": "Não foi possível obter o contacto. Tenta novamente.",
     "quotaRemaining": "{remaining} de {limit} desbloqueios disponíveis este mês",
     "quotaExhausted": "Atingiste o limite de desbloqueios deste mês. Tenta novamente no próximo mês."
+  },
+  "Admin": {
+    "metaTitle": "Administração — CapCapacity",
+    "eyebrow": "Administração",
+    "title": "Painel da plataforma",
+    "subtitle": "Opera o catálogo e modera publicações. O acesso é verificado no servidor pela allowlist ADMIN_EMAILS.",
+    "signedInAs": "Sessão:",
+    "nav": {
+      "label": "Secções de administração",
+      "overview": "Visão geral",
+      "categories": "Categorias",
+      "moderation": "Moderação"
+    },
+    "overview": {
+      "metaTitle": "Visão geral — Administração",
+      "title": "Visão geral",
+      "subtitle": "Números reais da plataforma e atividade recente.",
+      "stats": {
+        "organizations": "Empresas",
+        "offers": "Ofertas",
+        "needs": "Necessidades",
+        "matches": "Correspondências",
+        "contactUnlocks": "Contactos desbloqueados"
+      },
+      "activeCount": "{count} ativas",
+      "recentListings": "Publicações recentes",
+      "recentModeration": "Moderação recente",
+      "kind": {
+        "offer": "Oferta",
+        "need": "Necessidade"
+      },
+      "empty": "Sem atividade registada.",
+      "openModeration": "Abrir moderação",
+      "openCategories": "Gerir categorias",
+      "quotaNote": "Arquivar remove a publicação do mercado e fica registado na auditoria com motivo."
+    },
+    "categories": {
+      "metaTitle": "Categorias — Administração",
+      "title": "Catálogo de categorias",
+      "subtitle": "Cria e edita categorias e definições de atributos sem alterar código. As alterações são validadas no servidor.",
+      "createTitle": "Nova categoria",
+      "editTitle": "Editar categoria",
+      "empty": "Ainda não existem categorias. Cria a primeira.",
+      "loadError": "Não foi possível carregar o catálogo",
+      "loadErrorBody": "Tenta novamente. Se persistir, verifica a ligação à base de dados.",
+      "fields": {
+        "name": "Nome",
+        "slug": "Slug",
+        "slugHint": "Minúsculas, números e hífenes. Normalizado automaticamente.",
+        "description": "Descrição"
+      },
+      "save": "Guardar categoria",
+      "saving": "A guardar…",
+      "cancel": "Cancelar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleting": "A eliminar…",
+      "usage": "{offers} ofertas · {needs} necessidades",
+      "deleteBlocked": "Não é possível eliminar uma categoria com publicações associadas.",
+      "confirmDeleteCategory": "Eliminar esta categoria e as suas definições de atributos?",
+      "attributesTitle": "Atributos",
+      "attributeEmpty": "Sem atributos definidos.",
+      "addAttribute": "Adicionar atributo",
+      "editAttribute": "Editar",
+      "deleteAttribute": "Eliminar",
+      "confirmDeleteAttribute": "Eliminar esta definição de atributo? Os valores já guardados nas publicações não são alterados.",
+      "required": "Obrigatório",
+      "filterable": "Filtrável",
+      "saveAttribute": "Guardar atributo",
+      "attributeFields": {
+        "name": "Nome",
+        "key": "Chave",
+        "keyHint": "Identificador técnico em camelCase. Normalizado (ex.: \"Tipo de produção\" → tipoDeProducao).",
+        "dataType": "Tipo de dados",
+        "unit": "Unidade (opcional)",
+        "isRequired": "Obrigatório",
+        "isFilterable": "Filtrável",
+        "validationRules": "Regras de validação (JSON, opcional)",
+        "validationRulesPlaceholder": "{\"min\": 1, \"max\": 100000}",
+        "validationRulesHint": "Chaves suportadas: min, max, minLength, maxLength, options. options só para STRING/ARRAY; min/max só para NUMBER/INTEGER; minLength/maxLength só para STRING."
+      },
+      "dataTypes": {
+        "STRING": "Texto",
+        "NUMBER": "Número",
+        "INTEGER": "Inteiro",
+        "BOOLEAN": "Booleano",
+        "ARRAY": "Lista",
+        "OBJECT": "Objeto",
+        "DATE": "Data"
+      },
+      "errors": {
+        "invalidJson": "JSON inválido. Corrige as regras de validação."
+      }
+    },
+    "moderation": {
+      "metaTitle": "Moderação — Administração",
+      "title": "Moderação de publicações",
+      "subtitle": "Arquiva ofertas ou necessidades com um motivo obrigatório. A ação é idempotente e fica registada na auditoria.",
+      "tabsLabel": "Tipo de publicação",
+      "kinds": {
+        "OFFER": "Ofertas",
+        "NEED": "Necessidades"
+      },
+      "search": "Pesquisar",
+      "searchPlaceholder": "Título ou empresa",
+      "statusFilter": "Estado",
+      "allStatuses": "Todos os estados",
+      "statuses": {
+        "DRAFT": "Rascunho",
+        "ACTIVE": "Ativa",
+        "PAUSED": "Em pausa",
+        "ARCHIVED": "Arquivada"
+      },
+      "empty": "Sem publicações para estes filtros.",
+      "loadError": "Não foi possível carregar as publicações",
+      "loadErrorBody": "Tenta novamente.",
+      "archive": "Arquivar",
+      "alreadyArchivedNote": "Já está arquivada. Podes registar o motivo se ainda não existir auditoria.",
+      "reason": "Motivo (obrigatório)",
+      "reasonPlaceholder": "Explica porque esta publicação está a ser arquivada.",
+      "reasonHint": "Mínimo 3 caracteres. O motivo fica visível na auditoria.",
+      "confirmArchive": "Arquivar publicação",
+      "archiving": "A arquivar…",
+      "cancel": "Cancelar",
+      "archiveErrorTitle": "Não foi possível arquivar",
+      "result": {
+        "archived": "Publicação arquivada e registada na auditoria.",
+        "already": "A publicação já estava arquivada; não foi criado um novo registo."
+      },
+      "auditTitle": "Auditoria de moderação",
+      "auditEmpty": "Sem ações registadas.",
+      "auditError": "Não foi possível carregar a auditoria."
+    },
+    "errors": {
+      "title": "Não foi possível concluir a ação",
+      "generic": "Ocorreu um erro. Tenta novamente.",
+      "invalidInput": "Dados inválidos. Revê os campos e tenta novamente.",
+      "conflict": "Já existe um registo com estes dados.",
+      "precondition": "A ação não é permitida no estado atual.",
+      "FORBIDDEN": "Não tens permissão para esta ação.",
+      "UNAUTHORIZED": "A sessão expirou. Inicia sessão novamente.",
+      "ADMIN_FORBIDDEN": "Não tens permissão de administração.",
+      "CATEGORY_SLUG_EXISTS": "Já existe uma categoria com este slug.",
+      "CATEGORY_NOT_FOUND": "A categoria já não existe.",
+      "CATEGORY_HAS_LISTINGS": "Não é possível eliminar a categoria porque tem publicações associadas.",
+      "ATTRIBUTE_KEY_EXISTS": "Já existe um atributo com esta chave nesta categoria.",
+      "ATTRIBUTE_NOT_FOUND": "O atributo já não existe.",
+      "MODERATION_REASON_REQUIRED": "Indica um motivo com pelo menos 3 caracteres.",
+      "MODERATION_ENTITY_NOT_FOUND": "A publicação já não existe."
+    }
+  },
+  "Legal": {
+    "privacy": {
+      "metaTitle": "Política de privacidade — CapCapacity",
+      "metaDescription": "Que dados pessoais a CapCapacity recolhe, para que fins, durante quanto tempo e como exercer os teus direitos.",
+      "eyebrow": "Legal",
+      "title": "Política de privacidade",
+      "updated": "Última atualização: 22 de novembro de 2026",
+      "intro": "Esta política explica que dados pessoais a CapCapacity recolhe, para que fins, durante quanto tempo e que direitos tens. Aplica-se à plataforma em capcapacity.pt e às áreas autenticadas.",
+      "sections": {
+        "controller": {
+          "title": "Responsável pelo tratamento",
+          "body": "A CapCapacity é responsável pelo tratamento dos dados pessoais recolhidos na plataforma. Para questões de privacidade, contacta privacidade@capcapacity.pt."
+        },
+        "data": {
+          "title": "Dados que recolhemos",
+          "body": "Recolhemos apenas os dados necessários para operar a plataforma:",
+          "items": [
+            "Dados de conta: nome, email, palavra-passe protegida por hash, idioma e estado de verificação do email.",
+            "Dados de empresa: nome, descrição, website, localização, setor, dimensão e contactos profissionais que decidas indicar.",
+            "Publicações: ofertas e necessidades, categoria, atributos, estado e datas de criação e atualização.",
+            "Utilização: correspondências calculadas, desbloqueios de contacto e respetivas datas.",
+            "Dados técnicos: endereço IP, user agent, datas de sessão e registos necessários à segurança.",
+            "Comunicações: mensagens que nos envies para apoio ou privacidade."
+          ]
+        },
+        "purposes": {
+          "title": "Finalidades e fundamentos",
+          "body": "Tratamos os dados para prestar o serviço e gerir a conta (execução do contrato), proteger a plataforma e prevenir abuso (interesse legítimo), cumprir obrigações legais e responder a pedidos (obrigações legais e interesse legítimo). As correspondências são sugestões determinísticas: não tomam decisões com efeitos jurídicos sobre ti. Não usamos os teus dados para publicidade de terceiros."
+        },
+        "public": {
+          "title": "Publicações e contactos",
+          "body": "As publicações ativas podem ser visíveis publicamente. Os contactos profissionais só são revelados a membros autorizados da empresa e após um desbloqueio válido. Nunca enviamos contactos protegidos para o cliente antes da verificação de autorização."
+        },
+        "retention": {
+          "title": "Durante quanto tempo conservamos",
+          "body": "Aplicamos prazos proporcionais à finalidade:",
+          "items": [
+            "Conta e perfil: enquanto a conta estiver ativa. A eliminação da conta remove os dados pessoais e, quando és o último membro, os dados da empresa.",
+            "Publicações e empresa: enquanto a empresa existir. Se saíres e a empresa tiver outros membros, as publicações mantêm-se com a empresa.",
+            "Desbloqueios de contacto e correspondências: enquanto a empresa existir, para manter o histórico do serviço.",
+            "Registos de moderação: até 24 meses após a ação, para auditoria e defesa de direitos.",
+            "Sessões: até expirarem ou serem revogadas.",
+            "Cópias de segurança: até 30 dias após a eliminação na base de dados principal.",
+            "Registos técnicos: até 30 dias, salvo incidente de segurança que exija conservação por mais tempo."
+          ]
+        },
+        "sharing": {
+          "title": "Partilha e subcontratantes",
+          "body": "Não vendemos dados pessoais. Recorremos a fornecedores que tratam dados por nossa conta e com garantias contratuais: alojamento e base de dados gerida, envio de email transacional (Resend) e serviços estritamente necessários à operação. Quando um fornecedor trate dados fora do Espaço Económico Europeu, usamos mecanismos legais adequados. Podemos divulgar dados se a lei ou uma autoridade competente o exigir."
+        },
+        "cookies": {
+          "title": "Cookies e analytics",
+          "body": "Usamos apenas cookies essenciais: sessão autenticada (HttpOnly, SameSite=Lax) e preferência de idioma. Não usamos Google Analytics, pixels de marketing nem cookies publicitários. Por isso, não mostramos banner de consentimento. Se no futuro introduzirmos analytics ou cookies não essenciais, passaremos a pedir consentimento prévio, descreveremos as categorias e atualizaremos esta política."
+        },
+        "security": {
+          "title": "Segurança",
+          "body": "Aplicamos controlos de acesso no servidor, palavras-passe com hash gerido pelo Better Auth, TLS em produção e acesso restrito à base de dados. Nenhum sistema é totalmente isento de risco. Se detetares uma vulnerabilidade ou incidente, contacta-nos de imediato."
+        },
+        "rights": {
+          "title": "Os teus direitos",
+          "body": "Tens o direito de aceder, retificar, eliminar, limitar e opor-te ao tratamento, pedir a portabilidade e retirar consentimento quando aplicável. Podes exportar os teus dados e eliminar a conta em /account. Responderemos no prazo legal. Podes apresentar reclamação à CNPD — Comissão Nacional de Proteção de Dados.",
+          "items": [
+            "Acesso e portabilidade: descarrega uma cópia em /account.",
+            "Eliminação: usa a opção de eliminar conta em /account.",
+            "Retificação e outros pedidos: escreve para privacidade@capcapacity.pt."
+          ]
+        },
+        "changes": {
+          "title": "Alterações a esta política",
+          "body": "Podemos atualizar esta política para refletir mudanças no serviço ou na lei. Alterações materiais são comunicadas na plataforma ou por email. A data no topo indica a versão em vigor."
+        }
+      },
+      "contactTitle": "Contacto",
+      "contactBody": "Para exercer direitos ou esclarecer dúvidas de privacidade, escreve para privacidade@capcapacity.pt. Para questões gerais de utilização, consulta a página de ajuda.",
+      "helpCta": "Ir para a Ajuda"
+    },
+    "terms": {
+      "metaTitle": "Termos de utilização — CapCapacity",
+      "metaDescription": "Condições de utilização da CapCapacity: contas, publicações, contactos, uso aceitável e responsabilidade.",
+      "eyebrow": "Legal",
+      "title": "Termos de utilização",
+      "updated": "Última atualização: 22 de novembro de 2026",
+      "intro": "Estes termos regulam o acesso e a utilização da plataforma CapCapacity. Ao criar uma conta ou utilizar o serviço, aceitas estes termos. Se não concordares, não utilizes a plataforma.",
+      "sections": {
+        "object": {
+          "title": "Objeto do serviço",
+          "body": "A CapCapacity é uma plataforma B2B que liga empresas com capacidade industrial disponível a empresas que procuram essa capacidade. A plataforma facilita a descoberta, publicação e contacto; não é parte nos contratos celebrados entre empresas e não garante a qualidade, disponibilidade ou cumprimento das publicações."
+        },
+        "account": {
+          "title": "Conta e empresa",
+          "body": "Para publicar precisas de uma conta e de uma empresa. Deves fornecer informação verdadeira, manter as credenciais seguras e ser maior de idade com poderes para representar a empresa. No MVP, cada utilizador só pode pertencer a uma empresa. Podes eliminar a conta em /account."
+        },
+        "content": {
+          "title": "Conteúdo e publicações",
+          "body": "És responsável pelo conteúdo que publicas e por garantir que tens direitos para o fazer. As publicações devem descrever capacidade real e não podem induzir em erro, violar direitos de terceiros ou a lei. Podemos arquivar publicações que violem estes termos."
+        },
+        "contacts": {
+          "title": "Contactos e limites",
+          "body": "Os contactos profissionais estão protegidos. O acesso é concedido a membros autorizados da empresa e sujeito a limites. Atualmente, o plano gratuito permite 3 ofertas e 3 necessidades não arquivadas e 5 desbloqueios de contacto por mês, por empresa. Os contactos obtidos só podem ser usados para avaliar e negociar oportunidades legítimas; é proibido revender, fazer scraping ou enviar comunicações não solicitadas."
+        },
+        "acceptable": {
+          "title": "Uso aceitável",
+          "body": "Não podes:",
+          "items": [
+            "Publicar conteúdo falso, enganoso, ilícito ou que viole direitos de propriedade intelectual.",
+            "Tentar contornar autenticação, autorização, quotas ou limites de acesso.",
+            "Extrair dados em massa, fazer scraping ou automatizar pedidos sem autorização.",
+            "Introduzir malware, interferir com a segurança ou sobrecarregar a plataforma.",
+            "Assediar, ameaçar ou discriminar outras pessoas ou empresas.",
+            "Fazer-te passar por outra pessoa ou empresa."
+          ]
+        },
+        "moderation": {
+          "title": "Moderação e suspensão",
+          "body": "Podemos rever, arquivar ou ocultar conteúdo com um motivo registado e suspender contas que violem estes termos. A moderação é auditada com o administrador, a data e o motivo. Não monitorizamos previamente todas as publicações, pelo que a existência de conteúdo não implica aprovação."
+        },
+        "ip": {
+          "title": "Propriedade intelectual",
+          "body": "O conteúdo que publicas continua a ser teu. Concedes à CapCapacity uma licença não exclusiva para alojar, reproduzir e mostrar esse conteúdo na plataforma, pelo tempo necessário à prestação do serviço. A marca, o código e o design da plataforma pertencem à CapCapacity ou aos seus licenciantes."
+        },
+        "liability": {
+          "title": "Limitação de responsabilidade",
+          "body": "Na máxima medida permitida por lei, a plataforma é fornecida \"como está\". Não garantimos correspondências, negócios ou resultados. Não somos responsáveis por danos indiretos, perda de lucros ou atos de outros utilizadores. Nada nestes termos limita responsabilidade que não possa ser limitada por lei."
+        },
+        "changes": {
+          "title": "Alterações e cessação",
+          "body": "Podemos alterar o serviço e estes termos; alterações materiais serão comunicadas na plataforma ou por email. Podes cessar a utilização a qualquer momento. Podemos suspender ou terminar o acesso em caso de violação destes termos."
+        },
+        "law": {
+          "title": "Lei aplicável",
+          "body": "Estes termos regem-se pela lei portuguesa. Litígios são submetidos aos tribunais portugueses competentes, sem prejuízo de normas imperativas aplicáveis. Para questões sobre estes termos, contacta apoio@capcapacity.pt."
+        }
+      },
+      "contactTitle": "Contacto",
+      "contactBody": "Para dúvidas sobre estes termos, escreve para apoio@capcapacity.pt. Para questões de privacidade, consulta a política de privacidade.",
+      "helpCta": "Ir para a Ajuda"
+    }
+  },
+  "Help": {
+    "metaTitle": "Ajuda — CapCapacity",
+    "metaDescription": "Perguntas frequentes sobre conta, empresa, publicações, correspondências, contactos e privacidade na CapCapacity.",
+    "eyebrow": "Suporte",
+    "title": "Como podemos ajudar?",
+    "intro": "Respostas curtas às dúvidas mais comuns. Se não encontrares o que precisas, contacta-nos.",
+    "faqTitle": "Perguntas frequentes",
+    "faq": {
+      "account": {
+        "question": "Como crio uma conta e uma empresa?",
+        "answer": "Cria conta em /sign-up e indica o nome da empresa no onboarding. No MVP, cada utilizador pertence a uma única empresa. Podes completar o perfil da empresa em /company/profile."
+      },
+      "publish": {
+        "question": "Como publico uma oferta ou necessidade?",
+        "answer": "Em /company/offers ou /company/needs, escolhe a categoria e preenche os atributos obrigatórios. Podes guardar como rascunho ou publicar como ativa. O plano gratuito permite 3 ofertas e 3 necessidades não arquivadas por empresa."
+      },
+      "contacts": {
+        "question": "Porque não vejo os contactos de uma empresa?",
+        "answer": "Os contactos são protegidos. Só são revelados a membros autorizados da empresa, depois de um desbloqueio válido e dentro do limite mensal (5 por empresa no plano gratuito). O contacto deve ser usado apenas para avaliar a oportunidade."
+      },
+      "matches": {
+        "question": "Como funcionam as correspondências?",
+        "answer": "As correspondências são calculadas no servidor a partir da categoria, atributos e estado das publicações. Mostram compatibilidade, cobertura e confiança, mas são sugestões: não garantem que o negócio se concretize."
+      },
+      "archive": {
+        "question": "O que acontece quando uma publicação é arquivada?",
+        "answer": "Deixa de aparecer no mercado e não pode receber novos contactos. Os dados mantêm-se associados à empresa e o histórico de contactos é preservado. Podes criar uma nova publicação quando precisares."
+      },
+      "data": {
+        "question": "Como exporto ou elimino os meus dados?",
+        "answer": "Em /account podes descarregar um ficheiro JSON com os teus dados e eliminar a conta. Se fores o último membro da empresa, a empresa e as publicações associadas também são eliminadas. Consulta a política de privacidade para prazos de conservação."
+      },
+      "cookies": {
+        "question": "A plataforma usa cookies ou analytics?",
+        "answer": "Apenas cookies essenciais: sessão autenticada e preferência de idioma. Não usamos analytics, pixels de marketing nem cookies publicitários, por isso não existe banner de consentimento."
+      },
+      "moderation": {
+        "question": "Como reporto uma publicação ou comportamento abusivo?",
+        "answer": "Escreve para apoio@capcapacity.pt com a ligação da publicação, uma descrição do problema e, se possível, capturas de ecrã. A moderação pode arquivar conteúdo com um motivo registado na auditoria."
+      }
+    },
+    "contactTitle": "Contactos",
+    "contactBody": "Respondemos normalmente em até 2 dias úteis. Inclui o email da tua conta e a ligação da página, quando aplicável.",
+    "supportLabel": "Apoio geral",
+    "supportEmail": "apoio@capcapacity.pt",
+    "privacyLabel": "Privacidade e dados",
+    "privacyEmail": "privacidade@capcapacity.pt",
+    "responseTime": "Horário de resposta: dias úteis, até 2 dias.",
+    "legalLinksTitle": "Documentos legais",
+    "privacyLink": "Política de privacidade",
+    "termsLink": "Termos de utilização",
+    "accountCta": "Gerir conta e dados"
   }
 }
