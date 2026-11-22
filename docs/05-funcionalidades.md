@@ -113,9 +113,11 @@
 ### F-OFF-01 · Criar oferta · `MVP`
 - **Descrição:** publicar capacidade disponível com categoria, título, descrição e atributos.
 - **Requisitos:** validar atributos obrigatórios da categoria; guardar em `JSONB`.
+- **Implementado:** Sprint 6. O ponto de entrada é `/company/publish` (“Tenho capacidade disponível”); as rotas `/company/offers/new` continuam a funcionar. O formulário mostra a quota usada (“2/3 publicações”) e, quando está cheia, uma CTA para arquivar.
 
 ### F-OFF-02 · Editar / arquivar oferta · `MVP`
 - **Descrição:** atualizar dados e mudar estado (`DRAFT`, `ACTIVE`, `PAUSED`, `ARCHIVED`).
+- **Implementado:** Sprint 6. O estado inclui “Em pausa”; arquivar exige confirmação com o nome da publicação e a consequência (sai do mercado e liberta quota). Publicações `ARCHIVED` ficam em leitura, sem editar nem arquivar.
 
 ### F-OFF-03 · Página pública da oferta · `MVP`
 - **Descrição:** vista pública com dados não protegidos.
@@ -134,8 +136,12 @@
 ## 7. NEED — Necessidades
 
 ### F-NEED-01 · Criar necessidade · `MVP`
+- **Descrição:** publicar uma necessidade com categoria, título, descrição e atributos.
+- **Implementado:** Sprint 6. Ponto de entrada em `/company/publish` (“Preciso de capacidade”); quota visível e CTA para arquivar quando o limite gratuito está cheio.
 ### F-NEED-02 · Editar / arquivar necessidade · `MVP`
+- **Descrição:** atualizar dados, pausar e arquivar com confirmação; `ARCHIVED` fica em leitura.
 ### F-NEED-03 · Formulário dinâmico por categoria · `MVP`
+- **Descrição:** campos gerados a partir de `attributeDefinitions`, com validação acessível e confirmação ao mudar de categoria.
 ### F-NEED-04 · Requisitos obrigatórios explícitos · `MVP`
 - **Descrição:** marcar quais atributos são **requisitos** (filtro duro) vs. **preferências**.
 - **Detalhe:** [08 §3](./08-matching.md#3-etapa-1--filtros-obrigatórios).
@@ -194,6 +200,7 @@
 
 ### F-BILL-01 · Limites da versão gratuita · `MVP`
 - **Descrição:** perfil, publicações limitadas, resultados e explicação limitada.
+- **Implementado:** Sprint 6. O limite (`FREE_PLAN_LIMITS.listingsPerKind`) aparece como “2/3 publicações” nas listas, no ponto de entrada e no formulário; arquivar liberta quota. A verificação autoritativa continua no servidor.
 - **Detalhe:** [08 §10](./08-matching.md#10-acesso-e-monetização).
 
 ### F-BILL-02 · Desbloqueio de contactos · `MVP`

@@ -59,10 +59,11 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/matches` | Correspondências da empresa (filtros por publicação ou empresa) | RSC + Client | Autenticado |
 | `/company/profile` | Perfil da empresa (nome, descrição, website, localização) | RSC + form cliente | Autenticado |
 | `/company/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
-| `/company/offers` | Ofertas da empresa | RSC + filtros cliente | Autenticado |
+| `/company/publish` | Ponto de entrada para publicar: oferta ou necessidade | RSC | Autenticado |
+| `/company/offers` | Ofertas da empresa, quota e ações | RSC | Autenticado |
 | `/company/offers/new` | Criar oferta (formulário dinâmico) | Client | Autenticado |
 | `/company/offers/[id]/edit` | Editar oferta | Client | Autenticado |
-| `/company/needs` | Necessidades da empresa | RSC + filtros cliente | Autenticado |
+| `/company/needs` | Necessidades da empresa, quota e ações | RSC | Autenticado |
 | `/company/needs/new` | Criar necessidade | Client | Autenticado |
 | `/company/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
 | `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
@@ -94,6 +95,14 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 ### 3.2 Área `/admin` (Sprint 4)
 
 As páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada página chamam `requirePlatformAdmin` (sessão + `ADMIN_EMAILS`) no servidor; fora da allowlist devolvem 404. As procedures `admin.*` usam `platformAdminProcedure` e devolvem `FORBIDDEN`. A interface nunca é a autoridade: esconder um link não protege nada.
+
+### 3.3 Publicação e gestão (Sprint 6)
+
+- **Um ponto de entrada:** `/company/publish` oferece duas escolhas — “Tenho capacidade disponível” → `/company/offers/new` e “Preciso de capacidade” → `/company/needs/new`. O company nav e os cabeçalhos das listas apontam para esta página; as rotas profundas continuam a funcionar.
+- **Quota visível:** as listas e o formulário de criação mostram “2/3 publicações”, calculado no servidor a partir de `FREE_PLAN_LIMITS` e de `offer.listMine`/`need.listMine` (rascunhos e pausadas contam; arquivadas não). Quando o limite está cheio, aparece uma CTA para a lista com as publicações a arquivar. A validação continua a ser feita no servidor.
+- **Estados explícitos:** o formulário inclui `DRAFT`, `ACTIVE` e `PAUSED`; o rótulo do botão segue a intenção (“Guardar rascunho”, “Publicar”, “Guardar como pausada”, “Guardar alterações”). Uma publicação `ARCHIVED` é apresentada em leitura, sem submit.
+- **Ações destrutivas:** arquivar abre uma confirmação nativa (`<dialog>`) com o nome da publicação e a consequência; nunca dispara num único clique. Publicações arquivadas não mostram editar/arquivar.
+- **Sem perda silenciosa:** mudar de categoria com atributos preenchidos pede confirmação antes de limpar os valores.
 
 ---
 
@@ -237,8 +246,11 @@ Para ofertas e necessidades (Client Components):
 2. Gerar campos conforme `dataType` (`STRING`, `NUMBER`, `INTEGER`, `BOOLEAN`, `ARRAY`, `OBJECT`, `DATE`).
 3. Aplicar `isRequired` e `validationRules` no cliente **e** no servidor.
 4. Suportar arranjo dinâmico de listas (ex.: `materials`, `certifications`).
-5. Mostrar o que falta; permitir guardar como `DRAFT`.
+5. Mostrar o que falta; permitir guardar como `DRAFT` ou `PAUSED`.
 6. Usar `react-hook-form` + `@hookform/resolvers/zod` (proposta) para integração com os schemas.
+7. Validar no clique (não desativar o submit como *gate*): atributos obrigatórios usam `required`, `aria-invalid` e `aria-describedby`; o erro aparece junto ao campo e o foco vai para o primeiro inválido.
+8. Distinguir o rótulo do botão: “Guardar rascunho”, “Publicar”, “Guardar como pausada” ou “Guardar alterações”. Uma publicação `ARCHIVED` não tem submit.
+9. Pedir confirmação antes de mudar de categoria com valores preenchidos, para não apagar atributos em silêncio. Placeholders e mensagens vivem em `messages/pt.json` e `messages/en.json`.
 
 > A validação do cliente é conveniência; a **validação autoritativa é no servidor** ([04 §6](./04-principios-implementacao.md#6-validação)).
 
