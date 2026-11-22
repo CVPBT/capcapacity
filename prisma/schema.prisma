@@ -216,6 +216,7 @@ model Offer {
   description    String?
   attributes     Json        @default("{}") @db.JsonB
   status         OfferStatus @default(DRAFT)
+  publishedAt    DateTime?   @db.Timestamptz(3)
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
   matches        Match[]
@@ -224,6 +225,8 @@ model Offer {
   @@index([organizationId])
   @@index([categoryId])
   @@index([status])
+  @@index([status, categoryId, createdAt(sort: Desc), id], map: "offers_status_category_createdAt_idx")
+  @@index([status, publishedAt(sort: Desc), id])
   @@map("offers")
 }
 
@@ -244,6 +247,7 @@ model Need {
   description    String?
   attributes     Json        @default("{}") @db.JsonB
   status         NeedStatus  @default(DRAFT)
+  publishedAt    DateTime?   @db.Timestamptz(3)
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
   matches        Match[]
@@ -252,6 +256,8 @@ model Need {
   @@index([organizationId])
   @@index([categoryId])
   @@index([status])
+  @@index([status, categoryId, createdAt(sort: Desc), id], map: "needs_status_category_createdAt_idx")
+  @@index([status, publishedAt(sort: Desc), id])
   @@map("needs")
 }
 

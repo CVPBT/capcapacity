@@ -933,6 +933,9 @@ async function main() {
       throw new Error(`Referência inválida na oferta "${offer.title}".`);
     }
 
+    const status = offer.status ?? "ACTIVE";
+    const createdAt = daysAgo(offer.ageDays);
+
     await prisma.offer.create({
       data: {
         id: randomUUID(),
@@ -941,8 +944,9 @@ async function main() {
         title: offer.title,
         description: offer.description,
         attributes: offer.attributes as Prisma.InputJsonValue,
-        status: offer.status ?? "ACTIVE",
-        createdAt: daysAgo(offer.ageDays),
+        status,
+        createdAt,
+        publishedAt: status === "ACTIVE" ? createdAt : null,
       },
     });
   }
@@ -956,6 +960,9 @@ async function main() {
       throw new Error(`Referência inválida na necessidade "${need.title}".`);
     }
 
+    const status = need.status ?? "ACTIVE";
+    const createdAt = daysAgo(need.ageDays);
+
     await prisma.need.create({
       data: {
         id: randomUUID(),
@@ -964,8 +971,9 @@ async function main() {
         title: need.title,
         description: need.description,
         attributes: need.attributes as Prisma.InputJsonValue,
-        status: need.status ?? "ACTIVE",
-        createdAt: daysAgo(need.ageDays),
+        status,
+        createdAt,
+        publishedAt: status === "ACTIVE" ? createdAt : null,
       },
     });
   }

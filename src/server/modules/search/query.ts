@@ -1,5 +1,10 @@
 import { relatedTermsFor } from "./synonyms";
-import { SEARCH_MAX_OFFSET, type SearchKind, type SearchSort } from "./types";
+import {
+  SEARCH_MAX_OFFSET,
+  type SearchKind,
+  type SearchListingFilters,
+  type SearchSort,
+} from "./types";
 
 /**
  * Normalização lexical: Unicode → minúsculas → sem diacríticos → apenas
@@ -144,6 +149,69 @@ export function buildSearchQuery(
     tsQuery,
     hasFullText: tsQuery.length > 0,
   };
+}
+
+function cleanFilterValue(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.slice(0, 120) : undefined;
+}
+
+/**
+ * Normaliza os filtros antes de chegar ao SQL: trim, remoção de vazios e
+ * deduplicação de certificações. Valores inválidos são descartados em vez de
+ * produzirem um filtro que nunca corresponde.
+ */
+export function normalizeListingFilters(
+  filters: SearchListingFilters,
+): SearchListingFilters {
+  const normalized: SearchListingFilters = {};
+  const location = cleanFilterValue(filters.location);
+  const type = cleanFilterValue(filters.type);
+  const material = cleanFilterValue(filters.material);
+  const availability = cleanFilterValue(filters.availability);
+
+  if (location) normalized.location = location;
+  if (type) normalized.type = type;
+  if (material) normalized.material = material;
+  if (availability) normalized.availability = availability;
+
+  if (
+    typeof filters.minCapacity === "number" &&
+    Number.isFinite(filters.minCapacity) &&
+    filters.minCapacity >= 0
+  ) {
+    normalized.minCapacity = filters.minCapacity;
+  }
+
+  const certifications = [
+    ...new Set(
+      (filters.certifications ?? [])
+        .map((value) => cleanFilterValue(value))
+        .filter((value): value is string => value !== undefined),
+    ),
+  ].slice(0, 20);
+
+  if (certifications.length > 0) {
+    normalized.certifications = certifications;
+  }
+
+  if (filters.temperature === true) {
+    normalized.temperature = true;
+  }
+
+  return normalized;
+}
+
+export function hasListingFilters(filters: SearchListingFilters): boolean {
+  return Boolean(
+    filters.location ||
+      filters.type ||
+      filters.material ||
+      filters.availability ||
+      filters.minCapacity !== undefined ||
+      (filters.certifications && filters.certifications.length > 0) ||
+      filters.temperature,
+  );
 }
 
 export type SearchOrder = {

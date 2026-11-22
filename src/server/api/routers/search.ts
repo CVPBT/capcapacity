@@ -15,6 +15,8 @@ import {
  * responsabilidade do módulo `search`. `cursor` é opaco e devolvido pelo
  * servidor — não deve ser construído pelo cliente.
  */
+const filterText = z.string().trim().min(1).max(120);
+
 export const searchRouter = router({
   listings: publicProcedure
     .input(
@@ -30,6 +32,13 @@ export const searchRouter = router({
           .max(SEARCH_MAX_LIMIT)
           .default(SEARCH_DEFAULT_LIMIT),
         sort: z.enum(SEARCH_SORTS).optional(),
+        location: filterText.optional(),
+        type: filterText.optional(),
+        material: filterText.optional(),
+        minCapacity: z.number().min(0).max(1_000_000_000_000).optional(),
+        certifications: z.array(filterText).max(20).optional(),
+        temperature: z.boolean().optional(),
+        availability: filterText.optional(),
       }),
     )
     .query(({ ctx, input }) => searchListings({ db: ctx.db, input })),

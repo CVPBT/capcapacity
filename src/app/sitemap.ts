@@ -18,13 +18,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [offers, needs, organizations] = await Promise.all([
     db.offer.findMany({
       where: { status: "ACTIVE" },
-      select: { id: true, updatedAt: true },
-      orderBy: { updatedAt: "desc" },
+      select: { id: true, publishedAt: true, updatedAt: true },
+      orderBy: [
+        { publishedAt: { sort: "desc", nulls: "last" } },
+        { id: "asc" },
+      ],
     }),
     db.need.findMany({
       where: { status: "ACTIVE" },
-      select: { id: true, updatedAt: true },
-      orderBy: { updatedAt: "desc" },
+      select: { id: true, publishedAt: true, updatedAt: true },
+      orderBy: [
+        { publishedAt: { sort: "desc", nulls: "last" } },
+        { id: "asc" },
+      ],
     }),
     db.organization.findMany({
       where: {
@@ -55,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const offer of offers) {
       entries.push({
         url: absoluteUrl(localizedPath(locale, `/offers/${offer.id}`)),
-        lastModified: offer.updatedAt,
+        lastModified: offer.publishedAt ?? offer.updatedAt,
         changeFrequency: "weekly",
         priority: 0.7,
       });
@@ -64,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const need of needs) {
       entries.push({
         url: absoluteUrl(localizedPath(locale, `/needs/${need.id}`)),
-        lastModified: need.updatedAt,
+        lastModified: need.publishedAt ?? need.updatedAt,
         changeFrequency: "weekly",
         priority: 0.7,
       });

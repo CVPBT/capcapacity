@@ -10,22 +10,37 @@ import {
   buildSearchQuery,
   decodeSearchCursor,
   encodeSearchCursor,
+  hasListingFilters,
   InvalidSearchCursorError,
+  normalizeListingFilters,
   resolveSort,
 } from "./query";
 import {
   browseListings,
+  countSearchListings,
+  getFacets,
   hydrateListingsByIds,
   type RepositoryPage,
   searchListings as searchRepository,
 } from "./repository";
 import {
+  emptySearchFacets,
+  SEARCH_DEFAULT_LIMIT,
   SEARCH_MAX_OFFSET,
   type SearchListingsInput,
   type SearchListingsPage,
 } from "./types";
 
 type Db = PrismaClient;
+
+function emptyPage(): SearchListingsPage {
+  return {
+    items: [],
+    nextCursor: null,
+    total: 0,
+    facets: emptySearchFacets(),
+  };
+}
 
 /**
  * Pesquisa híbrida (lexical + vector, RRF k=60) com a mesma projeção pública
@@ -48,31 +63,45 @@ async function searchHybridPage(args: {
   const config = getEmbeddingConfig();
   const candidateLimit = Math.min(offset + limit + 1, SEARCH_MAX_OFFSET);
 
-  const result = await hybridSearch({
-    db,
-    kind,
-    query: rawQuery,
-    model: config.model,
-    dimensions: config.dimensions,
-    limit: candidateLimit,
-    categoryId,
-    scope: "public",
-    lexicalLimit: Math.min(Math.max(candidateLimit * 4, 20), SEARCH_MAX_OFFSET),
-    vectorLimit: Math.min(Math.max(candidateLimit * 4, 20), SEARCH_MAX_OFFSET),
-    lexicalSearch: async ({ limit: lexicalLimit }) => {
-      const lexical = await searchRepository({
-        db,
-        kind,
-        query: parsedQuery,
-        categoryId,
-        limit: lexicalLimit,
-        offset: 0,
-        sort: "relevance",
-      });
+  const [result, lexicalTotal] = await Promise.all([
+    hybridSearch({
+      db,
+      kind,
+      query: rawQuery,
+      model: config.model,
+      dimensions: config.dimensions,
+      limit: candidateLimit,
+      categoryId,
+      scope: "public",
+      lexicalLimit: Math.min(
+        Math.max(candidateLimit * 4, 20),
+        SEARCH_MAX_OFFSET,
+      ),
+      vectorLimit: Math.min(
+        Math.max(candidateLimit * 4, 20),
+        SEARCH_MAX_OFFSET,
+      ),
+      lexicalSearch: async ({ limit: lexicalLimit }) => {
+        const lexical = await searchRepository({
+          db,
+          kind,
+          query: parsedQuery,
+          categoryId,
+          limit: lexicalLimit,
+          offset: 0,
+          sort: "relevance",
+        });
 
-      return lexical.items;
-    },
-  });
+        return lexical.items;
+      },
+    }),
+    countSearchListings({
+      db,
+      kind,
+      query: parsedQuery,
+      categoryId,
+    }),
+  ]);
 
   const ids = result.items.slice(offset, offset + limit).map((item) => item.id);
   const items = await hydrateListingsByIds({ db, kind, ids });
@@ -80,6 +109,10 @@ async function searchHybridPage(args: {
   return {
     items,
     hasMore: result.items.length > offset + limit,
+    // O total do caminho híbrido parte do conjunto lexical (FTS/trigram). Se
+    // o vector acrescentar candidatos para lá desse conjunto, o máximo com o
+    // número de candidatos fundidos evita mostrar um total inferior aos itens.
+    total: Math.max(lexicalTotal, result.items.length),
   };
 }
 
@@ -105,17 +138,29 @@ export async function searchListings(args: {
   }
 
   if (offset >= SEARCH_MAX_OFFSET) {
-    return { items: [], nextCursor: null };
+    return emptyPage();
   }
 
-  const limit = Math.min(input.limit ?? 20, SEARCH_MAX_OFFSET - offset);
+  const limit = Math.min(
+    input.limit ?? SEARCH_DEFAULT_LIMIT,
+    SEARCH_MAX_OFFSET - offset,
+  );
 
   if (limit <= 0) {
-    return { items: [], nextCursor: null };
+    return emptyPage();
   }
 
   const rawQuery = input.q?.trim() ?? "";
   const hasQuery = rawQuery.length > 1;
+  const filters = normalizeListingFilters({
+    location: input.location,
+    type: input.type,
+    material: input.material,
+    minCapacity: input.minCapacity,
+    certifications: input.certifications,
+    temperature: input.temperature,
+    availability: input.availability,
+  });
 
   let categorySlug: string | null = null;
 
@@ -126,7 +171,7 @@ export async function searchListings(args: {
     });
 
     if (!category) {
-      return { items: [], nextCursor: null };
+      return emptyPage();
     }
 
     categorySlug = category.slug;
@@ -134,11 +179,20 @@ export async function searchListings(args: {
 
   const sort = resolveSort(input.sort, hasQuery);
   const query = buildSearchQuery(rawQuery, { categorySlug });
+  const facetsPromise = getFacets({
+    db,
+    kind: input.kind,
+    categoryId: input.categoryId,
+  });
 
   let page: RepositoryPage;
 
   if (hasQuery && query.hasFullText) {
+    // Com filtros explícitos, o caminho SQL lexical é a fonte de verdade: o
+    // vector search não recebe os filtros JSONB e poderia devolver itens que
+    // não os cumprem. O híbrido fica reservado à relevância sem filtros.
     const hybridEnabled =
+      !hasListingFilters(filters) &&
       sort === "relevance" &&
       isVectorSearchEnabled() &&
       isHybridSearchEnabled();
@@ -161,6 +215,7 @@ export async function searchListings(args: {
           kind: input.kind,
           query,
           categoryId: input.categoryId,
+          filters,
           limit,
           offset,
           sort,
@@ -172,6 +227,7 @@ export async function searchListings(args: {
         kind: input.kind,
         query,
         categoryId: input.categoryId,
+        filters,
         limit,
         offset,
         sort,
@@ -182,12 +238,14 @@ export async function searchListings(args: {
       db,
       kind: input.kind,
       categoryId: input.categoryId,
+      filters,
       limit,
       offset,
       sort: sort === "relevance" ? "recent" : sort,
     });
   }
 
+  const facets = await facetsPromise;
   const nextOffset = offset + limit;
 
   return {
@@ -196,5 +254,7 @@ export async function searchListings(args: {
       page.hasMore && nextOffset < SEARCH_MAX_OFFSET
         ? encodeSearchCursor(nextOffset)
         : null,
+    total: page.total,
+    facets,
   };
 }
