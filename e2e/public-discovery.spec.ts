@@ -163,7 +163,9 @@ test("o CTA de contacto leva o visitante ao sign-in", async ({
     await page.goto(`/pt/offers/${listing.id}`);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await page.getByRole("link", { name: "Entrar para desbloquear" }).click();
-    await expect(page).toHaveURL(/\/pt\/sign-in$/);
+    await expect(page).toHaveURL(
+      new RegExp(`/pt/sign-in\\?next=%2Foffers%2F${listing.id}$`),
+    );
 
     await visitor.close();
   } finally {

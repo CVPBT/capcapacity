@@ -93,22 +93,18 @@
     "clientArea": "Área reservada",
     "company": "Empresa",
     "discover": "Descobrir",
-    "market": "Mercado"
+    "market": "Mercado",
+    "matches": "Correspondências"
   },
   "Market": {
     "eyebrow": "Mercado",
     "title": "Mercado de capacidade",
-    "subtitle": "Explora ofertas e necessidades de outras empresas. As correspondências para a tua empresa aparecem primeiro.",
+    "subtitle": "Explora ofertas e necessidades de outras empresas. As tuas correspondências estão na área reservada.",
     "tabsLabel": "Vistas do mercado",
-    "forYou": "Para ti",
     "offers": "Ofertas",
     "needs": "Necessidades",
     "publishCta": "Publicar oferta",
-    "publishCtaGuest": "Publicar oferta",
-    "forYouGuestTitle": "Entra para ver as tuas correspondências",
-    "forYouGuestBody": "A vista “Para ti” compara as publicações da tua empresa com o resto do mercado. Cria conta ou entra para desbloquear contactos.",
-    "forYouGuestSignIn": "Entrar",
-    "forYouGuestSignUp": "Criar conta"
+    "publishCtaGuest": "Publicar oferta"
   },
   "AuthLayout": {
     "eyebrow": "Plataforma B2B de capacidade industrial",
@@ -555,7 +551,11 @@
     "eyebrow": "Descobrir",
     "title": "Correspondências",
     "subtitle": "Empresas cuja capacidade responde às tuas necessidades, e necessidades que a tua capacidade pode servir. Filtra por uma publicação ou vê tudo.",
-    "filterLabel": "Filtrar por publicação",
+    "filterLabel": "Filtrar correspondências",
+    "activeFilter": "Filtro ativo",
+    "clearFilter": "Limpar filtro",
+    "selectedListing": "Publicação selecionada",
+    "companyOption": "Empresa: {company}",
     "all": "Tudo",
     "allOffers": "Todas as ofertas",
     "allNeeds": "Todas as necessidades",

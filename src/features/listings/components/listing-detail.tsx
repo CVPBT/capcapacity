@@ -86,6 +86,11 @@ export default function ListingDetail({
   const marketPath =
     kind === "offer" ? "/market?tab=offers" : "/market?tab=needs";
   const detailPath = kind === "offer" ? "/offers" : "/needs";
+  const contactPath = `/matches?listing=${kind}:${listing.id}`;
+  const signInPath = `/sign-in?next=${encodeURIComponent(
+    `${detailPath}/${listing.id}`,
+  )}`;
+  const contactHref = isAuthenticated ? contactPath : signInPath;
   const kindLabel = kind === "offer" ? t("offers") : t("needs");
   const published = new Intl.DateTimeFormat(
     locale === "pt" ? "pt-PT" : "en-GB",
@@ -126,6 +131,17 @@ export default function ListingDetail({
               </p>
             ) : null}
           </header>
+
+          <Link
+            href={contactHref}
+            className={buttonVariants({
+              size: "lg",
+              className: "w-full lg:hidden",
+            })}
+          >
+            <LockKeyhole aria-hidden="true" className="size-4" />
+            {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
+          </Link>
 
           <section className="flex flex-col gap-4">
             <div className="flex items-baseline justify-between gap-4">
@@ -329,10 +345,7 @@ export default function ListingDetail({
               </a>
             ) : null}
 
-            <Link
-              href={isAuthenticated ? marketPath : "/sign-in"}
-              className={buttonVariants({ size: "lg" })}
-            >
+            <Link href={contactHref} className={buttonVariants({ size: "lg" })}>
               <LockKeyhole aria-hidden="true" className="size-4" />
               {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
             </Link>

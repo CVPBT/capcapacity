@@ -218,10 +218,12 @@ output: {
 | Procedure | Tipo | Descrição |
 |---|---|---|
 | `match.filters` | query | Ofertas/necessidades ativas da organização (para filtros) |
-| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo; inclui `contactUnlocked` |
+| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo; inclui `contactUnlocked`. A UI `/matches` pede `{ scope: "all" }` e filtra no cliente por `offerId`/`needId`/`company` para suportar deep links de publicações próprias ou de contraparte |
 | `match.contactQuota` | query | Quota mensal de desbloqueios: usado, limite e restante |
 | `match.contact` | query | Contacto protegido do par, apenas com acesso válido |
 | `match.unlockContact` | mutation | Desbloqueia o contacto do par (idempotente, com quota) |
+
+`match.list` continua a exigir sessão + organização ativa (`organizationProcedure`). Os deep links de `/matches` são parâmetros de apresentação — `listing=offer:{id}`, `listing=need:{id}` (ou `offer`/`need`) e `company={slug}` — e não alteram o contrato da procedure. O detalhe encaminha para `/matches?listing=...` com sessão e para `/sign-in?next=/offers/{id}` (ou `/needs/{id}`) sem sessão; a empresa usa `/matches?company={slug}` ou `/sign-in?next=/companies/{slug}`.
 
 ### 6.6 Faturação e administração
 | Procedure | Tipo | Descrição |
