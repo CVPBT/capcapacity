@@ -180,10 +180,11 @@ beforeAll(async () => {
     category: otherCategoryId,
   });
 
-  for (let index = 1; index <= 7; index += 1) {
+  for (let index = 1; index <= 51; index += 1) {
     await createOffer({
       key: `page${index}`,
       title: `Paginação teste ${index}`,
+      category: otherCategoryId,
     });
   }
 
@@ -289,7 +290,7 @@ describe("pesquisa lexical", () => {
     expect(page.items.map((item) => item.id)).not.toContain(ids.otherCategory);
   });
 
-  it("pagina de forma estável, sem duplicados", async () => {
+  it("pagina de forma estável, sem duplicados, acima de 48 itens", async () => {
     const seen: string[] = [];
     let cursor: string | undefined;
     let pages = 0;
@@ -297,16 +298,16 @@ describe("pesquisa lexical", () => {
     do {
       const page = await searchListings({
         db,
-        input: { kind: "offer", q: "paginacao", limit: 3, cursor },
+        input: { kind: "offer", q: "paginacao", limit: 10, cursor },
       });
 
       seen.push(...page.items.map((item) => item.id));
       cursor = page.nextCursor ?? undefined;
       pages += 1;
-    } while (cursor && pages < 10);
+    } while (cursor && pages < 20);
 
-    expect(seen).toHaveLength(7);
-    expect(new Set(seen).size).toBe(7);
+    expect(seen).toHaveLength(51);
+    expect(new Set(seen).size).toBe(51);
     expect(cursor).toBeUndefined();
   });
 
