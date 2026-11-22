@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { absoluteUrl, siteUrl } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 
 /**
  * Rotas privadas fora do índice. O mercado, detalhes e perfis de empresa são
@@ -26,6 +26,5 @@ export default function robots(): MetadataRoute.Robots {
       ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
-    host: siteUrl(),
   };
 }
