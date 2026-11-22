@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   organizationProcedure,
-  protectedProcedure,
+  publicProcedure,
   router,
 } from "@/server/api/trpc";
 import {
@@ -78,7 +78,7 @@ export const offerRouter = router({
       }),
     ),
 
-  listPublic: protectedProcedure
+  listPublic: publicProcedure
     .input(
       z.object({
         categoryId: z.string().optional(),
@@ -88,7 +88,7 @@ export const offerRouter = router({
     )
     .query(({ ctx, input }) => listPublicOffers({ db: ctx.db, ...input })),
 
-  byId: protectedProcedure
+  byId: publicProcedure
     .input(z.object({ id: z.string().min(1) }))
     .query(({ ctx, input }) => getOfferById({ db: ctx.db, id: input.id })),
 });

@@ -1,7 +1,13 @@
 {
   "Metadata": {
     "title": "CapCapacity — B2B Capacity Sharing Platform",
-    "description": "Connects companies that have available capacity with companies that need it."
+    "description": "Connects companies that have available capacity with companies that need it.",
+    "marketTitle": "Capacity market",
+    "marketDescription": "Browse capacity offers and needs across companies. Active listings only, with search that handles accents, synonyms and typos.",
+    "offerNotFound": "Offer not found",
+    "needNotFound": "Need not found",
+    "companyNotFound": "Company not found",
+    "companyFallbackDescription": "Public profile of this company on CapCapacity: active capacity offers and needs."
   },
   "HomePage": {
     "eyebrow": "B2B industrial market",
@@ -96,7 +102,13 @@
     "tabsLabel": "Market views",
     "forYou": "For you",
     "offers": "Offers",
-    "needs": "Needs"
+    "needs": "Needs",
+    "publishCta": "Publish offer",
+    "publishCtaGuest": "Publish offer",
+    "forYouGuestTitle": "Sign in to see your matches",
+    "forYouGuestBody": "The “For you” view compares your company's listings with the rest of the market. Create an account or sign in to unlock contacts.",
+    "forYouGuestSignIn": "Sign in",
+    "forYouGuestSignUp": "Create account"
   },
   "AuthLayout": {
     "eyebrow": "B2B industrial capacity platform",
@@ -325,6 +337,7 @@
     "allLocations": "All locations",
     "sortBy": "Sort by",
     "sortMatch": "Best match",
+    "sortRelevance": "Relevance",
     "sortRecent": "Most recent",
     "sortCapacity": "Largest capacity",
     "sortDistance": "Nearest",
@@ -335,6 +348,7 @@
     "activeFilters": "{count, plural, one {# active filter} other {# active filters}}",
     "search": "Search",
     "searchPlaceholder": "Title, description or category",
+    "searchScope": "Searches the entire active catalogue, including accents, synonyms and typo tolerance.",
     "distanceLabel": "Distance",
     "distance": "{km} km away",
     "distanceAny": "Whole country",
@@ -371,6 +385,10 @@
     "needsSubtitle": "What companies are looking for. Filter by category and open each need to see the details.",
     "loading": "Loading results",
     "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "resultsLoaded": "{count, plural, =0 {No results} one {# result loaded} other {# results loaded}}",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "endOfResults": "You've reached the end of the results.",
     "errorTitle": "Could not load results",
     "errorBody": "Check your connection and try again.",
     "retry": "Try again",
@@ -402,6 +420,9 @@
     "contactLockedTitle": "Protected contact",
     "contactLockedBody": "Contacts are shared through matches. Check your matches to unlock this company's contact.",
     "contactLockedCta": "View matches",
+    "contactGuestTitle": "Sign in to see the contact",
+    "contactGuestBody": "This company's contact is unlocked through matches. Sign in or create an account to continue.",
+    "contactGuestCta": "Sign in to unlock",
     "contactLockedNote": "We never reveal contacts without server-side authorization."
   },
   "Footer": {

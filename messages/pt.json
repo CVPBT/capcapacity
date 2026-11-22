@@ -1,7 +1,13 @@
 {
   "Metadata": {
     "title": "CapCapacity — Plataforma B2B de Partilha de Capacidade",
-    "description": "Liga empresas com capacidade disponível a empresas que precisam dessa capacidade."
+    "description": "Liga empresas com capacidade disponível a empresas que precisam dessa capacidade.",
+    "marketTitle": "Mercado de capacidade",
+    "marketDescription": "Explora ofertas e necessidades de capacidade entre empresas. Só publicações ativas, com pesquisa por acentos, sinónimos e gralhas.",
+    "offerNotFound": "Oferta não encontrada",
+    "needNotFound": "Necessidade não encontrada",
+    "companyNotFound": "Empresa não encontrada",
+    "companyFallbackDescription": "Perfil público desta empresa na CapCapacity: ofertas e necessidades de capacidade ativas."
   },
   "HomePage": {
     "eyebrow": "Mercado industrial B2B",
@@ -96,7 +102,13 @@
     "tabsLabel": "Vistas do mercado",
     "forYou": "Para ti",
     "offers": "Ofertas",
-    "needs": "Necessidades"
+    "needs": "Necessidades",
+    "publishCta": "Publicar oferta",
+    "publishCtaGuest": "Publicar oferta",
+    "forYouGuestTitle": "Entra para ver as tuas correspondências",
+    "forYouGuestBody": "A vista “Para ti” compara as publicações da tua empresa com o resto do mercado. Cria conta ou entra para desbloquear contactos.",
+    "forYouGuestSignIn": "Entrar",
+    "forYouGuestSignUp": "Criar conta"
   },
   "AuthLayout": {
     "eyebrow": "Plataforma B2B de capacidade industrial",
@@ -325,6 +337,7 @@
     "allLocations": "Todas as localizações",
     "sortBy": "Ordenar por",
     "sortMatch": "Melhor match",
+    "sortRelevance": "Relevância",
     "sortRecent": "Mais recentes",
     "sortCapacity": "Maior capacidade",
     "sortDistance": "Mais próximas",
@@ -335,6 +348,7 @@
     "activeFilters": "{count, plural, one {# filtro ativo} other {# filtros ativos}}",
     "search": "Pesquisar",
     "searchPlaceholder": "Título, descrição ou categoria",
+    "searchScope": "Pesquisa em todo o catálogo ativo, com acentos, sinónimos e tolerância a gralhas.",
     "distanceLabel": "Distância",
     "distance": "a {km} km",
     "distanceAny": "Todo o país",
@@ -371,6 +385,10 @@
     "needsSubtitle": "O que as empresas procuram. Filtra por categoria e abre cada necessidade para ver os detalhes.",
     "loading": "A carregar resultados",
     "results": "{count, plural, =0 {Sem resultados} one {# resultado} other {# resultados}}",
+    "resultsLoaded": "{count, plural, =0 {Sem resultados} one {# resultado carregado} other {# resultados carregados}}",
+    "loadMore": "Carregar mais",
+    "loadingMore": "A carregar mais…",
+    "endOfResults": "Chegaste ao fim dos resultados.",
     "errorTitle": "Não foi possível carregar",
     "errorBody": "Verifica a ligação e tenta novamente.",
     "retry": "Tentar novamente",
@@ -402,6 +420,9 @@
     "contactLockedTitle": "Contacto protegido",
     "contactLockedBody": "Os contactos são partilhados através de correspondências. Consulta as tuas correspondências para desbloquear o contacto desta empresa.",
     "contactLockedCta": "Ver correspondências",
+    "contactGuestTitle": "Entra para ver o contacto",
+    "contactGuestBody": "O contacto desta empresa é desbloqueado através das correspondências. Entra ou cria conta para continuar.",
+    "contactGuestCta": "Entrar para desbloquear",
     "contactLockedNote": "Nunca mostramos contactos sem autorização no servidor."
   },
   "Footer": {

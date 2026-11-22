@@ -6,17 +6,13 @@ import { routing } from "./i18n/routing";
 const intlMiddleware = createMiddleware(routing);
 
 // Segmentos protegidos (sem o prefixo de locale), do route group `(app)`.
+// `market`, `offers`, `needs`, `companies` e `discover` são públicos (D30).
 const PROTECTED_SEGMENTS = [
   "app",
   "account",
   "onboarding",
   "team",
   "company",
-  "companies",
-  "market",
-  "offers",
-  "needs",
-  "discover",
   "accept-invitation",
 ];
 

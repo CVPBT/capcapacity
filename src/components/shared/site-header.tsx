@@ -19,6 +19,24 @@ function SiteHeader() {
           className="hidden items-center gap-1 lg:flex"
         >
           <Link
+            href="/market"
+            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+          >
+            {t("market")}
+          </Link>
+          <Link
+            href="/market?tab=offers"
+            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+          >
+            {t("offers")}
+          </Link>
+          <Link
+            href="/market?tab=needs"
+            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+          >
+            {t("needs")}
+          </Link>
+          <Link
             href="/#how-it-works"
             className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
           >
@@ -59,6 +77,24 @@ function SiteHeader() {
 
             <div className="absolute top-[calc(100%+0.75rem)] right-0 z-40 w-64 rounded-lg border border-border bg-surface p-2 shadow-md">
               <nav aria-label={t("mainNav")} className="flex flex-col">
+                <Link
+                  href="/market"
+                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
+                >
+                  {t("market")}
+                </Link>
+                <Link
+                  href="/market?tab=offers"
+                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
+                >
+                  {t("offers")}
+                </Link>
+                <Link
+                  href="/market?tab=needs"
+                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
+                >
+                  {t("needs")}
+                </Link>
                 <Link
                   href="/#how-it-works"
                   className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"

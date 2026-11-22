@@ -1,16 +1,31 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import MarketTabs from "@/features/market/components/market-tabs";
+import { Link } from "@/i18n/navigation";
+import { publicPageMetadata } from "@/lib/seo";
 import { auth } from "@/server/auth";
-import { requireSession } from "@/server/auth/session";
 
 type Props = {
   params: Promise<{ locale: string }>;
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+
+  return publicPageMetadata({
+    locale,
+    path: "/market",
+    title: t("marketTitle"),
+    description: t("marketDescription"),
+  });
+}
 
 export default async function MarketPage({ params }: Props) {
   return (
@@ -23,9 +38,10 @@ export default async function MarketPage({ params }: Props) {
 async function MarketContent({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations("Market");
-  const session = await requireSession(locale);
+  const session = await auth.api.getSession({ headers: await headers() });
+  const isAuthenticated = Boolean(session?.user);
 
-  if (!session.session.activeOrganizationId) {
+  if (isAuthenticated && !session?.session.activeOrganizationId) {
     const organizations = await auth.api.listOrganizations({
       headers: await headers(),
     });
@@ -39,13 +55,22 @@ async function MarketContent({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex max-w-[65ch] flex-col gap-1">
-        <p className="label-tech">{t("eyebrow")}</p>
-        <h1 className="text-h2">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex max-w-[65ch] flex-col gap-1">
+          <p className="label-tech">{t("eyebrow")}</p>
+          <h1 className="text-h2">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        </div>
+
+        <Link
+          href={isAuthenticated ? "/company/offers/new" : "/sign-up"}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          {isAuthenticated ? t("publishCta") : t("publishCtaGuest")}
+        </Link>
       </div>
 
-      <MarketTabs />
+      <MarketTabs authenticated={isAuthenticated} />
     </div>
   );
 }

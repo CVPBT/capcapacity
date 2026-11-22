@@ -1,39 +1,74 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
+import { cache, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ListingDetail, {
   type ListingDetailData,
 } from "@/features/listings/components/listing-detail";
+import {
+  noIndexMetadata,
+  publicPageMetadata,
+  truncateDescription,
+} from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
 };
 
-export default async function NeedDetailPage({ params }: Props) {
+const loadOffer = cache(async (id: string) => {
+  const caller = await createCaller();
+  return caller.offer.byId({ id });
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, id } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+  const offer = await loadOffer(id);
+
+  if (!offer) {
+    return noIndexMetadata(t("offerNotFound"));
+  }
+
+  const description = truncateDescription(
+    offer.description,
+    t("marketDescription"),
+  );
+
+  return publicPageMetadata({
+    locale,
+    path: `/offers/${offer.id}`,
+    title: offer.title,
+    description,
+    type: "article",
+  });
+}
+
+export default async function OfferDetailPage({ params }: Props) {
   return (
     <Suspense fallback={<DetailSkeleton />}>
-      <NeedContent params={params} />
+      <OfferContent params={params} />
     </Suspense>
   );
 }
 
-async function NeedContent({ params }: Props) {
+async function OfferContent({ params }: Props) {
   const { locale, id } = await params;
   const caller = await createCaller();
-  const need = await caller.need.byId({ id });
+  const offer = await loadOffer(id);
 
-  if (!need) {
+  if (!offer) {
     notFound();
   }
 
-  const related = await caller.need.listPublic({
-    categoryId: need.categoryId,
+  const related = await caller.offer.listPublic({
+    categoryId: offer.categoryId,
     limit: 4,
   });
 
   const similar = related.items
-    .filter((item) => item.id !== need.id)
+    .filter((item) => item.id !== offer.id)
     .slice(0, 3)
     .map((item) => ({
       id: item.id,
@@ -47,8 +82,8 @@ async function NeedContent({ params }: Props) {
 
   return (
     <ListingDetail
-      kind="need"
-      listing={need as unknown as ListingDetailData}
+      kind="offer"
+      listing={offer as unknown as ListingDetailData}
       similar={similar}
       locale={locale}
     />
