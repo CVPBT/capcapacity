@@ -6,7 +6,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 
 ## 1. Estado e âmbito desta documentação
 
-- **Fase:** Fases 0–5 implementadas; **Fase 6 (monetização) em curso**. O plano de trabalho detalhado está em [16 — Plano de execução](./16-plano-de-execucao.md).
+- **Fase:** Fases 0–6 implementadas (MVP autenticado fechado). **Sprints 2–5 e pesquisa (Fases 0–1) em execução paralela**, organizados em [18 — Execução paralela](./18-execucao-paralela.md); o plano original está em [16 — Plano de execução](./16-plano-de-execucao.md).
 - **Stack de referência:** Next.js (App Router) + TypeScript, tRPC, Prisma, Better Auth, PostgreSQL, Tailwind CSS + shadcn/ui.
 - **Objetivo:** servir de contrato interno entre quem concebe, implementa e revê o projeto.
 - **Manutenção:** qualquer decisão que altere comportamento deve ser refletida aqui **antes** de chegar ao código (ver [Princípios de Implementação](./04-principios-implementacao.md#13-documentação-e-evolução)).
@@ -34,6 +34,15 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | 14 | [Design system](./14-design-system.md) | Tokens, componentes e regras visuais |
 | 15 | [Mockups do MVP](./15-mockups-mvp.md) | Ecrãs essenciais e dados de demonstração |
 | 16 | [Plano de execução](./16-plano-de-execucao.md) | O que fazer a seguir, por sprint, com critérios de aceitação |
+| 17 | [Pesquisa e vector search](./17-pesquisa-vector-search.md) | Research, decisão, arquitetura e custos da pesquisa híbrida |
+| 17a | [PoC de vector search](./17a-vector-search-poc.md) | Plano de PoC, golden set e critérios go/no-go |
+| 18 | [Execução paralela](./18-execucao-paralela.md) | Quadro canónico de tarefas, 5 workstreams, donos de ficheiros e gates de integração |
+
+### ADRs
+
+| # | Decisão | Estado |
+|---|---|---|
+| [0001](./adr/0001-vector-search.md) | Pesquisa vetorial: lexical primeiro, pgvector condicional, sem vector DB dedicado | `proposed` |
 
 ---
 

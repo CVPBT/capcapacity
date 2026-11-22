@@ -5,6 +5,8 @@
 > **Objetivo:** chegar a um repositório em que `lint`, `typecheck`, testes e `build` passam de forma reproduzível, o MVP está funcionalmente fechado e existe um caminho claro para produção.
 >
 > **Regra:** cada sprint termina com o repositório verde e um PR revisto. Nenhum sprint começa com o anterior a meio.
+>
+> **Estado em 2026-11-22:** Sprints 0 e 1 fechados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) estão organizados em cinco workstreams paralelos no [documento 18](./18-execucao-paralela.md), que é o quadro operacional canónico a partir desta data.
 
 ---
 
@@ -55,16 +57,18 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 
 ## 4. Visão geral dos sprints
 
-| Sprint | Nome | Resultado | Estimativa | Depende de |
-|---|---|---|---|---|
-| **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — |
-| **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 |
-| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 |
-| **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 |
-| **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 |
-| **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 |
+| Sprint | Nome | Resultado | Estimativa | Depende de | Estado |
+|---|---|---|---|---|---|
+| **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — | ✅ |
+| **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 | ✅ |
+| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | 🚧 WS A |
+| **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | 🚧 WS C |
+| **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | 🚧 WS D |
+| **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 | 🚧 WS E |
+| **P0** | Pesquisa lexical (Fase 0) | Pesquisa no servidor com acentos/gralhas/sinónimos | 5–8 dias | Sprint 2 | 🚧 WS A |
+| **P1** | Pesquisa vetorial local (Fase 1) | pgvector + e5-small + híbrido + avaliação | 8–12 dias | P0 | 🚧 WS B |
 
-**Ordem recomendada:** 0 → 1 → 2 → 3 → 4 → 5. Os sprints 2 e 3 podem correr em paralelo depois do 1; o 4 depende do modelo de admin.
+**Ordem de integração (2026-11-22):** 0 → 1 → (A = Sprint 2 + P0) → (B = P1) → C → D → E. Detalhe, donos de ficheiros e gates em [18 — Execução paralela](./18-execucao-paralela.md).
 
 ---
 
@@ -205,6 +209,8 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ## 7. Sprint 2 — Descoberta pública (2–3 dias)
 
+> **Execução:** Workstream A em [18 §4](./18-execucao-paralela.md#workstream-a--descoberta-pública--pesquisa-lexical-sprint-2--fase-0), incluindo a Fase 0 da pesquisa.
+
 **Objetivo:** decidir e implementar D30. Se o produto é uma plataforma de descoberta, as publicações têm de ser indexáveis e visíveis sem login.
 
 - [ ] Mover detalhe de oferta/necessidade e perfil de empresa para `(public)`.
@@ -223,6 +229,8 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ## 8. Sprint 3 — Email e autenticação de produção (2–3 dias)
 
+> **Execução:** Workstream C em [18 §4](./18-execucao-paralela.md#workstream-c--email-de-produção-e-autenticação-sprint-3).
+
 **Objetivo:** fechar F-NOTIF-01/F-I18N-02 e preparar verificação de email.
 
 - [ ] Implementar adaptador de email real (D32) atrás de `sendEmail`; manter o log em dev.
@@ -238,6 +246,8 @@ Ficheiro: `src/features/listings/format.ts`.
 ---
 
 ## 9. Sprint 4 — Administração, legal e suporte (2–4 dias)
+
+> **Execução:** Workstream D em [18 §4](./18-execucao-paralela.md#workstream-d--administração-legal-e-suporte-sprint-4).
 
 **Objetivo:** permitir operar o catálogo e cumprir requisitos mínimos de transparência.
 
@@ -262,6 +272,8 @@ Ficheiro: `src/features/listings/format.ts`.
 ---
 
 ## 10. Sprint 5 — Preparação para produção (4–6 dias)
+
+> **Execução:** Workstream E em [18 §4](./18-execucao-paralela.md#workstream-e--preparação-para-produção-sprint-5).
 
 **Objetivo:** Fase 7 do planeamento.
 
@@ -289,6 +301,14 @@ Ficheiro: `src/features/listings/format.ts`.
 - [ ] HTTPS, headers de segurança (CSP, HSTS, frame-ancestors) e revisão de dependências.
 
 **Critérios de saída:** deploy reproduzível, observável e recuperável; checklist de segurança assinada.
+
+### 10.1 Pesquisa (Fases 0–1) — em paralelo com os Sprints 2–5
+
+A pesquisa deixou de ser “Futuro”: o [documento 17](./17-pesquisa-vector-search.md) fixou a decisão (lexical primeiro, pgvector condicional) e o [17a](./17a-vector-search-poc.md) o plano de PoC. A execução está dividida:
+
+- **Fase 0 (lexical)** no Workstream A: FTS pt-PT, `unaccent`, `pg_trgm`, sinónimos, ranking, `search.listings`.
+- **Fase 1 (vector local)** no Workstream B: `multilingual-e5-small`, pgvector exato, jobs em Postgres, RRF, golden set e avaliação.
+- **Casos B/C e Fase 2** continuam no backlog, dependentes de evidência (ver [17 §14.3](./17-pesquisa-vector-search.md#143-caso-b--recall-semântico-no-matching) e [§15](./17-pesquisa-vector-search.md#15-rollout-faseado)).
 
 ---
 

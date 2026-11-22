@@ -120,9 +120,9 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 > A persistência de `Match`/`MatchAccess` e o acesso a contactos por correspondência entram na Fase 6 (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
 
-### Fase 6 — Monetização
+### Fase 6 — Monetização ✅
 
-> **MVP concluído.** Limites do plano gratuito e desbloqueio de contactos implementados (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
+> **MVP concluído.** Limites do plano gratuito e desbloqueio de contactos implementados (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)). Subscrições e pagamentos continuam pós-MVP.
 
 **MVP — limites e desbloqueio:**
 - [x] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)): 3 ofertas + 3 necessidades não arquivadas e 5 desbloqueios/mês.
@@ -136,7 +136,9 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 **Critérios de saída (MVP):** ✅ desbloqueio verificado no servidor; ✅ contactos nunca expostos sem autorização; ✅ testes de isolamento, quota e E2E.
 
-### Fase 7 — Preparação para produção
+### Fase 7 — Preparação para produção (Workstream E)
+
+> Execução detalhada em [18 — Execução paralela](./18-execucao-paralela.md#workstream-e--preparação-para-produção-sprint-5).
 
 - [ ] Testes unitários e de integração abrangentes.
 - [ ] Testes de autorização e isolamento entre empresas.

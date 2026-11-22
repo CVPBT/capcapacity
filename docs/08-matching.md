@@ -23,6 +23,8 @@
 
 ---
 
+> **Estado da implementação (2026-11):** o código atual (`matching/service.ts` e `score.ts`) seleciona candidatos por `status`, categoria e organização, e pontua os atributos da categoria. Capacidade, localização e certificações só entram se forem atributos pontuados; ainda não há filtro geográfico. Os pesos são 1,5 (obrigatório) / 1 (opcional) no código, e `confidence = coverage`. Este documento descreve o **alvo**; as diferenças estão listadas em [17 §2.5](./17-pesquisa-vector-search.md#25-matching-em-uma-página).
+
 ## 2. Pipeline
 
 ```mermaid
