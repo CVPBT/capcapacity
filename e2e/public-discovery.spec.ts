@@ -115,7 +115,9 @@ test("um visitante vê o mercado e o detalhe sem sessão", async ({
     await expect(
       page.getByRole("heading", { name: "Mercado de capacidade" }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
+    await expect(
+      page.locator("header").getByRole("link", { name: "Entrar", exact: true }),
+    ).toBeVisible();
 
     const listingLink = page.getByRole("link", { name: title, exact: true });
     await expect(listingLink).toBeVisible();
