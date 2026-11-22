@@ -155,7 +155,14 @@
     "goalNeedBody": "Publish a need and see compatible companies.",
     "goalCompanyTitle": "Manage your company",
     "goalCompanyBody": "Open the dashboard, invite colleagues and complete your company profile.",
-    "goalNote": "You can change your mind later."
+    "goalNote": "You can change your mind later.",
+    "verifyTitle": "Confirm your email",
+    "verifySubtitle": "We sent a confirmation link to {email}. Open it to activate your account.",
+    "verifyHint": "Didn't get it? Check your spam folder or request a new link.",
+    "verifyResend": "Resend link",
+    "verifyResending": "Sending…",
+    "verifySent": "Link sent again. Check your inbox.",
+    "verifyError": "Could not resend the link. Try again."
   },
   "Auth": {
     "signInTitle": "Sign in",
@@ -176,7 +183,13 @@
     "forgot": "Forgot your password?",
     "checkEmail": "If the email exists, you'll receive a link.",
     "error": "Something went wrong. Please try again.",
-    "invalidToken": "Invalid or expired link."
+    "invalidToken": "Invalid or expired link.",
+    "emailNotVerified": "Confirm your email before signing in. We sent you a link.",
+    "resendVerification": "Resend confirmation",
+    "resendingVerification": "Sending…",
+    "verificationSent": "Confirmation link sent. Check your inbox.",
+    "verificationError": "Could not send the link. Try again.",
+    "verifiedNotice": "Email confirmed. You can sign in now."
   },
   "Account": {
     "eyebrow": "Account",

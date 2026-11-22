@@ -155,7 +155,14 @@
     "goalNeedBody": "Publica uma necessidade e vê empresas compatíveis.",
     "goalCompanyTitle": "Gerir a empresa",
     "goalCompanyBody": "Abre o dashboard, convida colegas e completa o perfil da empresa.",
-    "goalNote": "Podes mudar de ideias mais tarde."
+    "goalNote": "Podes mudar de ideias mais tarde.",
+    "verifyTitle": "Confirma o teu email",
+    "verifySubtitle": "Enviámos uma ligação de confirmação para {email}. Abre-a para ativares a conta.",
+    "verifyHint": "Não recebeste? Verifica a pasta de spam ou pede uma nova ligação.",
+    "verifyResend": "Reenviar ligação",
+    "verifyResending": "A enviar…",
+    "verifySent": "Ligação reenviada. Verifica a caixa de entrada.",
+    "verifyError": "Não foi possível reenviar a ligação. Tenta novamente."
   },
   "Auth": {
     "signInTitle": "Entrar",
@@ -176,7 +183,13 @@
     "forgot": "Esqueceste-te da palavra-passe?",
     "checkEmail": "Se o email existir, receberás uma ligação.",
     "error": "Não foi possível concluir. Tenta novamente.",
-    "invalidToken": "Ligação inválida ou expirada."
+    "invalidToken": "Ligação inválida ou expirada.",
+    "emailNotVerified": "Confirma o teu email antes de entrares. Enviámos-te uma ligação.",
+    "resendVerification": "Reenviar confirmação",
+    "resendingVerification": "A enviar…",
+    "verificationSent": "Ligação de confirmação enviada. Verifica a caixa de entrada.",
+    "verificationError": "Não foi possível enviar a ligação. Tenta novamente.",
+    "verifiedNotice": "Email confirmado. Já podes entrar."
   },
   "Account": {
     "eyebrow": "Conta",

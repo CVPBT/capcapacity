@@ -210,6 +210,7 @@ function ProfileForm({ user }: { user: AccountUser }) {
 
 function EmailSection({ user }: { user: AccountUser }) {
   const t = useTranslations("Account");
+  const locale = useLocale();
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -221,7 +222,7 @@ function EmailSection({ user }: { user: AccountUser }) {
 
     const { error } = await authClient.sendVerificationEmail({
       email: user.email,
-      callbackURL: "/account",
+      callbackURL: `/${locale}/account`,
     });
 
     setPending(false);

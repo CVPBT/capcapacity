@@ -22,7 +22,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { trpc } from "@/lib/trpc/react";
 
-type Step = "account" | "company" | "goal";
+type Step = "account" | "company" | "goal" | "verify";
 
 type Props = {
   startAt?: Step;
@@ -73,6 +73,9 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
   const [website, setWebsite] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resendPending, setResendPending] = useState(false);
+  const [resendSent, setResendSent] = useState(false);
+  const [resendError, setResendError] = useState(false);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -93,17 +96,19 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
     { id: "goal", label: t("stepGoal") },
   ] as const;
   const currentIndex = steps.findIndex((item) => item.id === step);
+  const showSteps = step !== "verify";
 
   async function onAccountSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setError(null);
 
-    const { error: signUpError } = await authClient.signUp.email({
+    const { data, error: signUpError } = await authClient.signUp.email({
       name,
       email,
       password,
       locale,
+      callbackURL: `/${locale}/sign-in?verified=1`,
     });
 
     setPending(false);
@@ -113,8 +118,36 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
       return;
     }
 
+    // Com verificação obrigatória o Better Auth não cria sessão e devolve
+    // `token: null`; mostramos o estado de confirmação em vez do onboarding.
+    if (!data?.token) {
+      setStep("verify");
+      return;
+    }
+
     setStep("company");
     router.refresh();
+  }
+
+  async function onResendVerification() {
+    setResendPending(true);
+    setResendSent(false);
+    setResendError(false);
+
+    const { error: resendRequestError } =
+      await authClient.sendVerificationEmail({
+        email,
+        callbackURL: `/${locale}/sign-in?verified=1`,
+      });
+
+    setResendPending(false);
+
+    if (resendRequestError) {
+      setResendError(true);
+      return;
+    }
+
+    setResendSent(true);
   }
 
   async function onCompanySubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -160,50 +193,96 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <ol className="flex items-center gap-2">
-        {steps.map((item, index) => {
-          const completed = index < currentIndex;
-          const active = index === currentIndex;
+      {showSteps ? (
+        <ol className="flex items-center gap-2">
+          {steps.map((item, index) => {
+            const completed = index < currentIndex;
+            const active = index === currentIndex;
 
-          return (
-            <li key={item.id} className="flex flex-1 items-center gap-2">
-              <span
-                className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full border text-[0.6875rem] font-semibold",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : completed
-                      ? "border-success/30 bg-success-subtle text-success"
-                      : "border-border bg-surface text-muted-foreground",
-                )}
-              >
-                {completed ? (
-                  <Check aria-hidden="true" className="size-3.5" />
-                ) : (
-                  index + 1
-                )}
-              </span>
-              <span
-                className={cn(
-                  "truncate text-xs font-medium",
-                  active ? "text-foreground" : "text-muted-foreground",
-                )}
-              >
-                {item.label}
-              </span>
-              {index < steps.length - 1 ? (
+            return (
+              <li key={item.id} className="flex flex-1 items-center gap-2">
                 <span
-                  aria-hidden="true"
                   className={cn(
-                    "h-px flex-1",
-                    completed ? "bg-success/40" : "bg-border",
+                    "grid size-6 shrink-0 place-items-center rounded-full border text-[0.6875rem] font-semibold",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : completed
+                        ? "border-success/30 bg-success-subtle text-success"
+                        : "border-border bg-surface text-muted-foreground",
                   )}
-                />
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
+                >
+                  {completed ? (
+                    <Check aria-hidden="true" className="size-3.5" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "truncate text-xs font-medium",
+                    active ? "text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {item.label}
+                </span>
+                {index < steps.length - 1 ? (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "h-px flex-1",
+                      completed ? "bg-success/40" : "bg-border",
+                    )}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      ) : null}
+
+      {step === "verify" ? (
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-h2">{t("verifyTitle")}</h1>
+            <p className="text-sm text-muted-foreground">
+              {t("verifySubtitle", { email })}
+            </p>
+          </div>
+
+          <p className="text-sm text-muted-foreground">{t("verifyHint")}</p>
+
+          {resendSent ? (
+            <output className="block text-sm text-success">
+              {t("verifySent")}
+            </output>
+          ) : null}
+          {resendError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t("verifyError")}
+            </p>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={onResendVerification}
+            disabled={resendPending}
+          >
+            {resendPending ? t("verifyResending") : t("verifyResend")}
+          </Button>
+
+          <p className="text-sm text-muted-foreground">
+            {authT("haveAccount")}{" "}
+            <Link
+              href="/sign-in"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {authT("signIn")}
+            </Link>
+          </p>
+        </div>
+      ) : null}
 
       {step === "account" ? (
         <div className="flex flex-col gap-5">
