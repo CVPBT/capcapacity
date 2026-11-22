@@ -51,6 +51,7 @@
 
 ### F-AUTH-03 · Verificação de email · `MVP`
 - **Descrição:** confirmar posse do email via token gerido pelo Better Auth.
+- **Requisitos:** email localizado; reenvio a partir do login e da conta; enforcement por `REQUIRE_EMAIL_VERIFICATION` (ligado por omissão em produção, desligado em dev).
 
 ### F-AUTH-04 · Recuperação de palavra-passe · `MVP`
 - **Descrição:** pedir redefinição e definir nova palavra-passe.
@@ -205,6 +206,7 @@
 
 ### F-NOTIF-01 · Emails essenciais · `MVP`
 - **Descrição:** verificação de email, recuperação de palavra-passe, convite de membro (Better Auth + abstração de email), **no locale do destinatário**.
+- **Requisitos:** provider `console` em dev/test e `resend` via HTTP em produção; sem SDK; falhas do fornecedor não bloqueiam o fluxo de autenticação.
 
 ### F-NOTIF-02 · Preferências e alertas · `Pós-MVP`
 - **Descrição:** alertas de novas correspondências.
@@ -248,7 +250,7 @@
 
 ### F-I18N-02 · Emails localizados · `MVP`
 - **Descrição:** emails de autenticação, recuperação e convites renderizados no locale do destinatário.
-- **Requisitos:** locale guardado em `user.locale` ou derivado do convite ([06 §4.1](./06-modelo-de-dados.md#41-better-auth-gerido-pela-biblioteca)).
+- **Requisitos:** locale guardado em `user.locale`; no convite, consulta da conta convidada por email e fallback para o locale de quem convida e depois `pt` ([06 §4.1](./06-modelo-de-dados.md#41-better-auth-gerido-pela-biblioteca)).
 
 ### F-I18N-03 · Catálogo traduzido · `Pós-MVP`
 - **Descrição:** nome e descrição de categorias/atributos por locale.

@@ -233,15 +233,17 @@ Ficheiro: `src/features/listings/format.ts`.
 
 **Objetivo:** fechar F-NOTIF-01/F-I18N-02 e preparar verificação de email.
 
-- [ ] Implementar adaptador de email real (D32) atrás de `sendEmail`; manter o log em dev.
-- [ ] Templates `pt`/`en` para: verificação, recuperação, convite.
-- [ ] Usar `user.locale` / locale do convite; link de convite deixa de estar fixo em `/pt`.
-- [ ] Validar `EMAIL_FROM`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` em `src/env.ts`.
-- [ ] Tratamento de falhas: log, retry limitado, não bloquear o registo.
-- [ ] Ligar `requireEmailVerification` em produção (D35) e tratar UX de email não verificado.
-- [ ] Testes: template no locale certo, link correto, falha do fornecedor não rebenta o fluxo.
+- [x] Implementar adaptador de email real (D32) atrás de `sendEmail`; manter o log em dev.
+- [x] Templates `pt`/`en` para: verificação, recuperação, convite.
+- [x] Usar `user.locale` / locale do convite; link de convite deixa de estar fixo em `/pt`.
+- [x] Validar `EMAIL_FROM`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` em `src/env.ts`.
+- [x] Tratamento de falhas: log, retry limitado, não bloquear o registo.
+- [x] Ligar `requireEmailVerification` em produção (D35) e tratar UX de email não verificado.
+- [x] Testes: template no locale certo, link correto, falha do fornecedor não rebenta o fluxo.
 
 **Critérios de saída:** um convite e uma recuperação chegam por email, no idioma do destinatário; verificação aplicada em produção.
+
+**Implementado:** `src/server/platform/email/` (providers `console`/`resend` via HTTP), templates localizados, validação em `src/env.ts` e UX de reenvio no login/registo/conta. O envio real fica dependente de `EMAIL_API_KEY` e de um domínio verificado no fornecedor.
 
 ---
 
