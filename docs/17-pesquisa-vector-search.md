@@ -1268,6 +1268,15 @@ Preços Supabase: Pro $25/mês, inclui 8 GB de disco e $10 de crédito de comput
 
 **Esforço (E):** 5–8 dev-days.
 
+**Estado (2026-11-22, Workstream A):** a Fase 0 está **implementada** ao nível de infraestrutura, contrato e UI; a avaliação de relevância (nDCG) ainda não foi medida.
+
+- Migração `search_lexical`: `unaccent` + `pg_trgm`, função `public.immutable_unaccent(text)`, índices GIN FTS (`title` A, `description` B), trigram do título e índice `status`/`categoryId`/`createdAt` em `offers`/`needs`. `EXPLAIN` confirma o uso dos índices GIN.
+- Módulo `src/server/modules/search/`: normalização, stopwords, sinónimos globais e por categoria, `tsquery` seguro, trigram para gralhas, ranking com `ts_rank_cd` + boost de título + recência, paginação por cursor opaco (máx. 200).
+- Router público `search.listings({ kind, q, categoryId, cursor, limit, sort })`; DTO sem contactos/`metadata`; apenas `ACTIVE`; filtro de categoria no servidor.
+- UI do mercado com debounce, estados de loading/erro/vazio, “carregar mais” e `q`/`category`/`sort` no URL. Filtros JSONB secundários continuam no cliente sobre as páginas carregadas.
+- Testes: unitários de normalização/sinónimos/cursor; integração de acentos, gralhas, sinónimos, isolamento `ACTIVE`, categoria, paginação e regressão de contactos.
+- **Em falta para fechar os critérios:** golden set e nDCG@10/zero-result/p95 com dados julgados (Workstream B). Sem essa medição, o resultado é “implementado e testado funcionalmente”, não “validado por relevância”.
+
 **Critérios de saída:**
 - nDCG@10 ≥ baseline + 15% relativo (ou ≥ 0,60 absoluto).
 - Zero-result ≤ 5%.
