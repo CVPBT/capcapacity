@@ -525,6 +525,19 @@ SET LOCAL hnsw.ef_search = 100;
 
 **Multitenancy:** o README avisa que partilhar um índice HNSW entre tenants faz com que vetores de um tenant afetem o recall e a velocidade dos outros; para isolamento, usar partições por lista ou tabelas separadas (1). Na CapCapacity, a pesquisa pública é cross-tenant por desenho; a pesquisa privada/matching deve filtrar por `organizationId`. A 10k–100k, a pesquisa exata com filtro é mais simples e previsível do que HNSW com filtro.
 
+### 7.5 Índices de filtros do mercado (Sprint 6)
+
+Os filtros do mercado deixaram de ser client-side e passaram a SQL sobre `offers`/`needs` (`src/server/modules/search/repository.ts`). A migração `20261122212725_ux_search_data` cria, por tabela:
+
+- GIN em `attributes` com `jsonb_path_ops` (contenções `@>`);
+- GIN nas expressões `attributes->'materials'` e `attributes->'certifications'` (contenção por chave);
+- btree nas expressões `attributes->>'productionType'`, `storageType`, `equipmentType`, `availability` e `temperatureControlled`;
+- btree na expressão `COALESCE` das chaves numéricas de capacidade/área (`monthlyCapacity`, `availableArea`, `capacity`, …), que serve `minCapacity` e o sort “Maior capacidade”;
+- btree em `(status, publishedAt DESC, id)` para o feed de recentes;
+- btree em `lower(company_profiles.location)` para o filtro de localização.
+
+**Operação:** a migração usa `CREATE INDEX` para o fluxo normal do Prisma Migrate. Em produção com catálogo grande, criar os mesmos índices com `CREATE INDEX CONCURRENTLY` num passo separado (não pode correr dentro da transação da migração) ou numa janela de manutenção, e depois `ANALYZE offers; ANALYZE needs;`. As expressões dos índices têm de coincidir com as do repository; ao mudar uma chave de capacidade, atualizar ambos. O sort usa `NULLS LAST`, mas o índice Prisma é `DESC` (NULLS FIRST); as linhas `ACTIVE` devem ter sempre `publishedAt`, pelo que o planner pode usar o índice na mesma, mas validar com `EXPLAIN` se o volume crescer.
+
 ---
 
 ## 8. Arquitetura no codebase
@@ -663,9 +676,19 @@ CREATE INDEX CONCURRENTLY offers_title_trgm_idx
 
 CREATE INDEX CONCURRENTLY offers_category_status_idx
   ON offers ("categoryId", status, "createdAt" DESC);
+
+-- Sprint 6: feed por data de publicação e filtros JSONB.
+CREATE INDEX CONCURRENTLY offers_status_published_idx
+  ON offers (status, "publishedAt" DESC, id);
+
+CREATE INDEX CONCURRENTLY offers_attributes_gin_idx
+  ON offers USING GIN (attributes jsonb_path_ops);
+
+CREATE INDEX CONCURRENTLY offers_production_type_idx
+  ON offers ((attributes->>'productionType'));
 ```
 
-`setweight` permite dar mais peso ao título (A) do que à descrição (B); o `ts_rank_cd` usa esses pesos (4). A expressão tem de ser idêntica na query e no índice. **Nota operacional:** `CREATE INDEX CONCURRENTLY` não pode correr dentro de uma transação; executar num passo separado do runner de migrações ou usar `CREATE INDEX` numa janela de manutenção. A 10k–100k, a construção é rápida; a 1M, planear.
+`setweight` permite dar mais peso ao título (A) do que à descrição (B); o `ts_rank_cd` usa esses pesos (4). A expressão tem de ser idêntica na query e no índice. **Nota operacional:** `CREATE INDEX CONCURRENTLY` não pode correr dentro de uma transação; executar num passo separado do runner de migrações ou usar `CREATE INDEX` numa janela de manutenção. A 10k–100k, a construção é rápida; a 1M, planear. A lista completa de índices de filtros (materiais, certificações, capacidade, temperatura, localização) está em §7.5.
 
 **Jobs/outbox (D16, sem Redis):**
 
@@ -896,13 +919,14 @@ O `@/generated/prisma/client` é o output do generator deste projeto; não usar 
 - Para trigram, adicionar um CTE separado com `immutable_unaccent(title) % immutable_unaccent($1)` e um `LIMIT`; usar como fallback quando o lexical devolve < 5 resultados.
 - Para pesquisa privada, acrescentar `AND o."organizationId" = $org` em **todos** os CTEs e no `SELECT` final. Para pesquisa pública, manter apenas `status='ACTIVE'` e uma projeção de campos públicos.
 - O `ORDER BY` final deve incluir um tie-breaker determinístico (`id`) para paginação estável.
+- **Filtros do mercado (Sprint 6):** os filtros JSONB/localização entram nos dois CTEs lexicais e na contagem. O caminho híbrido só corre quando não há filtros (e o sort é `relevance`); com filtros, usa-se o SQL lexical para não filtrar depois do retrieval vetorial. O scorer do matching e as tabelas de embeddings não são tocados.
 
 ### 9.3 Fusão, boosts, dedupe, paginação
 
 **RRF (R):** `score(d) = Σ 1 / (k + rank_i(d))`, com `k=60` (valor usado no paper e comum em implementações) (32). Vantagens: não exige calibrar scores heterogéneos (BM25 vs cosseno), é robusto e explicável. A alternativa — soma ponderada de scores normalizados — é mais sensível à distribuição e só faz sentido depois de ter dados para aprender os pesos.
 
 **Boosts de negócio (R):**
-- `verified` +; `ACTIVE` +; `recente` + (decaimento suave, meia-vida ~90 dias).
+- `verified` +; `ACTIVE` +; `recente` + (decaimento suave, meia-vida ~90 dias, calculado sobre `publishedAt` e com fallback para `createdAt`).
 - Match exato de título/SKU: para consultas que parecem códigos (regex), usar uma via lexical exata com prioridade; nos restantes, boost pequeno como desempate. Não deixar o boost dominar a relevância.
 - Diversidade: máximo 2 itens por organização no top 10 da pesquisa pública, para não monopolizar.
 - Localização: a 10k, filtro exato/trigram por `CompanyProfile.location`; raio real exige PostGIS (D17), não fingir com texto.

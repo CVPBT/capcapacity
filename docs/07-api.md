@@ -128,12 +128,30 @@ input: {
   categoryId?: string;
   cursor?: string;           // opaco; devolvido em nextCursor
   limit?: number;            // 1–50, por omissão 20
-  sort?: "relevance" | "recent" | "title";
+  sort?: "relevance" | "recent" | "title" | "capacity";
+
+  // Filtros server-side (todos opcionais)
+  location?: string;         // localização exacta do perfil, sem distinção de caixa
+  type?: string;             // productionType | storageType | equipmentType
+  material?: string;         // elemento de attributes.materials
+  minCapacity?: number;      // capacityValue >= minCapacity
+  certifications?: string[]; // qualquer uma das selecionadas
+  temperature?: boolean;     // temperatureControlled === true
+  availability?: string;     // attributes.availability
 }
 
 output: {
   items: SearchListingItem[]; // sem contactos/metadata; só ACTIVE
   nextCursor: string | null;  // null quando não há mais
+  total: number;              // ACTIVE que correspondem a q + filtros
+  facets: {
+    categories: { id: string; name: string; slug: string; count: number }[];
+    locations: { value: string; count: number }[];
+    types: { value: string; count: number }[];
+    materials: { value: string; count: number }[];
+    certifications: { value: string; count: number }[];
+    availability: { value: string; count: number }[];
+  };
 }
 
 // SearchListingItem
@@ -143,6 +161,7 @@ output: {
   title: string;
   description: string | null;
   attributes: Record<string, unknown>;
+  publishedAt: Date | null;   // data em que ficou ACTIVE
   createdAt: Date;
   category: { id: string; name: string; slug: string; attributeDefinitions: AttributeDefinition[] };
   organization: { name: string; slug: string; profile: { location: string | null } | null };
@@ -153,8 +172,10 @@ output: {
 ```
 
 - `q` é normalizado no servidor (Unicode, acentos, stopwords) e expandido com sinónimos; a pesquisa usa FTS pt-PT + trigram e tolera gralhas.
-- `sort` é resolvido no servidor; sem `q`, `relevance` comporta-se como `recent`.
-- O filtro de categoria é server-side. Os filtros JSONB secundários (tipo, material, capacidade, certificações, temperatura, disponibilidade) são aplicados no cliente sobre as páginas carregadas — migração para SQL fica como trabalho seguinte.
+- `sort` é resolvido no servidor; sem `q`, `relevance` comporta-se como `recent`. `capacity` usa `COALESCE` das chaves numéricas de capacidade/área (`monthlyCapacity`, `availableArea`, `capacity`, …), com nulos no fim; é global a todo o catálogo filtrado.
+- Todos os filtros são SQL parametrizado sobre `attributes`/`company_profiles`. Um filtro que não exista numa categoria não rebenta: simplesmente não corresponde a essas listagens.
+- `publishedAt` é a data de publicação: `createdAt` no backfill das linhas `ACTIVE`, `now()` ao criar/publicar, preservada ao editar, pausar ou arquivar. Ordena “recentes”, alimenta o boost de recência da relevância e o `lastModified` do sitemap.
+- `total` aplica `q` + todos os filtros. As facetas são calculadas sobre o catálogo `ACTIVE`; **só o filtro de categoria as limita** (decisão para manter as opções estáveis enquanto se combinam filtros). `q` e os restantes filtros não reduzem as facetas.
 - Máximo de 200 resultados alcançáveis por cursor; `nextCursor` para antes desse limite.
 - Cursor inválido devolve `BAD_REQUEST`.
 
@@ -184,7 +205,7 @@ output: {
 | `offer.byId` | query | Detalhe público de uma oferta (`ACTIVE`) |
 | `need.listPublic` | query | Listar necessidades públicas (`ACTIVE`, filtro de categoria + cursor) |
 | `need.byId` | query | Detalhe público de uma necessidade (`ACTIVE`) |
-| `search.listings` | query | Pesquisa lexical em todo o catálogo `ACTIVE` (`kind`, `q`, `categoryId`, `cursor`, `limit`, `sort`) |
+| `search.listings` | query | Pesquisa lexical em todo o catálogo `ACTIVE` (`kind`, `q`, `categoryId`, filtros JSONB, `cursor`, `limit`, `sort`); devolve `total` e facetas |
 
 > Nenhuma destas procedures inclui contactos, email, telefone ou `metadata`.
 
