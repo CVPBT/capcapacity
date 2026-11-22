@@ -3,12 +3,24 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
+import { env, isEmailVerificationRequired } from "@/env";
 import { ac, roles } from "@/lib/auth/access";
 import { trustedOrigins } from "@/lib/auth/origins";
 import { getPrisma } from "@/server/db/client";
-import { sendEmail } from "@/server/platform/email";
+import {
+  normalizeEmailLocale,
+  renderInvitationEmail,
+  renderPasswordResetEmail,
+  renderVerificationEmail,
+  resolveInvitationLocale,
+  sendEmail,
+} from "@/server/platform/email";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const appUrl = (
+  process.env.NEXT_PUBLIC_APP_URL ??
+  process.env.BETTER_AUTH_URL ??
+  "http://localhost:3000"
+).replace(/\/+$/, "");
 
 // Restrição atual do produto: uma empresa por utilizador.
 async function userHasOrganization(userId: string): Promise<boolean> {
@@ -77,25 +89,35 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    // Em dev permite entrar sem verificar; ligar em produção (Fase 7).
-    requireEmailVerification: false,
+    // Produção exige verificação; dev/test não bloqueia (override por env).
+    requireEmailVerification: isEmailVerificationRequired(env),
     sendResetPassword: async ({ user, url }) => {
-      await sendEmail({
-        to: user.email,
-        subject: "Redefinir a palavra-passe — CapCapacity",
-        text: `Segue a ligação para definir uma nova palavra-passe:\n${url}`,
+      const locale = normalizeEmailLocale(
+        (user as { locale?: string | null }).locale,
+      );
+      const email = renderPasswordResetEmail({
+        locale,
+        name: user.name,
+        url,
       });
+
+      await sendEmail({ to: user.email, ...email });
     },
   },
 
   emailVerification: {
     sendOnSignUp: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendEmail({
-        to: user.email,
-        subject: "Confirma o teu email — CapCapacity",
-        text: `Confirma o teu email através da ligação:\n${url}`,
+      const locale = normalizeEmailLocale(
+        (user as { locale?: string | null }).locale,
+      );
+      const email = renderVerificationEmail({
+        locale,
+        name: user.name,
+        url,
       });
+
+      await sendEmail({ to: user.email, ...email });
     },
   },
 
@@ -125,13 +147,18 @@ export const auth = betterAuth({
         return !(await userHasOrganization(user.id));
       },
       async sendInvitationEmail(data) {
-        const inviteLink = `${appUrl}/pt/accept-invitation/${data.id}`;
-
-        await sendEmail({
-          to: data.email,
-          subject: `Convite para ${data.organization.name} — CapCapacity`,
-          text: `Foste convidado por ${data.inviter.user.email} para ${data.organization.name}.\nAceita em: ${inviteLink}`,
+        const locale = await resolveInvitationLocale(
+          data.email,
+          (data.inviter.user as { locale?: string | null }).locale,
+        );
+        const email = renderInvitationEmail({
+          locale,
+          inviterName: data.inviter.user.name,
+          organizationName: data.organization.name,
+          url: `${appUrl}/${locale}/accept-invitation/${data.id}`,
         });
+
+        await sendEmail({ to: data.email, ...email });
       },
       organizationHooks: {
         // Garante o perfil de domínio da empresa (F-TEAM-01).

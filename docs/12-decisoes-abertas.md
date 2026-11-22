@@ -81,6 +81,7 @@
 - **Contexto:** verificação e recuperação necessitam de email; convites também.
 - **Opções:** registo em log · *mail catcher* local (Mailhog) · fornecedor real desde o início.
 - **Critério:** não bloquear desenvolvimento; não introduzir dependência paga cedo.
+- **Estado:** **implementado** — provider `console` por omissão em dev/test (imprime a ligação) e `resend` em produção ([D32](#d32-fornecedor-de-email-transacional)).
 - **Quando:** Fase 3. **Impacto:** baixo.
 
 ### D9. Formato dos pesos e regras de matching
@@ -207,10 +208,11 @@
 - **Quando:** Sprint 1. **Impacto:** alto.
 
 ### D32. Fornecedor de email transacional
-- **Contexto:** `sendEmail` só regista no servidor; verificação, recuperação e convites precisam de entrega real.
+- **Contexto:** `sendEmail` só registava no servidor; verificação, recuperação e convites precisam de entrega real.
 - **Opções:** Resend · Postmark · SES · SMTP próprio.
-- **Proposta por omissão:** **Resend**, com adaptador atrás de `sendEmail`.
+- **Decisão:** **Resend**, com adaptador atrás de `sendEmail` e chamada HTTP direta (`https://api.resend.com/emails`, sem SDK). `console` continua a ser o provider de dev/test.
 - **Critério:** entregabilidade, custo, SDK simples, suporte a templates localizados.
+- **Estado:** **implementado** — `src/server/platform/email/`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` e `EMAIL_FROM` validados em `src/env.ts`, timeout de 5 s e uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem segredo, destinatário nem tokens; em dev, o provider `console` imprime a ligação.
 - **Quando:** Sprint 3. **Impacto:** médio.
 
 ### D33. Runtime de produção da app
@@ -227,9 +229,10 @@
 - **Quando:** Sprint 4. **Impacto:** médio.
 
 ### D35. Enforcement de verificação de email
-- **Contexto:** `requireEmailVerification` está desligado para não bloquear o desenvolvimento.
-- **Proposta por omissão:** ligar em produção via env e manter desligado em dev.
+- **Contexto:** `requireEmailVerification` estava desligado para não bloquear o desenvolvimento.
+- **Decisão:** ligar em produção e manter desligado em dev/test; `REQUIRE_EMAIL_VERIFICATION=true|false` sobrepõe-se ao default.
 - **Critério:** segurança sem atrito no desenvolvimento.
+- **Estado:** **implementado** — `src/env.ts` resolve o default e `src/server/auth/index.ts` aplica-o. O login distingue `EMAIL_NOT_VERIFIED`, explica o passo e permite reenviar a confirmação sem revelar se o email existe.
 - **Quando:** Sprint 3. **Impacto:** médio.
 
 ---

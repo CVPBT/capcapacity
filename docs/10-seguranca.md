@@ -47,8 +47,9 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - Rota: `src/app/api/auth/[...all]/route.ts` (`toNextJsHandler`).
 - Cliente: `src/lib/auth-client.ts` (`inferAdditionalFields` + `organizationClient`).
 - Sessão: `src/server/auth/session.ts` (`getSession`, `requireSession`).
-- Emails: `src/server/platform/email.ts` regista no servidor em desenvolvimento (fornecedor transacional é decisão [D8](./12-decisoes-abertas.md#d8-envio-de-email-em-desenvolvimento)).
-- `requireEmailVerification` está **desligado em dev** (ligar antes de produção).
+- Emails: `src/server/platform/email/` — provider `console` em dev/test (regista a ligação) e `resend` em produção (HTTP `fetch`, sem SDK). Timeout de 5 s, uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem destinatário, segredo nem token.
+- Templates localizados em `pt`/`en` para verificação, recuperação e convite; o locale vem de `user.locale` (ou, no convite, da conta convidada, com fallback para quem convida e depois `pt`).
+- `requireEmailVerification` é ligado por omissão em produção e desligado em dev/test; `REQUIRE_EMAIL_VERIFICATION=true|false` sobrepõe-se. O login mostra uma mensagem clara e permite reenviar a confirmação sem revelar se o email existe.
 - `trustedOrigins` inclui as portas locais (`3000`–`3002`) fora de produção.
 
 ---
@@ -87,6 +88,7 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - **Aleatórios**, **temporários** e de **uso único**.
 - Expiração curta; invalidados após uso.
 - Resposta sempre genérica (não revela se o email existe).
+- Em produção, os links com token nunca são registados; em desenvolvimento o provider `console` imprime-os para facilitar o teste local.
 
 ---
 
@@ -167,7 +169,7 @@ O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. 
 
 ## 10. Segredos e configuração
 
-- `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` e chaves de terceiros **apenas** por variáveis de ambiente.
+- `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `EMAIL_API_KEY` e restantes chaves de terceiros **apenas** por variáveis de ambiente.
 - Validação de env com Zod no arranque (`src/env.ts`).
 - `.env` só em desenvolvimento; nunca no Git.
 - Segredos **distintos** por ambiente.
