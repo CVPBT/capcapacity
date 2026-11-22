@@ -90,7 +90,7 @@ Atualizado em **2026-11-22**, após a integração de A–D:
 | **D** | `feat/admin-legal` | ✅ integrado | 4 commits; admin allowlist, categorias, moderação auditável, legal/ajuda; 42 unitários + 13 integração |
 | **E** | `chore/production-readiness` | ✅ integrado | Docker runner/migrator, CI com PostgreSQL + E2E, CSP/HSTS, health, logs, runbook; smoke do contentor validado |
 
-**Integração A+B+C+D+E:** branch `integration/parallel-2026-11-22`, merge commits `7b3d2b67` (A), `ec4703c1` (B), `c1bef14c` (C), `5b46c46d` (D) e `380a8996` (E). Checks no merge: `pnpm lint` ✅, `pnpm typecheck` ✅ (após `pnpm clean`), `pnpm test` ✅ 146 testes, `pnpm test:integration` ✅ 35 testes, `pnpm build` ✅, `pnpm test:e2e` ✅ 19/19, `docker build` + smoke ✅. O híbrido foi ligado ao `search.listings` (RRF sobre a pesquisa lexical do A) e validado com um smoke local; a relevância continua N/A até haver julgamentos no golden set.
+**Integração A+B+C+D+E:** branch de integração `integration/parallel-2026-11-22`, merge commits `7b3d2b67` (A), `ec4703c1` (B), `c1bef14c` (C), `5b46c46d` (D) e `380a8996` (E), integrada por fast-forward em `chore/stabilize`. Checks no merge: `pnpm lint` ✅, `pnpm typecheck` ✅ (após `pnpm clean`), `pnpm test` ✅ 146 testes, `pnpm test:integration` ✅ 35 testes, `pnpm build` ✅, `pnpm test:e2e` ✅ 19/19, `docker build` + smoke ✅. O híbrido foi ligado ao `search.listings` (RRF sobre a pesquisa lexical do A) e validado com um smoke local; a relevância continua N/A até haver julgamentos no golden set.
 
 ### 3.3 Ordem de integração
 

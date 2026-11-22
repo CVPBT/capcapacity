@@ -6,7 +6,7 @@
 >
 > **Regra:** cada sprint termina com o repositório verde e um PR revisto. Nenhum sprint começa com o anterior a meio.
 >
-> **Estado em 2026-11-22:** Sprints **0–5 fechados** e integrados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) foram executados em cinco workstreams paralelos e integrados na branch `integration/parallel-2026-11-22`; o quadro canónico e os resultados do gate estão no [documento 18](./18-execucao-paralela.md). A pesquisa lexical está implementada; a Fase 1 local está tecnicamente validada, mas a relevância aguarda julgamentos no golden set.
+> **Estado em 2026-11-22:** Sprints **0–5 fechados** e integrados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) foram executados em cinco workstreams paralelos e integrados em `chore/stabilize` (branch de integração `integration/parallel-2026-11-22`); o quadro canónico e os resultados do gate estão no [documento 18](./18-execucao-paralela.md). A pesquisa lexical está implementada; a Fase 1 local está tecnicamente validada, mas a relevância aguarda julgamentos no golden set.
 
 ---
 
