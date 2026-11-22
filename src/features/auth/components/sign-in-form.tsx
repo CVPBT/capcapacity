@@ -7,15 +7,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { safeNextPath } from "@/lib/safe-next";
 
 type Props = {
   emailVerified?: boolean;
+  next?: string;
 };
 
-export default function SignInForm({ emailVerified = false }: Props) {
+export default function SignInForm({ emailVerified = false, next }: Props) {
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
+  const nextPath = safeNextPath(next);
+  const signUpHref = nextPath
+    ? `/sign-up?next=${encodeURIComponent(nextPath)}`
+    : "/sign-up";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [hasError, setHasError] = useState(false);
@@ -49,7 +55,7 @@ export default function SignInForm({ emailVerified = false }: Props) {
       return;
     }
 
-    router.push("/company");
+    router.push(nextPath ?? "/company");
     router.refresh();
   }
 
@@ -61,7 +67,9 @@ export default function SignInForm({ emailVerified = false }: Props) {
     // Resposta genérica quando não há sessão: não revela se o email existe.
     const { error } = await authClient.sendVerificationEmail({
       email,
-      callbackURL: `/${locale}/sign-in?verified=1`,
+      callbackURL: `/${locale}/sign-in?verified=1${
+        nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""
+      }`,
     });
 
     setResendPending(false);
@@ -141,7 +149,7 @@ export default function SignInForm({ emailVerified = false }: Props) {
         <Link href="/forgot-password" className="underline">
           {t("forgot")}
         </Link>
-        <Link href="/sign-up" className="underline">
+        <Link href={signUpHref} className="underline">
           {t("noAccount")}
         </Link>
       </div>

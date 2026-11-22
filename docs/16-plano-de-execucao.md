@@ -6,7 +6,7 @@
 >
 > **Regra:** cada sprint termina com o repositório verde e um PR revisto. Nenhum sprint começa com o anterior a meio.
 >
-> **Estado em 2026-11-22:** Sprints 0 e 1 fechados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) estão organizados em cinco workstreams paralelos no [documento 18](./18-execucao-paralela.md), que é o quadro operacional canónico a partir desta data. O Sprint 2 e a Fase 0 lexical estão implementados no Workstream A, à espera do gate de integração.
+> **Estado em 2026-11-22:** Sprints **0–5 fechados** e integrados. Os Sprints 2–5 e a iniciativa de pesquisa (Fases 0–1 do [documento 17](./17-pesquisa-vector-search.md)) foram executados em cinco workstreams paralelos e integrados na branch `integration/parallel-2026-11-22`; o quadro canónico e os resultados do gate estão no [documento 18](./18-execucao-paralela.md). A pesquisa lexical está implementada; a Fase 1 local está tecnicamente validada, mas a relevância aguarda julgamentos no golden set.
 
 ---
 
@@ -61,12 +61,12 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 |---|---|---|---|---|---|
 | **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — | ✅ |
 | **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 | ✅ |
-| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | ✅ WS A (a integrar) |
-| **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | 🚧 WS C |
+| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | ✅ WS A |
+| **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | ✅ WS C |
 | **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | ✅ WS D |
-| **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 | 🚧 WS E |
-| **P0** | Pesquisa lexical (Fase 0) | Pesquisa no servidor com acentos/gralhas/sinónimos | 5–8 dias | Sprint 2 | ✅ WS A (a integrar) |
-| **P1** | Pesquisa vetorial local (Fase 1) | pgvector + e5-small + híbrido + avaliação | 8–12 dias | P0 | 🚧 WS B |
+| **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 | ✅ WS E |
+| **P0** | Pesquisa lexical (Fase 0) | Pesquisa no servidor com acentos/gralhas/sinónimos | 5–8 dias | Sprint 2 | ✅ WS A |
+| **P1** | Pesquisa vetorial local (Fase 1) | pgvector + e5-small + híbrido + avaliação | 8–12 dias | P0 | ✅ WS B (relevância N/A) |
 
 **Ordem de integração (2026-11-22):** 0 → 1 → (A = Sprint 2 + P0) → (B = P1) → C → D → E. Detalhe, donos de ficheiros e gates em [18 — Execução paralela](./18-execucao-paralela.md).
 

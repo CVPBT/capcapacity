@@ -20,12 +20,14 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { safeNextPath } from "@/lib/safe-next";
 import { trpc } from "@/lib/trpc/react";
 
 type Step = "account" | "company" | "goal" | "verify";
 
 type Props = {
   startAt?: Step;
+  next?: string;
 };
 
 const locations = [
@@ -53,11 +55,18 @@ function slugify(value: string) {
     .slice(0, 48);
 }
 
-export default function SignUpFlow({ startAt = "account" }: Props) {
+export default function SignUpFlow({ startAt = "account", next }: Props) {
   const t = useTranslations("SignUp");
   const authT = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
+  const nextPath = safeNextPath(next);
+  const verificationCallback = `/${locale}/sign-in?verified=1${
+    nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""
+  }`;
+  const signInHref = nextPath
+    ? `/sign-in?next=${encodeURIComponent(nextPath)}`
+    : "/sign-in";
   const { data: session } = authClient.useSession();
   const { data: organizations } = authClient.useListOrganizations();
   const updateProfile = trpc.organization.updateProfile.useMutation();
@@ -108,7 +117,7 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
       email,
       password,
       locale,
-      callbackURL: `/${locale}/sign-in?verified=1`,
+      callbackURL: verificationCallback,
     });
 
     setPending(false);
@@ -125,6 +134,14 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
       return;
     }
 
+    // Convite: depois de criar conta, volta ao destino protegido (ex.:
+    // /accept-invitation/[id]) em vez de forçar a criação de empresa.
+    if (nextPath) {
+      router.push(nextPath);
+      router.refresh();
+      return;
+    }
+
     setStep("company");
     router.refresh();
   }
@@ -137,7 +154,7 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
     const { error: resendRequestError } =
       await authClient.sendVerificationEmail({
         email,
-        callbackURL: `/${locale}/sign-in?verified=1`,
+        callbackURL: verificationCallback,
       });
 
     setResendPending(false);
@@ -275,7 +292,7 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
           <p className="text-sm text-muted-foreground">
             {authT("haveAccount")}{" "}
             <Link
-              href="/sign-in"
+              href={signInHref}
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               {authT("signIn")}
@@ -369,7 +386,7 @@ export default function SignUpFlow({ startAt = "account" }: Props) {
             <p className="text-sm text-muted-foreground">
               {authT("haveAccount")}{" "}
               <Link
-                href="/sign-in"
+                href={signInHref}
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 {authT("signIn")}

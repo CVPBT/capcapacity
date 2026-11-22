@@ -2,7 +2,7 @@
 
 Plataforma B2B que liga empresas com **capacidade disponível** (produção, armazenamento, equipamentos, etc.) a empresas que **precisam dessa capacidade**.
 
-> **Estado atual: Fase 5 (matching) concluída; Fase 6 (monetização) em curso.** Autenticação, empresas/equipas, ofertas, necessidades, matching e mercado estão implementados. Contactos protegidos, limites do plano gratuito, email real e preparação para produção seguem o [plano de execução](./docs/16-plano-de-execucao.md). O desenho está consolidado em [`docs/`](./docs/README.md).
+> **Estado atual: Sprints 0–5 concluídos; pesquisa lexical em produção e vector search em avaliação.** Autenticação, empresas/equipas, ofertas, necessidades, matching, mercado público, contactos protegidos, limites do plano gratuito, email transacional, administração/legal e preparação para produção estão implementados. A pesquisa híbrida (Fase 1 local) está tecnicamente validada, mas a relevância aguarda julgamentos no *golden set*; a decisão está registada no [ADR 0001](./docs/adr/0001-vector-search.md). Execução e gates em [docs/18](./docs/18-execucao-paralela.md) e [docs/16](./docs/16-plano-de-execucao.md). O desenho está consolidado em [`docs/`](./docs/README.md).
 
 ## Stack
 

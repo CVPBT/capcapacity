@@ -44,7 +44,15 @@ export function proxy(request: NextRequest) {
     // Gate otimista: redireciona se não existir cookie de sessão.
     // (A validação da sessão é sempre feita no servidor, nas páginas/ações.)
     if (isProtected && !getSessionCookie(request)) {
-      return NextResponse.redirect(new URL(`/${locale}/sign-in`, request.url));
+      const signInUrl = new URL(`/${locale}/sign-in`, request.url);
+      // Preserva o destino (incluindo query string) para convites e links
+      // profundos: o login/registo devolve o utilizador à página original.
+      signInUrl.searchParams.set(
+        "next",
+        `${pathname}${request.nextUrl.search}`,
+      );
+
+      return NextResponse.redirect(signInUrl);
     }
   }
 

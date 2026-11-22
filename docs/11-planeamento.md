@@ -140,8 +140,8 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 > Execução detalhada em [18 — Execução paralela](./18-execucao-paralela.md#workstream-e--preparação-para-produção-sprint-5). Operação em [runbook](./runbook.md).
 
-- [ ] Testes unitários e de integração abrangentes.
-- [ ] Testes de autorização e isolamento entre empresas.
+- [x] Testes unitários e de integração abrangentes (146 unitários + 35 de integração no gate final).
+- [x] Testes de autorização e isolamento entre empresas (contactos, matching, admin e pesquisa).
 - [x] Logs estruturados (JSON, `requestId`, redação de PII/tokens) e error tracking opcional (`SENTRY_DSN`, sem SDK).
 - [ ] Monitorização e alertas (endpoints e logs prontos; configuração no fornecedor pendente — D14).
 - [x] Backups e teste de recuperação: procedimento, dono, retenção e RPO/RTO definidos no runbook; primeiro *drill* de restauro tem de ser executado antes do go-live.

@@ -17,7 +17,9 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "pnpm dev",
+    // `E2E=true` desliga o rate limit de auth do Better Auth: a suite cria
+    // muitas contas/organizações no mesmo IP e não deve falhar por throttling.
+    command: "E2E=true pnpm dev",
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // rastreados pelo Next. Ver Dockerfile e docs/runbook.md.
   output: "standalone",
   poweredByHeader: false,
+  // O provider local de embeddings carrega ONNX/Transformers.js em runtime
+  // (dynamic import). Não empacotar os binários nativos no bundle do servidor.
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   cacheComponents: true,
   partialPrefetching: true,
   devIndicators: false,

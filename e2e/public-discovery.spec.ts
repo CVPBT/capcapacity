@@ -40,6 +40,13 @@ async function createPublishedListing(
       },
     },
   );
+  if (!organization.ok()) {
+    console.error(
+      "organization/create failed",
+      organization.status(),
+      await organization.text(),
+    );
+  }
   expect(organization.ok()).toBeTruthy();
   const organizationPayload = (await organization.json()) as { id: string };
 
@@ -170,7 +177,8 @@ test("uma oferta DRAFT não aparece na pesquisa pública", async ({
 }) => {
   const origin = baseURL ?? "http://localhost:3001";
   const suffix = String(Date.now());
-  const title = `Oferta rascunho E2E ${suffix}`;
+  const nonce = `rascunho${suffix}`;
+  const title = `Oferta ${nonce}`;
   const publisher = await browser.newContext();
 
   try {
@@ -183,7 +191,7 @@ test("uma oferta DRAFT não aparece na pesquisa pública", async ({
     const visitor = await browser.newContext();
     const page = await visitor.newPage();
 
-    await page.goto(`/pt/market?tab=offers&q=${encodeURIComponent(title)}`);
+    await page.goto(`/pt/market?tab=offers&q=${encodeURIComponent(nonce)}`);
     await expect(page.getByText("Sem resultados para mostrar")).toBeVisible();
     await expect(
       page.getByRole("link", { name: title, exact: true }),

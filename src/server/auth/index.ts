@@ -87,6 +87,13 @@ export const auth = betterAuth({
 
   database: prismaAdapter(getPrisma(), { provider: "postgresql" }),
 
+  // O E2E cria várias contas/organizações no mesmo processo e IP; o limite
+  // de auth do Better Auth tornaria a suite dependente da ordem/execuções.
+  // Em produção e dev normal continua ligado.
+  rateLimit: {
+    enabled: process.env.E2E !== "true",
+  },
+
   emailAndPassword: {
     enabled: true,
     // Produção exige verificação; dev/test não bloqueia (override por env).

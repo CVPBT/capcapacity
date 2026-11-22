@@ -88,9 +88,9 @@ Atualizado em **2026-11-22**, após a integração de A–D:
 | **B** | `feat/vector-search` | ✅ integrado | 7 commits; 500 listagens embedadas em 55,2 s com e5-small local; híbrido p95 23,8 ms; relevância N/A (sem julgamentos) |
 | **C** | `feat/email-production` | ✅ integrado | 4 commits; Resend + templates pt/en + verificação; 58 testes no worktree |
 | **D** | `feat/admin-legal` | ✅ integrado | 4 commits; admin allowlist, categorias, moderação auditável, legal/ajuda; 42 unitários + 13 integração |
-| **E** | `chore/production-readiness` | 🚧 em execução | Docker, CI, logs, health, headers, backups |
+| **E** | `chore/production-readiness` | ✅ integrado | Docker runner/migrator, CI com PostgreSQL + E2E, CSP/HSTS, health, logs, runbook; smoke do contentor validado |
 
-**Integração A+B+C+D:** branch `integration/parallel-2026-11-22`, merge commits `7b3d2b67` (A), `ec4703c1` (B), `c1bef14c` (C) e `5b46c46d` (D). Checks no merge: `pnpm lint` ✅, `pnpm typecheck` ✅ (após `pnpm clean`), `pnpm test` ✅ 115 testes, `pnpm test:integration` ✅ 32 testes. O híbrido foi ligado ao `search.listings` (RRF sobre a pesquisa lexical do A) e validado com um smoke local.
+**Integração A+B+C+D+E:** branch `integration/parallel-2026-11-22`, merge commits `7b3d2b67` (A), `ec4703c1` (B), `c1bef14c` (C), `5b46c46d` (D) e `380a8996` (E). Checks no merge: `pnpm lint` ✅, `pnpm typecheck` ✅ (após `pnpm clean`), `pnpm test` ✅ 146 testes, `pnpm test:integration` ✅ 35 testes, `pnpm build` ✅, `pnpm test:e2e` ✅ 19/19, `docker build` + smoke ✅. O híbrido foi ligado ao `search.listings` (RRF sobre a pesquisa lexical do A) e validado com um smoke local; a relevância continua N/A até haver julgamentos no golden set.
 
 ### 3.3 Ordem de integração
 
@@ -261,6 +261,23 @@ E apresenta no relatório final: branch, commits, ficheiros tocados, testes corr
 | Produção | `docker build` + `docker run` | App saudável, healthcheck verde |
 | CI | PR | lint, tipos, unit, integration, E2E, build |
 | Segurança | headers + logs | CSP/HSTS, sem PII |
+
+### 5.4 Resultado do gate final (2026-11-22)
+
+| Verificação | Resultado |
+|---|---|
+| `pnpm lint` | ✅ 229 ficheiros, 0 erros |
+| `pnpm typecheck` | ✅ 0 erros (após `pnpm clean`) |
+| `pnpm test` | ✅ 27 ficheiros, 146 testes |
+| `pnpm test:integration` | ✅ 6 ficheiros, 35 testes |
+| `pnpm verify` | ✅ lint + tipos + unitários + build |
+| `pnpm test:e2e` | ✅ 19/19 testes |
+| `docker build` (runner) | ✅ imagem construída; `--check` sem avisos |
+| Smoke do contentor | ✅ `/api/health/ready` e `/api/health/live` 200; CSP/HSTS/nosniff/frame-ancestors presentes; `x-powered-by` ausente |
+| Módulo de embeddings no standalone | ✅ `import('@huggingface/transformers')` resolve dentro da imagem |
+| Pesquisa híbrida | ✅ smoke com provider mock; hidratação devolve o DTO público canónico |
+| Relevância (nDCG/recall) | ⚠️ N/A — golden set sem julgamentos humanos; decisão do ADR 0001 continua `proposed` |
+| Restauro real de backup / alertas | ⚠️ procedimento documentado; primeiro drill e configuração ficam para o go-live |
 
 ---
 
