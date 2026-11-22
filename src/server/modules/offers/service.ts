@@ -66,15 +66,19 @@ export async function createOffer(args: {
 }) {
   const { db, organizationId, role, input } = args;
   assertCanWrite(role);
-  await assertListingQuota({ db, organizationId, kind: "offer" });
 
   const category = await getCategoryWithDefinitions(db, input.categoryId);
   const attributes = assertValidAttributes(
     category.attributeDefinitions,
     input.attributes ?? {},
   );
+  const status = input.status ?? "DRAFT";
 
   return db.$transaction(async (tx) => {
+    // A quota é contada dentro da transação e com a organização bloqueada:
+    // duas criações concorrentes serializam e nenhuma ultrapassa o limite.
+    await assertListingQuota({ tx, organizationId, kind: "offer" });
+
     const offer = await tx.offer.create({
       data: {
         organizationId,
@@ -82,7 +86,8 @@ export async function createOffer(args: {
         title: input.title,
         description: input.description,
         attributes: attributes as Prisma.InputJsonValue,
-        status: input.status ?? "DRAFT",
+        status,
+        publishedAt: status === "ACTIVE" ? new Date() : null,
       },
     });
 
@@ -132,6 +137,7 @@ export async function updateOffer(args: {
   const attributes = input.attributes
     ? assertValidAttributes(category.attributeDefinitions, input.attributes)
     : undefined;
+  const nextStatus = input.status ?? existing.status;
 
   return db.$transaction(async (tx) => {
     const offer = await tx.offer.update({
@@ -142,6 +148,12 @@ export async function updateOffer(args: {
         description: input.description,
         status: input.status,
         attributes: attributes as Prisma.InputJsonValue | undefined,
+        // Publicar de novo renova a data; manter ACTIVE, pausar ou arquivar
+        // preserva a data de publicação original.
+        publishedAt:
+          nextStatus === "ACTIVE" && existing.status !== "ACTIVE"
+            ? new Date()
+            : undefined,
       },
     });
 
@@ -254,7 +266,7 @@ export async function listPublicOffers(args: {
         },
       },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
     take: limit + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
