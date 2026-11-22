@@ -271,16 +271,17 @@ export async function listPublicOffers(args: {
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
 
-  const next = items.length > limit ? items[limit] : undefined;
+  const visible = items.filter((item) => item.organization !== null);
+  const next = visible.length > limit ? visible[limit] : undefined;
 
   return {
-    items: items.slice(0, limit),
+    items: visible.slice(0, limit),
     nextCursor: next?.id ?? null,
   };
 }
 
-export function getOfferById(args: { db: Db; id: string }) {
-  return args.db.offer.findFirst({
+export async function getOfferById(args: { db: Db; id: string }) {
+  const offer = await args.db.offer.findFirst({
     where: { id: args.id, status: "ACTIVE" },
     include: {
       category: {
@@ -309,6 +310,8 @@ export function getOfferById(args: { db: Db; id: string }) {
       },
     },
   });
+
+  return offer?.organization ? offer : null;
 }
 
 export function getOfferForOrganization(args: {

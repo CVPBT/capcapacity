@@ -2,7 +2,7 @@
 
 import { TRPCClientError } from "@trpc/client";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,6 +80,23 @@ export default function ListingForm({
     null,
   );
   const categoryDialogRef = useRef<HTMLDialogElement>(null);
+  const firstErrorIdRef = useRef<string | null>(null);
+  const shouldFocusErrorRef = useRef(false);
+
+  // O foco tem de acontecer depois de o erro ser pintado. Um rAF no handler
+  // corre antes do commit do React; o efeito abaixo corre depois.
+  useEffect(() => {
+    if (!shouldFocusErrorRef.current || Object.keys(errors).length === 0) {
+      return;
+    }
+
+    shouldFocusErrorRef.current = false;
+    const fieldId = firstErrorIdRef.current;
+
+    if (fieldId) {
+      document.getElementById(fieldId)?.focus();
+    }
+  }, [errors]);
 
   const createOffer = trpc.offer.create.useMutation();
   const createNeed = trpc.need.create.useMutation();
@@ -215,13 +232,8 @@ export default function ListingForm({
         ) ?? []),
       ];
       const firstInvalid = fieldOrder.find((fieldId) => nextErrors[fieldId]);
-      if (firstInvalid) {
-        // Depois do clique terminar e do erro ser renderizado, para o foco não
-        // ser devolvido ao botão que submeteu.
-        window.requestAnimationFrame(() => {
-          document.getElementById(firstInvalid)?.focus();
-        });
-      }
+      firstErrorIdRef.current = firstInvalid ?? null;
+      shouldFocusErrorRef.current = Boolean(firstInvalid);
 
       return;
     }

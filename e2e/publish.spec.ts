@@ -223,15 +223,15 @@ test("atributo obrigatório em falta mostra erro acessível e foca o campo", asy
 
   await page.getByRole("button", { name: "Guardar rascunho" }).click();
 
-  const productionType = page.locator("#attr-productionType");
-  await expect(productionType).toBeFocused();
-  await expect(productionType).toHaveAttribute("required", "");
-  await expect(productionType).toHaveAttribute("aria-invalid", "true");
-  await expect(productionType).toHaveAttribute(
-    "aria-describedby",
-    "attr-productionType-error",
-  );
-  await expect(page.locator("#attr-productionType-error")).toHaveText(
+  // O foco vai para o primeiro atributo obrigatório na ordem da categoria;
+  // não fixar o teste a um atributo específico.
+  const firstInvalid = page.locator('[aria-invalid="true"]').first();
+  await expect(firstInvalid).toBeFocused();
+  await expect(firstInvalid).toHaveAttribute("required", "");
+
+  const describedBy = await firstInvalid.getAttribute("aria-describedby");
+  expect(describedBy).toBeTruthy();
+  await expect(page.locator(`#${describedBy}`)).toHaveText(
     "Campo obrigatório.",
   );
 

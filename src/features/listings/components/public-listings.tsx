@@ -758,6 +758,11 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
                 {displayItems.map((item) => {
                   const href = `${basePath}/${item.id}`;
                   const org = item.organization;
+
+                  // Defensivo: uma listagem órfã (organização removida fora
+                  // do fluxo normal) não deve derrubar o mercado inteiro.
+                  if (!org) return null;
+
                   const chips = attributeChips(item);
                   const score = DEMO_MODE ? matchPercent(item.id) : null;
                   const verified = DEMO_MODE

@@ -298,7 +298,13 @@ describe("pesquisa lexical", () => {
     do {
       const page = await searchListings({
         db,
-        input: { kind: "offer", q: "paginacao", limit: 10, cursor },
+        input: {
+          kind: "offer",
+          q: "paginacao",
+          categoryId: otherCategoryId,
+          limit: 10,
+          cursor,
+        },
       });
 
       seen.push(...page.items.map((item) => item.id));

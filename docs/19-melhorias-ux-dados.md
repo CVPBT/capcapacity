@@ -1,6 +1,8 @@
 # 19 — Melhorias de UX, fluxos e dados (Sprint 6)
 
 > **Documento operacional.** Traduz a revisão de produto/UX de 2026-11-22 em três workstreams paralelos. Complementa o [plano de execução](./16-plano-de-execucao.md) e o [quadro de execução paralela](./18-execucao-paralela.md); não altera as decisões de arquitetura.
+>
+> **Estado (2026-11-22):** concluído e integrado em `integration/sprint6-ux` (A → C → B). Gate final verde; ver §9.
 
 ---
 
@@ -113,3 +115,26 @@ A revisão foi feita sobre a app integrada, a 1440 px e 390 px, com dados reais 
 - [16 — Plano de execução](./16-plano-de-execucao.md) · [18 — Execução paralela](./18-execucao-paralela.md)
 - [05 — Funcionalidades](./05-funcionalidades.md) · [07 — API](./07-api.md) · [09 — Frontend](./09-frontend.md)
 - [17 — Pesquisa e vector search](./17-pesquisa-vector-search.md) · [runbook](./runbook.md)
+
+## 9. Resultado do gate final (2026-11-22)
+
+| Verificação | Resultado |
+|---|---|
+| `pnpm lint` | ✅ 238 ficheiros, 0 erros |
+| `pnpm typecheck` | ✅ 0 erros |
+| `pnpm test` | ✅ 29 ficheiros, 156 testes |
+| `pnpm test:integration` | ✅ 7 ficheiros, 49 testes (serializado) |
+| `pnpm build` | ✅ exit 0 |
+| `pnpm test:e2e` | ✅ 30/30 testes |
+| Migração | ✅ `20261122212725_ux_search_data` aplicada |
+| Revisão manual | ✅ mercado com resultados, `/matches`, pausada, arquivo, validação |
+
+**Ajustes feitos no gate:**
+
+- Os testes de integração passaram a correr em série (`fileParallelism: false`) porque partilham a mesma BD.
+- O teste de paginação passou a filtrar pela categoria criada, para não apanhar dados de execuções anteriores.
+- O teste de “fresagem” passou a usar “fresagem precisão”, porque os sinónimos expandem para “torneamento” de propósito.
+- O teste de foco passou a verificar o **primeiro** atributo inválido, não um atributo fixo.
+- `next` no proxy deixou de incluir o locale; o teste de redirecionamento foi atualizado para `/account`.
+- Páginas que leem sessão/quota (`/company/publish`, `/company/offers/new`, `/company/needs/new`) usam `instant = false`.
+- O mercado e os detalhes ignoram listagens órfãs (organização removida fora do fluxo) em vez de rebentar.

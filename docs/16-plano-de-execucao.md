@@ -44,7 +44,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 
 | ID | Decisão | Proposta por omissão | Bloqueia |
 |---|---|---|---|
-| D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Público só de leitura** (mercado, detalhe, empresa); contactos e "Para ti" exigem sessão | Sprint 2 |
+| D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Público só de leitura** (mercado, detalhe, empresa); contactos e correspondências (`/matches`) exigem sessão | Sprint 2 |
 | D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa** | Sprint 1 |
 | D32 | Fornecedor de email transacional | **Resend** (fallback: Postmark/SES); em dev continua o log | Sprint 3 |
 | D33 | Alojamento e runtime de produção | **Contentor Node + PostgreSQL gerido** (Fly/Railway/Render); decidir até ao Sprint 5 | Sprint 5 |
@@ -215,7 +215,7 @@ Ficheiro: `src/features/listings/format.ts`.
 
 - [x] Mover mercado, detalhe de oferta/necessidade e perfil de empresa para `(public)`.
 - [x] Separar o shell autenticado do público: header público com Mercado/Ofertas/Necessidades + Entrar/Registar; `requireSession` fica fora do layout público.
-- [x] Mercado: ofertas/necessidades públicas; tab “Para ti” autenticada ou CTA de login; CTAs de publicar pedem sessão.
+- [x] Mercado: ofertas/necessidades públicas; correspondências em `/matches` autenticada; CTAs de publicar pedem sessão.
 - [x] Contactos continuam protegidos (Sprint 1); desbloquear pede login. Procedures públicas só devolvem `ACTIVE` e campos públicos.
 - [x] `generateMetadata` por publicação/empresa; canonical e alternates pt/en; Open Graph básico.
 - [x] `sitemap.ts` e `robots.ts` coerentes; canonical por locale; área `(app)` `noindex`.

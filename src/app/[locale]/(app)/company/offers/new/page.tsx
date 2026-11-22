@@ -3,6 +3,9 @@ import ListingForm from "@/features/listings/components/listing-form";
 import { createCaller } from "@/server/api/caller";
 import { FREE_PLAN_LIMITS } from "@/server/modules/billing/limits";
 
+// A quota da empresa é lida no servidor; a página não é estática.
+export const instant = false;
+
 export default async function NewOfferPage() {
   const t = await getTranslations("Listings");
   const caller = await createCaller();

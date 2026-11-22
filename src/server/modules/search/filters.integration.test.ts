@@ -415,7 +415,7 @@ describe("filtros server-side", () => {
       input: {
         kind: "offer",
         categoryId,
-        q: "fresagem",
+        q: "fresagem precisão",
         sort: "capacity",
         limit: 50,
       },

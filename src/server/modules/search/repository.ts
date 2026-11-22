@@ -88,7 +88,11 @@ async function hydrate(
           select: listingSelect,
         });
 
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  // Dados órfãos (organização apagada fora do fluxo normal) não devem
+  // rebentar o mercado; são omitidos da projeção pública.
+  const byId = new Map(
+    rows.filter((row) => row.organization !== null).map((row) => [row.id, row]),
+  );
 
   return ids
     .map((id) => byId.get(id))

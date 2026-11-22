@@ -12,6 +12,10 @@ import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
 import { FREE_PLAN_LIMITS } from "@/server/modules/billing/limits";
 
+// A quota vem da sessão/organização ativa; a página não pode ser pré-renderizada
+// estaticamente.
+export const instant = false;
+
 export default async function PublishPage() {
   const t = await getTranslations("Listings");
   const caller = await createCaller();

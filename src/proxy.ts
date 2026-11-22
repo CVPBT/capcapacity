@@ -63,11 +63,9 @@ export function proxy(request: NextRequest) {
     if (isProtected && !getSessionCookie(request)) {
       const signInUrl = new URL(`/${locale}/sign-in`, request.url);
       // Preserva o destino (incluindo query string) para convites e links
-      // profundos: o login/registo devolve o utilizador à página original.
-      signInUrl.searchParams.set(
-        "next",
-        `${pathname}${request.nextUrl.search}`,
-      );
+      // profundos. O `next` fica sem o prefixo de locale: o router do
+      // next-intl volta a adicioná-lo após o login.
+      signInUrl.searchParams.set("next", `${segment}${request.nextUrl.search}`);
 
       return NextResponse.redirect(signInUrl);
     }

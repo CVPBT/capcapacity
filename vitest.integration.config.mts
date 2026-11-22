@@ -12,5 +12,10 @@ export default defineConfig({
     setupFiles: ["./src/test/integration-setup.ts"],
     include: ["src/**/*.integration.test.ts"],
     testTimeout: 15_000,
+    // Os ficheiros partilham a mesma base de dados. Correr em paralelo faz
+    // com que limpezas de um ficheiro (organizações/categorias) interfiram
+    // com fixtures de outro; serializar é mais lento mas determinístico.
+    fileParallelism: false,
+    maxWorkers: 1,
   },
 });

@@ -6,7 +6,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 
 ## 1. Estado e âmbito desta documentação
 
-- **Fase:** Fases 0–6 implementadas e **Sprints 0–5 concluídos** (MVP autenticado, descoberta pública, email de produção, admin/legal e preparação para produção). A pesquisa lexical (Fase 0) está implementada e a Fase 1 local foi validada tecnicamente; a relevância aguarda julgamentos no golden set. Estado detalhado em [18 — Execução paralela](./18-execucao-paralela.md); plano original em [16 — Plano de execução](./16-plano-de-execucao.md).
+- **Fase:** Fases 0–6 implementadas e **Sprints 0–6 concluídos** (MVP autenticado, descoberta pública, email de produção, admin/legal, preparação para produção e revisão de UX/dados). A pesquisa lexical (Fase 0) está implementada e a Fase 1 local foi validada tecnicamente; a relevância aguarda julgamentos no golden set. Estado detalhado em [18 — Execução paralela](./18-execucao-paralela.md) e [19 — Melhorias de UX e dados](./19-melhorias-ux-dados.md); plano original em [16 — Plano de execução](./16-plano-de-execucao.md).
 - **Stack de referência:** Next.js (App Router) + TypeScript, tRPC, Prisma, Better Auth, PostgreSQL, Tailwind CSS + shadcn/ui.
 - **Objetivo:** servir de contrato interno entre quem concebe, implementa e revê o projeto.
 - **Manutenção:** qualquer decisão que altere comportamento deve ser refletida aqui **antes** de chegar ao código (ver [Princípios de Implementação](./04-principios-implementacao.md#13-documentação-e-evolução)).
