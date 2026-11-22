@@ -1,3 +1,4 @@
+import { adminRouter } from "./routers/admin";
 import { categoryRouter } from "./routers/category";
 import { companyRouter } from "./routers/company";
 import { matchRouter } from "./routers/match";
@@ -8,6 +9,7 @@ import { organizationRouter } from "./routers/organization";
 import { router } from "./trpc";
 
 export const appRouter = router({
+  admin: adminRouter,
   me: meRouter,
   organization: organizationRouter,
   company: companyRouter,

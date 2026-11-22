@@ -290,3 +290,32 @@ model MatchAccess {
   @@index([organizationId, accessType, grantedAt])
   @@map("match_access")
 }
+
+// Auditoria de moderação da plataforma (Sprint 4 / F-ADMIN-02).
+// Registos são imutáveis e não têm relação com `User` para sobreviverem à
+// eliminação da conta do administrador (auditoria legítima).
+enum ModerationEntityKind {
+  OFFER
+  NEED
+}
+
+enum ModerationActionKind {
+  ARCHIVE
+}
+
+model ModerationAction {
+  id          String               @id @default(uuid())
+  adminUserId String
+  adminEmail  String
+  entityKind  ModerationEntityKind
+  entityId    String
+  action      ModerationActionKind
+  reason      String
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+
+  // Uma ação por entidade/tipo: arquivar duas vezes não duplica auditoria.
+  @@unique([entityKind, entityId, action])
+  @@index([adminUserId])
+  @@index([createdAt])
+  @@map("moderation_actions")
+}

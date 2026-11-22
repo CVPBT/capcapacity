@@ -4,6 +4,7 @@ import superjson from "superjson";
 import { type Locale, routing } from "@/i18n/routing";
 import { auth } from "@/server/auth";
 import { getPrisma } from "@/server/db/client";
+import { isPlatformAdmin } from "@/server/platform/admin";
 import { checkRateLimit } from "@/server/platform/rate-limit";
 
 export type Role = "owner" | "admin" | "member" | "viewer";
@@ -116,11 +117,30 @@ const enforceOrganization = t.middleware(({ ctx, next }) => {
   });
 });
 
+// Exige sessão + email na allowlist `ADMIN_EMAILS` (falha fechada).
+const enforcePlatformAdmin = t.middleware(({ ctx, next }) => {
+  if (!ctx.session?.user) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+
+  if (!isPlatformAdmin(ctx.session.user.email)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "ADMIN_FORBIDDEN",
+    });
+  }
+
+  return next({ ctx: { session: ctx.session } });
+});
+
 export const protectedProcedure = t.procedure
   .use(enforceAuth)
   .use(writeRateLimit);
 export const organizationProcedure = t.procedure
   .use(enforceOrganization)
+  .use(writeRateLimit);
+export const platformAdminProcedure = t.procedure
+  .use(enforcePlatformAdmin)
   .use(writeRateLimit);
 
 // Verifica o papel para uma ação (ex.: só `owner`/`admin` editam o perfil).

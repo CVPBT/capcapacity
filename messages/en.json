@@ -244,7 +244,7 @@
       "exportBody": "Download a JSON file with the personal data, listings and access records associated with your account.",
       "export": "Download data",
       "deleteTitle": "Delete account",
-      "deleteBody": "This action is permanent. The account, sessions and personal data are deleted.",
+      "deleteBody": "This action is permanent. The account, sessions and personal data are deleted. Audit records may be retained for the legally required period.",
       "ownerNote": "As an owner, if you are the only member of the company, the company and its listings are also deleted. If other members remain, ownership passes to another member.",
       "confirmLabel": "Type your email to confirm",
       "passwordLabel": "Password",
@@ -409,7 +409,11 @@
     "market": "Market",
     "account": "Account",
     "rights": "All rights reserved.",
-    "builtFor": "For industrial companies."
+    "builtFor": "For industrial companies.",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "help": "Help"
   },
   "Company": {
     "eyebrow": "Company",
@@ -569,5 +573,346 @@
     "unlockError": "Could not get the contact. Try again.",
     "quotaRemaining": "{remaining} of {limit} unlocks available this month",
     "quotaExhausted": "You reached this month's unlock limit. Try again next month."
+  },
+  "Admin": {
+    "metaTitle": "Administration — CapCapacity",
+    "eyebrow": "Administration",
+    "title": "Platform console",
+    "subtitle": "Operate the catalogue and moderate listings. Access is verified on the server against the ADMIN_EMAILS allowlist.",
+    "signedInAs": "Signed in as",
+    "nav": {
+      "label": "Administration sections",
+      "overview": "Overview",
+      "categories": "Categories",
+      "moderation": "Moderation"
+    },
+    "overview": {
+      "metaTitle": "Overview — Administration",
+      "title": "Overview",
+      "subtitle": "Real platform numbers and recent activity.",
+      "stats": {
+        "organizations": "Companies",
+        "offers": "Offers",
+        "needs": "Needs",
+        "matches": "Matches",
+        "contactUnlocks": "Contact unlocks"
+      },
+      "activeCount": "{count} active",
+      "recentListings": "Recent listings",
+      "recentModeration": "Recent moderation",
+      "kind": {
+        "offer": "Offer",
+        "need": "Need"
+      },
+      "empty": "No recorded activity.",
+      "openModeration": "Open moderation",
+      "openCategories": "Manage categories",
+      "quotaNote": "Archiving removes a listing from the marketplace and is recorded in the audit trail with a reason."
+    },
+    "categories": {
+      "metaTitle": "Categories — Administration",
+      "title": "Category catalogue",
+      "subtitle": "Create and edit categories and attribute definitions without changing code. Changes are validated on the server.",
+      "createTitle": "New category",
+      "editTitle": "Edit category",
+      "empty": "No categories yet. Create the first one.",
+      "loadError": "Could not load the catalogue",
+      "loadErrorBody": "Try again. If the problem persists, check the database connection.",
+      "fields": {
+        "name": "Name",
+        "slug": "Slug",
+        "slugHint": "Lowercase letters, numbers and hyphens. Normalised automatically.",
+        "description": "Description"
+      },
+      "save": "Save category",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "usage": "{offers} offers · {needs} needs",
+      "deleteBlocked": "A category with listings cannot be deleted.",
+      "confirmDeleteCategory": "Delete this category and its attribute definitions?",
+      "attributesTitle": "Attributes",
+      "attributeEmpty": "No attributes defined.",
+      "addAttribute": "Add attribute",
+      "editAttribute": "Edit",
+      "deleteAttribute": "Delete",
+      "confirmDeleteAttribute": "Delete this attribute definition? Values already stored in listings are not changed.",
+      "required": "Required",
+      "filterable": "Filterable",
+      "saveAttribute": "Save attribute",
+      "attributeFields": {
+        "name": "Name",
+        "key": "Key",
+        "keyHint": "Technical camelCase identifier. Normalised (e.g. \"Production type\" → productionType).",
+        "dataType": "Data type",
+        "unit": "Unit (optional)",
+        "isRequired": "Required",
+        "isFilterable": "Filterable",
+        "validationRules": "Validation rules (JSON, optional)",
+        "validationRulesPlaceholder": "{\"min\": 1, \"max\": 100000}",
+        "validationRulesHint": "Supported keys: min, max, minLength, maxLength, options. options only for STRING/ARRAY; min/max only for NUMBER/INTEGER; minLength/maxLength only for STRING."
+      },
+      "dataTypes": {
+        "STRING": "Text",
+        "NUMBER": "Number",
+        "INTEGER": "Integer",
+        "BOOLEAN": "Boolean",
+        "ARRAY": "List",
+        "OBJECT": "Object",
+        "DATE": "Date"
+      },
+      "errors": {
+        "invalidJson": "Invalid JSON. Fix the validation rules."
+      }
+    },
+    "moderation": {
+      "metaTitle": "Moderation — Administration",
+      "title": "Listing moderation",
+      "subtitle": "Archive offers or needs with a mandatory reason. The action is idempotent and recorded in the audit trail.",
+      "tabsLabel": "Listing type",
+      "kinds": {
+        "OFFER": "Offers",
+        "NEED": "Needs"
+      },
+      "search": "Search",
+      "searchPlaceholder": "Title or company",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "statuses": {
+        "DRAFT": "Draft",
+        "ACTIVE": "Active",
+        "PAUSED": "Paused",
+        "ARCHIVED": "Archived"
+      },
+      "empty": "No listings for these filters.",
+      "loadError": "Could not load listings",
+      "loadErrorBody": "Try again.",
+      "archive": "Archive",
+      "alreadyArchivedNote": "Already archived. You can record the reason if no audit entry exists yet.",
+      "reason": "Reason (mandatory)",
+      "reasonPlaceholder": "Explain why this listing is being archived.",
+      "reasonHint": "At least 3 characters. The reason is visible in the audit trail.",
+      "confirmArchive": "Archive listing",
+      "archiving": "Archiving…",
+      "cancel": "Cancel",
+      "archiveErrorTitle": "Could not archive",
+      "result": {
+        "archived": "Listing archived and recorded in the audit trail.",
+        "already": "The listing was already archived; no new audit entry was created."
+      },
+      "auditTitle": "Moderation audit trail",
+      "auditEmpty": "No recorded actions.",
+      "auditError": "Could not load the audit trail."
+    },
+    "errors": {
+      "title": "Could not complete the action",
+      "generic": "Something went wrong. Try again.",
+      "invalidInput": "Invalid data. Review the fields and try again.",
+      "conflict": "A record with this data already exists.",
+      "precondition": "The action is not allowed in the current state.",
+      "FORBIDDEN": "You do not have permission for this action.",
+      "UNAUTHORIZED": "Your session expired. Sign in again.",
+      "ADMIN_FORBIDDEN": "You do not have administration permission.",
+      "CATEGORY_SLUG_EXISTS": "A category with this slug already exists.",
+      "CATEGORY_NOT_FOUND": "The category no longer exists.",
+      "CATEGORY_HAS_LISTINGS": "The category cannot be deleted because it has listings.",
+      "ATTRIBUTE_KEY_EXISTS": "An attribute with this key already exists in this category.",
+      "ATTRIBUTE_NOT_FOUND": "The attribute no longer exists.",
+      "MODERATION_REASON_REQUIRED": "Provide a reason with at least 3 characters.",
+      "MODERATION_ENTITY_NOT_FOUND": "The listing no longer exists."
+    }
+  },
+  "Legal": {
+    "privacy": {
+      "metaTitle": "Privacy policy — CapCapacity",
+      "metaDescription": "What personal data CapCapacity collects, why, for how long, and how to exercise your rights.",
+      "eyebrow": "Legal",
+      "title": "Privacy policy",
+      "updated": "Last updated: 22 November 2026",
+      "intro": "This policy explains what personal data CapCapacity collects, for which purposes, for how long, and what rights you have. It applies to the platform at capcapacity.pt and to authenticated areas.",
+      "sections": {
+        "controller": {
+          "title": "Data controller",
+          "body": "CapCapacity is the controller of the personal data collected on the platform. For privacy questions, contact privacidade@capcapacity.pt."
+        },
+        "data": {
+          "title": "Data we collect",
+          "body": "We collect only the data needed to operate the platform:",
+          "items": [
+            "Account data: name, email, hashed password, language and email verification status.",
+            "Company data: name, description, website, location, sector, size and professional contacts you choose to provide.",
+            "Listings: offers and needs, category, attributes, status and creation/update dates.",
+            "Usage: calculated matches, contact unlocks and their dates.",
+            "Technical data: IP address, user agent, session dates and security logs.",
+            "Communications: messages you send to support or privacy."
+          ]
+        },
+        "purposes": {
+          "title": "Purposes and legal bases",
+          "body": "We process data to provide the service and manage your account (performance of a contract), protect the platform and prevent abuse (legitimate interest), comply with legal obligations and respond to requests (legal obligations and legitimate interest). Matches are deterministic suggestions: they do not make legal decisions about you. We do not use your data for third-party advertising."
+        },
+        "public": {
+          "title": "Listings and contacts",
+          "body": "Active listings may be publicly visible. Professional contacts are only disclosed to authorised company members after a valid unlock. We never send protected contacts to the client before authorisation is verified."
+        },
+        "retention": {
+          "title": "How long we keep data",
+          "body": "We apply retention periods proportionate to the purpose:",
+          "items": [
+            "Account and profile: while the account is active. Deleting the account removes personal data and, if you are the last member, the company data.",
+            "Listings and company: while the company exists. If you leave and the company has other members, listings remain with the company.",
+            "Contact unlocks and matches: while the company exists, to keep the service history.",
+            "Moderation records: up to 24 months after the action, for auditing and legal defence.",
+            "Sessions: until they expire or are revoked.",
+            "Backups: up to 30 days after deletion from the primary database.",
+            "Technical logs: up to 30 days, unless a security incident requires longer retention."
+          ]
+        },
+        "sharing": {
+          "title": "Sharing and subprocessors",
+          "body": "We do not sell personal data. We use providers that process data on our behalf under contractual safeguards: hosting and managed database, transactional email (Resend) and services strictly necessary for operations. Where a provider processes data outside the European Economic Area, we use appropriate legal safeguards. We may disclose data where required by law or a competent authority."
+        },
+        "cookies": {
+          "title": "Cookies and analytics",
+          "body": "We use only essential cookies: authenticated session (HttpOnly, SameSite=Lax) and language preference. We do not use Google Analytics, marketing pixels or advertising cookies. Therefore we do not show a consent banner. If we introduce analytics or non-essential cookies in the future, we will request prior consent, describe the categories and update this policy."
+        },
+        "security": {
+          "title": "Security",
+          "body": "We apply server-side access controls, passwords hashed by Better Auth, TLS in production and restricted database access. No system is completely risk-free. If you find a vulnerability or incident, contact us immediately."
+        },
+        "rights": {
+          "title": "Your rights",
+          "body": "You have the right to access, rectify, erase, restrict and object to processing, request portability and withdraw consent where applicable. You can export your data and delete your account at /account. We will respond within the legal deadline. You may complain to the CNPD — the Portuguese Data Protection Authority.",
+          "items": [
+            "Access and portability: download a copy at /account.",
+            "Erasure: use the delete account option at /account.",
+            "Rectification and other requests: write to privacidade@capcapacity.pt."
+          ]
+        },
+        "changes": {
+          "title": "Changes to this policy",
+          "body": "We may update this policy to reflect changes to the service or the law. Material changes will be communicated on the platform or by email. The date at the top indicates the current version."
+        }
+      },
+      "contactTitle": "Contact",
+      "contactBody": "To exercise your rights or ask privacy questions, write to privacidade@capcapacity.pt. For general help, see the help page.",
+      "helpCta": "Go to Help"
+    },
+    "terms": {
+      "metaTitle": "Terms of use — CapCapacity",
+      "metaDescription": "CapCapacity terms: accounts, listings, contacts, acceptable use and liability.",
+      "eyebrow": "Legal",
+      "title": "Terms of use",
+      "updated": "Last updated: 22 November 2026",
+      "intro": "These terms govern access to and use of the CapCapacity platform. By creating an account or using the service, you accept these terms. If you do not agree, do not use the platform.",
+      "sections": {
+        "object": {
+          "title": "Service description",
+          "body": "CapCapacity is a B2B platform connecting companies with available industrial capacity to companies that need it. The platform facilitates discovery, publishing and contact; it is not a party to contracts between companies and does not guarantee the quality, availability or performance of listings."
+        },
+        "account": {
+          "title": "Account and company",
+          "body": "To publish you need an account and a company. You must provide accurate information, keep your credentials secure, be of legal age and have authority to represent the company. In the MVP, each user may belong to only one company. You can delete your account at /account."
+        },
+        "content": {
+          "title": "Content and listings",
+          "body": "You are responsible for the content you publish and for ensuring you have the rights to do so. Listings must describe real capacity and must not be misleading, infringe third-party rights or violate the law. We may archive listings that breach these terms."
+        },
+        "contacts": {
+          "title": "Contacts and limits",
+          "body": "Professional contacts are protected. Access is granted to authorised company members and subject to limits. Currently, the free plan allows 3 offers and 3 non-archived needs and 5 contact unlocks per month per company. Contacts obtained may only be used to evaluate and negotiate legitimate opportunities; reselling, scraping or sending unsolicited communications is prohibited."
+        },
+        "acceptable": {
+          "title": "Acceptable use",
+          "body": "You may not:",
+          "items": [
+            "Publish false, misleading or unlawful content, or content that infringes intellectual property rights.",
+            "Attempt to bypass authentication, authorisation, quotas or access limits.",
+            "Extract data in bulk, scrape or automate requests without permission.",
+            "Introduce malware, interfere with security or overload the platform.",
+            "Harass, threaten or discriminate against other people or companies.",
+            "Impersonate another person or company."
+          ]
+        },
+        "moderation": {
+          "title": "Moderation and suspension",
+          "body": "We may review, archive or hide content with a recorded reason and suspend accounts that breach these terms. Moderation is audited with the administrator, date and reason. We do not pre-moderate every listing, so the presence of content does not imply approval."
+        },
+        "ip": {
+          "title": "Intellectual property",
+          "body": "Content you publish remains yours. You grant CapCapacity a non-exclusive licence to host, reproduce and display that content on the platform for as long as needed to provide the service. The platform brand, code and design belong to CapCapacity or its licensors."
+        },
+        "liability": {
+          "title": "Limitation of liability",
+          "body": "To the maximum extent permitted by law, the platform is provided \"as is\". We do not guarantee matches, deals or results. We are not liable for indirect damages, loss of profit or the acts of other users. Nothing in these terms limits liability that cannot be limited by law."
+        },
+        "changes": {
+          "title": "Changes and termination",
+          "body": "We may change the service and these terms; material changes will be communicated on the platform or by email. You may stop using the service at any time. We may suspend or terminate access if these terms are breached."
+        },
+        "law": {
+          "title": "Governing law",
+          "body": "These terms are governed by Portuguese law. Disputes are submitted to the competent Portuguese courts, without prejudice to mandatory rules. For questions about these terms, contact apoio@capcapacity.pt."
+        }
+      },
+      "contactTitle": "Contact",
+      "contactBody": "For questions about these terms, write to apoio@capcapacity.pt. For privacy matters, see the privacy policy.",
+      "helpCta": "Go to Help"
+    }
+  },
+  "Help": {
+    "metaTitle": "Help — CapCapacity",
+    "metaDescription": "Frequently asked questions about accounts, companies, listings, matches, contacts and privacy on CapCapacity.",
+    "eyebrow": "Support",
+    "title": "How can we help?",
+    "intro": "Short answers to common questions. If you cannot find what you need, contact us.",
+    "faqTitle": "Frequently asked questions",
+    "faq": {
+      "account": {
+        "question": "How do I create an account and a company?",
+        "answer": "Create an account at /sign-up and enter your company name during onboarding. In the MVP, each user belongs to a single company. You can complete the company profile at /company/profile."
+      },
+      "publish": {
+        "question": "How do I publish an offer or need?",
+        "answer": "At /company/offers or /company/needs, choose a category and fill in the required attributes. You can save a draft or publish it as active. The free plan allows 3 offers and 3 non-archived needs per company."
+      },
+      "contacts": {
+        "question": "Why can't I see a company's contacts?",
+        "answer": "Contacts are protected. They are only disclosed to authorised company members after a valid unlock and within the monthly limit (5 per company on the free plan). Contacts must only be used to evaluate the opportunity."
+      },
+      "matches": {
+        "question": "How do matches work?",
+        "answer": "Matches are calculated on the server from listing category, attributes and status. They show compatibility, coverage and confidence, but they are suggestions: they do not guarantee that a deal will happen."
+      },
+      "archive": {
+        "question": "What happens when a listing is archived?",
+        "answer": "It disappears from the marketplace and cannot receive new contacts. Data remains associated with the company and contact history is preserved. You can create a new listing when needed."
+      },
+      "data": {
+        "question": "How do I export or delete my data?",
+        "answer": "At /account you can download a JSON file with your data and delete your account. If you are the last member of the company, the company and its listings are also deleted. See the privacy policy for retention periods."
+      },
+      "cookies": {
+        "question": "Does the platform use cookies or analytics?",
+        "answer": "Only essential cookies: authenticated session and language preference. We do not use analytics, marketing pixels or advertising cookies, so there is no consent banner."
+      },
+      "moderation": {
+        "question": "How do I report a listing or abusive behaviour?",
+        "answer": "Write to apoio@capcapacity.pt with the listing link, a description of the problem and screenshots if possible. Moderation can archive content with a reason recorded in the audit trail."
+      }
+    },
+    "contactTitle": "Contacts",
+    "contactBody": "We usually reply within 2 business days. Include your account email and the page link where applicable.",
+    "supportLabel": "General support",
+    "supportEmail": "apoio@capcapacity.pt",
+    "privacyLabel": "Privacy and data",
+    "privacyEmail": "privacidade@capcapacity.pt",
+    "responseTime": "Response hours: business days, within 2 days.",
+    "legalLinksTitle": "Legal documents",
+    "privacyLink": "Privacy policy",
+    "termsLink": "Terms of use",
+    "accountCta": "Manage account and data"
   }
 }
