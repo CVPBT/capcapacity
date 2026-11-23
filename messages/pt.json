@@ -94,7 +94,8 @@
     "company": "Empresa",
     "discover": "Descobrir",
     "market": "Mercado",
-    "matches": "Correspondências"
+    "matches": "Correspondências",
+    "publish": "Publicar"
   },
   "Market": {
     "eyebrow": "Mercado",
@@ -467,12 +468,12 @@
     "sendEmail": "Enviar email",
     "contactDirectNote": "Contacta diretamente a empresa, sem intermediários.",
     "contactLockedTitle": "Contacto protegido",
-    "contactLockedBody": "Os contactos são partilhados através de correspondências. Consulta as tuas correspondências para desbloquear o contacto desta empresa.",
+    "contactLockedBody": "Os contactos são partilhados através de correspondências. Consulta as tuas correspondências para ver o contacto desta empresa.",
     "contactLockedCta": "Ver correspondências",
     "contactGuestTitle": "Entra para ver o contacto",
-    "contactGuestBody": "O contacto desta empresa é desbloqueado através das correspondências. Entra ou cria conta para continuar.",
-    "contactGuestCta": "Entrar para desbloquear",
-    "contactLockedNote": "Nunca mostramos contactos sem autorização no servidor."
+    "contactGuestBody": "O contacto desta empresa é partilhado através das correspondências. Entra ou cria conta para continuar.",
+    "contactGuestCta": "Entrar para ver o contacto",
+    "contactLockedNote": "Os contactos só são partilhados com empresas com correspondência."
   },
   "Footer": {
     "tagline": "Plataforma B2B para partilha de capacidade industrial.",
@@ -619,8 +620,11 @@
     "counterpartNeed": "Necessidade",
     "compatibility": "Compatibilidade",
     "coverage": "Cobertura",
-    "confidence": "Confiança",
-    "factors": "Fatores",
+    "lowCoverage": "Poucos dados",
+    "lowCoverageHint": "Este resultado tem pouca informação em comum. Confirma os detalhes com a empresa.",
+    "keyFactors": "Fatores-chave",
+    "otherFactors": "Outros fatores",
+    "factorChipLabel": "{label}: {value} ({status})",
     "viewListing": "Ver publicação",
     "viewCompany": "Ver empresa",
     "summaryTotal": "Correspondências",
@@ -639,15 +643,8 @@
       "unknown": "Por confirmar"
     },
     "contactTitle": "Contacto",
-    "contactUnlocked": "Contacto desbloqueado",
-    "contactLockedBody": "Desbloqueia o contacto desta empresa para falar diretamente. Cada desbloqueio conta para o limite mensal do plano gratuito.",
-    "unlockContact": "Desbloquear contacto",
-    "unlockingContact": "A desbloquear…",
-    "viewContact": "Ver contacto",
-    "loadingContact": "A carregar contacto…",
-    "unlockError": "Não foi possível obter o contacto. Tenta novamente.",
-    "quotaRemaining": "{remaining} de {limit} desbloqueios disponíveis este mês",
-    "quotaExhausted": "Atingiste o limite de desbloqueios deste mês. Tenta novamente no próximo mês."
+    "location": "Localização",
+    "browseMarket": "Ver mercado"
   },
   "Admin": {
     "metaTitle": "Administração — CapCapacity",
@@ -669,8 +666,7 @@
         "organizations": "Empresas",
         "offers": "Ofertas",
         "needs": "Necessidades",
-        "matches": "Correspondências",
-        "contactUnlocks": "Contactos desbloqueados"
+        "matches": "Correspondências"
       },
       "activeCount": "{count} ativas",
       "recentListings": "Publicações recentes",
@@ -819,7 +815,7 @@
             "Dados de conta: nome, email, palavra-passe protegida por hash, idioma e estado de verificação do email.",
             "Dados de empresa: nome, descrição, website, localização, setor, dimensão e contactos profissionais que decidas indicar.",
             "Publicações: ofertas e necessidades, categoria, atributos, estado e datas de criação e atualização.",
-            "Utilização: correspondências calculadas, desbloqueios de contacto e respetivas datas.",
+            "Utilização: correspondências calculadas e respetivas datas.",
             "Dados técnicos: endereço IP, user agent, datas de sessão e registos necessários à segurança.",
             "Comunicações: mensagens que nos envies para apoio ou privacidade."
           ]
@@ -830,7 +826,7 @@
         },
         "public": {
           "title": "Publicações e contactos",
-          "body": "As publicações ativas podem ser visíveis publicamente. Os contactos profissionais só são revelados a membros autorizados da empresa e após um desbloqueio válido. Nunca enviamos contactos protegidos para o cliente antes da verificação de autorização."
+          "body": "As publicações ativas podem ser visíveis publicamente. Os contactos profissionais só são partilhados com membros de empresas que tenham uma correspondência. Nunca expomos contactos protegidos em páginas públicas."
         },
         "retention": {
           "title": "Durante quanto tempo conservamos",
@@ -838,7 +834,7 @@
           "items": [
             "Conta e perfil: enquanto a conta estiver ativa. A eliminação da conta remove os dados pessoais e, quando és o último membro, os dados da empresa.",
             "Publicações e empresa: enquanto a empresa existir. Se saíres e a empresa tiver outros membros, as publicações mantêm-se com a empresa.",
-            "Desbloqueios de contacto e correspondências: enquanto a empresa existir, para manter o histórico do serviço.",
+            "Correspondências: enquanto a empresa existir, para manter o histórico do serviço.",
             "Registos de moderação: até 24 meses após a ação, para auditoria e defesa de direitos.",
             "Sessões: até expirarem ou serem revogadas.",
             "Cópias de segurança: até 30 dias após a eliminação na base de dados principal.",
@@ -897,7 +893,7 @@
         },
         "contacts": {
           "title": "Contactos e limites",
-          "body": "Os contactos profissionais estão protegidos. O acesso é concedido a membros autorizados da empresa e sujeito a limites. Atualmente, o plano gratuito permite 3 ofertas e 3 necessidades não arquivadas e 5 desbloqueios de contacto por mês, por empresa. Os contactos obtidos só podem ser usados para avaliar e negociar oportunidades legítimas; é proibido revender, fazer scraping ou enviar comunicações não solicitadas."
+          "body": "Os contactos profissionais estão protegidos. São partilhados com membros autorizados de empresas que tenham uma correspondência ativa. O plano gratuito permite 3 ofertas e 3 necessidades não arquivadas por empresa. Os contactos só podem ser usados para avaliar e negociar oportunidades legítimas; é proibido revender, fazer scraping ou enviar comunicações não solicitadas."
         },
         "acceptable": {
           "title": "Uso aceitável",
@@ -955,7 +951,7 @@
       },
       "contacts": {
         "question": "Porque não vejo os contactos de uma empresa?",
-        "answer": "Os contactos são protegidos. Só são revelados a membros autorizados da empresa, depois de um desbloqueio válido e dentro do limite mensal (5 por empresa no plano gratuito). O contacto deve ser usado apenas para avaliar a oportunidade."
+        "answer": "Os contactos são partilhados através das correspondências. Os membros de empresas com uma correspondência ativa veem os dados de contacto da contraparte diretamente nas Correspondências. O contacto deve ser usado apenas para avaliar a oportunidade."
       },
       "matches": {
         "question": "Como funcionam as correspondências?",

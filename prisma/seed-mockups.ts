@@ -500,24 +500,117 @@ const needs: SeedNeed[] = [
   },
 ];
 
-const extraCompanySeeds = [
-  ["Metalomecânica de Braga", "Braga"],
-  ["Moldes do Sousa", "Paços de Ferreira"],
-  ["Estamparia Aveiro", "Aveiro"],
-  ["Serralharia Central", "Coimbra"],
-  ["Plásticos do Mondego", "Coimbra"],
-  ["Fundição do Lima", "Viana do Castelo"],
-  ["Corte e Dobra Norte", "Barcelos"],
-  ["Acabamentos Têxteis", "Guimarães"],
-  ["Armazém Atlântico", "Matosinhos"],
-  ["Logística Ribatejo", "Santarém"],
-  ["Equipamentos Beira", "Coimbra"],
-  ["Aluguer Sul", "Setúbal"],
-  ["Embalagens do Douro", "Vila Nova de Gaia"],
-  ["Cerâmica de Aveiro", "Aveiro"],
-  ["Precision Tools Porto", "Porto"],
-  ["Fábrica de Estruturas", "Leiria"],
-] as const;
+type CompanySector = "cnc" | "armazenagem" | "equipamento";
+
+type GeneratedCompanySeed = {
+  name: string;
+  location: string;
+  sector: CompanySector;
+  activity: string;
+};
+
+const extraCompanySeeds: GeneratedCompanySeed[] = [
+  // Produção CNC
+  {
+    name: "Metalomecânica de Braga",
+    location: "Braga",
+    sector: "cnc",
+    activity: "maquinagem CNC e montagem de subconjuntos metálicos",
+  },
+  {
+    name: "Moldes do Sousa",
+    location: "Paços de Ferreira",
+    sector: "cnc",
+    activity: "fabrico de moldes e maquinagem de precisão",
+  },
+  {
+    name: "Estamparia Aveiro",
+    location: "Aveiro",
+    sector: "cnc",
+    activity: "estampagem metálica e maquinagem de ferramentas",
+  },
+  {
+    name: "Serralharia Central",
+    location: "Coimbra",
+    sector: "cnc",
+    activity: "serralharia industrial e maquinagem CNC",
+  },
+  {
+    name: "Fundição do Lima",
+    location: "Viana do Castelo",
+    sector: "cnc",
+    activity: "fundição e acabamento mecânico de peças",
+  },
+  {
+    name: "Corte e Dobra Norte",
+    location: "Barcelos",
+    sector: "cnc",
+    activity: "corte, dobragem e maquinagem de chapa",
+  },
+  {
+    name: "Precision Tools Porto",
+    location: "Porto",
+    sector: "cnc",
+    activity: "ferramentas de precisão e maquinagem CNC",
+  },
+  {
+    name: "Plásticos do Mondego",
+    location: "Coimbra",
+    sector: "cnc",
+    activity: "injeção de plásticos e maquinagem de moldes",
+  },
+  {
+    name: "Cerâmica de Aveiro",
+    location: "Aveiro",
+    sector: "cnc",
+    activity: "cerâmica técnica e maquinagem de moldes",
+  },
+  // Armazenagem
+  {
+    name: "Armazém Atlântico",
+    location: "Matosinhos",
+    sector: "armazenagem",
+    activity: "armazenagem industrial e gestão de stock",
+  },
+  {
+    name: "Logística Ribatejo",
+    location: "Santarém",
+    sector: "armazenagem",
+    activity: "logística, distribuição e armazenagem de mercadorias",
+  },
+  {
+    name: "Embalagens do Douro",
+    location: "Vila Nova de Gaia",
+    sector: "armazenagem",
+    activity: "fabrico de embalagens e armazenagem de produtos acabados",
+  },
+  {
+    name: "Acabamentos Têxteis",
+    location: "Guimarães",
+    sector: "armazenagem",
+    activity: "acabamentos têxteis e armazenagem de artigos confecionados",
+  },
+  // Equipamento
+  {
+    name: "Equipamentos Beira",
+    location: "Coimbra",
+    sector: "equipamento",
+    activity: "aluguer de equipamento industrial e de construção",
+  },
+  {
+    name: "Aluguer Sul",
+    location: "Setúbal",
+    sector: "equipamento",
+    activity: "aluguer de máquinas para obra e indústria",
+  },
+  {
+    name: "Fábrica de Estruturas",
+    location: "Leiria",
+    sector: "equipamento",
+    activity:
+      "fabrico de estruturas metálicas e aluguer de equipamento de apoio",
+  },
+];
 
 function slugify(value: string): string {
   return value
@@ -528,21 +621,33 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-const generatedCompanies: SeedCompany[] = extraCompanySeeds.map(
-  ([name, location], index) => {
-    const slug = slugify(name);
+type GeneratedCompany = SeedCompany & {
+  sector: CompanySector;
+  sectorIndex: number;
+};
 
-    return {
-      slug,
-      name,
-      location,
-      website: `https://${slug}.pt`,
-      description: `${name} é uma empresa industrial sediada em ${location}, com capacidade própria em ${
-        ["maquinagem", "armazenagem", "equipamento"][index % 3]
-      } e experiência em encomendas por medida.`,
-    };
-  },
-);
+const generatedSectorCounters: Record<CompanySector, number> = {
+  cnc: 0,
+  armazenagem: 0,
+  equipamento: 0,
+};
+
+const generatedCompanies: GeneratedCompany[] = extraCompanySeeds.map((seed) => {
+  const sectorIndex = generatedSectorCounters[seed.sector];
+  generatedSectorCounters[seed.sector] += 1;
+
+  const slug = slugify(seed.name);
+
+  return {
+    slug,
+    name: seed.name,
+    sector: seed.sector,
+    sectorIndex,
+    location: seed.location,
+    website: `https://${slug}.pt`,
+    description: `${seed.name} é uma empresa industrial sediada em ${seed.location}, dedicada a ${seed.activity}.`,
+  };
+});
 
 const cncMaterials = [
   ["alumínio", "aço"],
@@ -552,166 +657,192 @@ const cncMaterials = [
   ["alumínio", "titânio"],
 ] as const;
 
+const cncCapacities = [600, 1200, 2400, 8000, 500, 1800] as const;
+const cncNeedCapacities = [
+  400, 600, 800, 1000, 300, 900, 500, 400, 1100,
+] as const;
+const minimumOrderQuantities = [10, 25, 50, 100] as const;
+
 const storageTypes = [
   "Paletes",
   "Armazém seco",
   "Temperatura controlada",
 ] as const;
 
+const storageAreas = [250, 400, 800, 1200, 1500] as const;
+const storageNeedAreas = [200, 400, 200, 800] as const;
+
 const equipmentTypes = [
   "Empilhador eléctrico",
   "Prensa hidráulica",
   "Gerador",
-  "Compressor",
 ] as const;
 
-function buildCncOffer(
-  companySlug: string,
-  index: number,
-  variant: number,
-): SeedOffer {
+const equipmentAvailabilities = ["Imediata", "2 semanas", "1 mês"] as const;
+
+const equipmentNeedTypes = [
+  "Gerador",
+  "Prensa hidráulica",
+  "Empilhador eléctrico",
+] as const;
+
+const equipmentNeedAvailabilities = ["1 mês", "2 semanas", "Imediata"] as const;
+
+function buildCncOffer(company: GeneratedCompany, variant: number): SeedOffer {
   const productionType = variant % 2 === 0 ? "Fresagem" : "Torneamento";
-  const materials = cncMaterials[(index + variant) % cncMaterials.length];
-  const monthlyCapacity = [600, 1200, 2400, 8000, 500, 1800][
-    (index + variant) % 6
-  ];
+  const optionIndex = company.sectorIndex + variant;
+  const materials = cncMaterials[optionIndex % cncMaterials.length];
+  const monthlyCapacity = cncCapacities[optionIndex % cncCapacities.length];
   const certifications =
-    (index + variant) % 3 === 0 ? ["ISO 9001", "AS9100"] : ["ISO 9001"];
+    optionIndex % 3 === 0 ? ["ISO 9001", "AS9100"] : ["ISO 9001"];
 
   return {
-    companySlug,
+    companySlug: company.slug,
     categorySlug: "producao-cnc",
     title: `${productionType} CNC — ${monthlyCapacity} un/mês`,
-    description: `Capacidade de ${productionType.toLowerCase()} CNC para peças em ${materials.join(
+    description: `${company.name} disponibiliza capacidade de ${productionType.toLowerCase()} CNC para peças em ${materials.join(
       " e ",
-    )}, com controlo dimensional e entrega semanal.`,
+    )}, em ${company.location}, com controlo dimensional e entrega semanal.`,
     attributes: {
       productionType,
       materials,
       monthlyCapacity,
       certifications,
-      minimumOrderQuantity: [10, 25, 50, 100][(index + variant) % 4],
+      minimumOrderQuantity:
+        minimumOrderQuantities[optionIndex % minimumOrderQuantities.length],
     },
-    ageDays: 1 + index + variant,
+    ageDays: 1 + company.sectorIndex * 2 + variant,
   };
 }
 
-function buildStorageOffer(companySlug: string, index: number): SeedOffer {
-  const availableArea = [250, 400, 800, 1200, 1500][index % 5];
-  const storageType = storageTypes[index % storageTypes.length];
+function buildStorageOffer(
+  company: GeneratedCompany,
+  variant: number,
+): SeedOffer {
+  const optionIndex = company.sectorIndex * 2 + variant;
+  const availableArea = storageAreas[optionIndex % storageAreas.length];
+  const storageType = storageTypes[optionIndex % storageTypes.length];
 
   return {
-    companySlug,
+    companySlug: company.slug,
     categorySlug: "armazenagem",
     title: `Armazém de ${availableArea} m² — ${storageType}`,
-    description: `Espaço de armazenagem ${storageType.toLowerCase()} com ${availableArea} m², gestão de stock e acesso diário.`,
+    description: `${company.name} disponibiliza ${availableArea} m² de armazenagem (${storageType.toLowerCase()}) em ${company.location}, com gestão de stock e acesso diário.`,
     attributes: {
       availableArea,
       storageType,
       temperatureControlled: storageType === "Temperatura controlada",
     },
-    ageDays: 2 + index,
+    ageDays: 2 + optionIndex,
   };
 }
 
-function buildEquipmentOffer(companySlug: string, index: number): SeedOffer {
-  const equipmentType = equipmentTypes[index % equipmentTypes.length];
-  const availability = ["Imediata", "2 semanas", "1 mês"][index % 3];
+function buildEquipmentOffer(
+  company: GeneratedCompany,
+  variant: number,
+): SeedOffer {
+  const optionIndex = company.sectorIndex * 2 + variant;
+  const equipmentType = equipmentTypes[optionIndex % equipmentTypes.length];
+  const availability =
+    equipmentAvailabilities[optionIndex % equipmentAvailabilities.length];
 
   return {
-    companySlug,
+    companySlug: company.slug,
     categorySlug: "equipamento",
     title: `${equipmentType} para aluguer`,
-    description: `${equipmentType} disponível para aluguer, com assistência e manutenção incluídas.`,
+    description: `${company.name} disponibiliza ${equipmentType.toLowerCase()} para aluguer em ${company.location}, com assistência e manutenção incluídas.`,
     attributes: { equipmentType, availability },
-    ageDays: 3 + index,
+    ageDays: 3 + optionIndex,
   };
 }
 
-function buildCncNeed(companySlug: string, index: number): SeedNeed {
-  const productionType = index % 2 === 0 ? "Fresagem" : "Torneamento";
-  const materials = cncMaterials[(index + 2) % cncMaterials.length];
-  const monthlyCapacity = [500, 1000, 2000, 4000, 6000][index % 5];
+function buildCncNeed(company: GeneratedCompany): SeedNeed {
+  const productionType =
+    company.sectorIndex % 2 === 0 ? "Fresagem" : "Torneamento";
+  const materials = cncMaterials[company.sectorIndex % cncMaterials.length];
+  const monthlyCapacity =
+    cncNeedCapacities[company.sectorIndex % cncNeedCapacities.length];
 
   return {
-    companySlug,
+    companySlug: company.slug,
     categorySlug: "producao-cnc",
     title: `Preciso de ${productionType.toLowerCase()} CNC — ${monthlyCapacity} un/mês`,
-    description: `Procura de capacidade de ${productionType.toLowerCase()} CNC para peças em ${materials.join(
+    description: `${company.name} procura capacidade adicional de ${productionType.toLowerCase()} CNC para peças em ${materials.join(
       " e ",
-    )}, com entregas regulares.`,
+    )}, em ${company.location}, para resposta a picos de procura.`,
     attributes: {
       productionType,
       materials,
       monthlyCapacity,
       certifications: ["ISO 9001"],
-      minimumOrderQuantity: [10, 50, 100][index % 3],
+      minimumOrderQuantity:
+        minimumOrderQuantities[
+          company.sectorIndex % minimumOrderQuantities.length
+        ],
     },
-    ageDays: 1 + index,
+    ageDays: 2 + company.sectorIndex,
   };
 }
 
-function buildStorageNeed(companySlug: string, index: number): SeedNeed {
-  const availableArea = [200, 400, 600, 800][index % 4];
-  const storageType = storageTypes[(index + 1) % storageTypes.length];
+function buildStorageNeed(company: GeneratedCompany): SeedNeed {
+  const availableArea =
+    storageNeedAreas[company.sectorIndex % storageNeedAreas.length];
+  const storageType = storageTypes[company.sectorIndex % storageTypes.length];
 
   return {
-    companySlug,
+    companySlug: company.slug,
     categorySlug: "armazenagem",
     title: `Preciso de ${availableArea} m² — ${storageType}`,
-    description: `Necessidade de ${availableArea} m² de armazenagem ${storageType.toLowerCase()}, com entrada e saída frequentes.`,
+    description: `${company.name} procura ${availableArea} m² de armazenagem (${storageType.toLowerCase()}) para resposta a picos de ocupação.`,
     attributes: {
       availableArea,
       storageType,
       temperatureControlled: storageType === "Temperatura controlada",
     },
-    ageDays: 2 + index,
+    ageDays: 2 + company.sectorIndex,
   };
 }
 
-function buildEquipmentNeed(companySlug: string, index: number): SeedNeed {
-  const equipmentType = equipmentTypes[(index + 1) % equipmentTypes.length];
+function buildEquipmentNeed(company: GeneratedCompany): SeedNeed {
+  const equipmentType =
+    equipmentNeedTypes[company.sectorIndex % equipmentNeedTypes.length];
+  const availability =
+    equipmentNeedAvailabilities[
+      company.sectorIndex % equipmentNeedAvailabilities.length
+    ];
 
   return {
-    companySlug,
+    companySlug: company.slug,
     categorySlug: "equipamento",
     title: `Aluguer de ${equipmentType.toLowerCase()}`,
-    description: `Procura de ${equipmentType.toLowerCase()} para apoio a operação, com aluguer de curta duração.`,
-    attributes: {
-      equipmentType,
-      availability: ["Imediata", "2 semanas"][index % 2],
-    },
-    ageDays: 3 + index,
+    description: `${company.name} procura ${equipmentType.toLowerCase()} em regime de aluguer para reforço de operação.`,
+    attributes: { equipmentType, availability },
+    ageDays: 3 + company.sectorIndex,
   };
 }
 
 function buildGeneratedOffer(
-  companySlug: string,
-  categoryIndex: number,
-  index: number,
+  company: GeneratedCompany,
+  variant: number,
 ): SeedOffer {
-  switch (categoryIndex % 3) {
-    case 0:
-      return buildCncOffer(companySlug, index, index);
-    case 1:
-      return buildStorageOffer(companySlug, index);
-    default:
-      return buildEquipmentOffer(companySlug, index);
+  switch (company.sector) {
+    case "cnc":
+      return buildCncOffer(company, variant);
+    case "armazenagem":
+      return buildStorageOffer(company, variant);
+    case "equipamento":
+      return buildEquipmentOffer(company, variant);
   }
 }
 
-function buildGeneratedNeed(
-  companySlug: string,
-  categoryIndex: number,
-  index: number,
-): SeedNeed {
-  switch (categoryIndex % 3) {
-    case 0:
-      return buildCncNeed(companySlug, index);
-    case 1:
-      return buildStorageNeed(companySlug, index);
-    default:
-      return buildEquipmentNeed(companySlug, index);
+function buildGeneratedNeed(company: GeneratedCompany): SeedNeed {
+  switch (company.sector) {
+    case "cnc":
+      return buildCncNeed(company);
+    case "armazenagem":
+      return buildStorageNeed(company);
+    case "equipamento":
+      return buildEquipmentNeed(company);
   }
 }
 
@@ -719,17 +850,15 @@ const allCompanies = [...companies, ...generatedCompanies];
 
 const allOffers: SeedOffer[] = [
   ...offers,
-  ...generatedCompanies.flatMap((company, index) => [
-    buildGeneratedOffer(company.slug, index, index),
-    buildGeneratedOffer(company.slug, index + 1, index + 1),
+  ...generatedCompanies.flatMap((company) => [
+    buildGeneratedOffer(company, 0),
+    buildGeneratedOffer(company, 1),
   ]),
 ];
 
 const allNeeds: SeedNeed[] = [
   ...needs,
-  ...generatedCompanies.map((company, index) =>
-    buildGeneratedNeed(company.slug, index + 2, index),
-  ),
+  ...generatedCompanies.map((company) => buildGeneratedNeed(company)),
 ];
 
 function daysAgo(days: number): Date {
@@ -738,7 +867,6 @@ function daysAgo(days: number): Date {
 
 async function main() {
   console.log("A limpar dados de domínio…");
-  await prisma.matchAccess.deleteMany();
   await prisma.match.deleteMany();
   await prisma.organization.deleteMany();
 

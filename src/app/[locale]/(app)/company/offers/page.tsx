@@ -61,18 +61,18 @@ async function OffersContent() {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="border-t border-border">
           {offers.map((offer) => (
             <li
               key={offer.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs transition-colors hover:border-border-strong"
+              className="grid gap-3 border-b border-border py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{offer.title}</span>
+                  <span className="text-sm font-medium">{offer.title}</span>
                   <ListingStatusBadge status={offer.status} />
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {offer.category.name}
                 </p>
               </div>

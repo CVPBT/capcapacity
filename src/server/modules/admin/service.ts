@@ -12,7 +12,6 @@ export async function getAdminOverview(db: Db) {
     offers,
     needs,
     matches,
-    contactUnlocks,
     activeOffers,
     activeNeeds,
     recentOffers,
@@ -23,7 +22,6 @@ export async function getAdminOverview(db: Db) {
     db.offer.count(),
     db.need.count(),
     db.match.count(),
-    db.matchAccess.count({ where: { accessType: "CONTACT" } }),
     db.offer.count({ where: { status: "ACTIVE" } }),
     db.need.count({ where: { status: "ACTIVE" } }),
     db.offer.findMany({
@@ -83,7 +81,6 @@ export async function getAdminOverview(db: Db) {
     offers,
     needs,
     matches,
-    contactUnlocks,
     activeOffers,
     activeNeeds,
     recentListings,

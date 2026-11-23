@@ -285,7 +285,6 @@ SELECT count(*) FROM _prisma_migrations;
 SELECT count(*) FROM organization;
 SELECT count(*) FROM offer;
 SELECT count(*) FROM need;
-SELECT count(*) FROM match_access;
 SQL
 ```
 
@@ -293,7 +292,7 @@ Depois:
 
 1. Arrancar a app contra a BD restaurada (ambiente isolado).
 2. `pnpm db:deploy` (deve dizer “No pending migrations”).
-3. Smoke: login, mercado, detalhe, desbloqueio de contacto.
+3. Smoke: login, mercado, detalhe, contacto na correspondência.
 4. Registar duração, contagens e problemas no histórico de operações.
 5. Destruir a BD de teste.
 
@@ -320,7 +319,7 @@ O Dockerfile usa `live` no healthcheck — uma falha de BD não deve reiniciar o
 - Uma linha JSON por evento: `level`, `time`, `message`, contexto e `requestId` quando disponível.
 - `LOG_LEVEL` controla o mínimo (`info` em produção).
 - Chaves como `email`, `phone`, `password`, `token`, `authorization`, `cookie`, `DATABASE_URL` e `SENTRY_DSN` são redigidas; emails/tokens em strings e credenciais em URLs também.
-- Nunca logar headers completos, cookies, corpos de pedido ou contactos desbloqueados.
+- Nunca logar headers completos, cookies, corpos de pedido ou contactos partilhados.
 - Erros não tratados passam por `onRequestError` → `errorTracker` (log + Sentry opcional). Query strings são removidas do contexto.
 
 Alertas mínimos sugeridos (D14; adaptar à ferramenta):
@@ -387,7 +386,7 @@ Limitações obrigatórias:
 - **Imagem:** o mesmo digest/tag do commit promovido; não rebuild diferente para produção.
 - **Configuração:** `staging.env` próprio; `NEXT_PUBLIC_APP_URL`/`BETTER_AUTH_URL` de staging; `BETTER_AUTH_SECRET` distinto; BD separada; provider de email em modo sandbox/console.
 - **Dados:** catálogo por `pnpm db:seed`; dados de domínio sintéticos. **Nunca** copiar contactos reais de produção. Se for necessário um subconjunto, anonimizar antes de carregar.
-- **Processo:** deploy em staging → `migrate deploy` → smoke E2E (`/pt`, login, publicar, desbloquear contacto, health/headers) → só depois promover a mesma imagem a produção.
+- **Processo:** deploy em staging → `migrate deploy` → smoke E2E (`/pt`, login, publicar, ver contacto na correspondência, health/headers) → só depois promover a mesma imagem a produção.
 - **Migrações:** aplicar primeiro em staging e medir duração/locks; produção usa o mesmo `migrate deploy`.
 - **Observabilidade:** mesmos logs JSON; `APP_ENV=staging`; Sentry com ambiente separado (opcional).
 - **Custo/limpeza:** desligar quando não estiver em uso; reter apenas o necessário.

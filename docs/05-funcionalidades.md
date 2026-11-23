@@ -28,7 +28,7 @@
 | NEED | CRUD, atributos JSONB, estados | — | — |
 | DISC | Listagem e filtros básicos | Pesquisa avançada | Pesquisa semântica |
 | MATCH | Candidatos, pontuação, explicação | Comparação, ajuste de pesos | — |
-| BILL | Limites gratuitos, desbloqueio de contacto | Subscrições, pagamentos | Faturação empresarial |
+| BILL | Limites gratuitos | Subscrições, pagamentos | Faturação empresarial |
 | NOTIF | Emails essenciais | Preferências, alertas | Push/chat |
 | ADMIN | Gestão de catálogo | Moderação, suporte e métricas | — |
 | AI | — | Extração de atributos | Serviço dedicado |
@@ -162,7 +162,7 @@
 
 ### F-DISC-05 · Correspondências dedicadas · `MVP`
 - **Descrição:** `/matches` é a área autenticada de correspondências. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` (sessão) ou sign-in. Deep links `?listing=offer:{id}`, `?listing=need:{id}` e `?company={slug}` filtram a lista, mostram um chip de filtro ativo e podem ser limpos.
-- **Detalhe:** [09 §3.1](./09-frontend.md#31-descoberta-pública-e-pesquisa-d30-implementado) e [07 §6.5](./07-api.md#65-matching-e-acesso).
+- **Detalhe:** [09 §3.1](./09-frontend.md#31-descoberta-pública-e-pesquisa-d30-implementado) e [07 §6.5](./07-api.md#65-matching).
 
 ---
 
@@ -201,12 +201,9 @@
 ### F-BILL-01 · Limites da versão gratuita · `MVP`
 - **Descrição:** perfil, publicações limitadas, resultados e explicação limitada.
 - **Implementado:** Sprint 6. O limite (`FREE_PLAN_LIMITS.listingsPerKind`) aparece como “2/3 publicações” nas listas, no ponto de entrada e no formulário; arquivar liberta quota. A verificação autoritativa continua no servidor.
-- **Detalhe:** [08 §10](./08-matching.md#10-acesso-e-monetização).
+- **Detalhe:** [08 §10](./08-matching.md#10-acesso-e-contactos).
 
-### F-BILL-02 · Desbloqueio de contactos · `MVP`
-- **Descrição:** conceder acesso a contactos protegidos, registando o desbloqueio.
-- **Requisito crítico:** verificar autorização no servidor antes de enviar qualquer contacto.
-- **Detalhe:** [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos).
+> **Removido:** o desbloqueio de contactos foi retirado do produto. O contacto da contraparte é devolvido diretamente nas correspondências, sem quota nem registo de acesso. Ver [08 §10](./08-matching.md#10-acesso-e-contactos) e [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos).
 
 ### F-BILL-03 · Subscrições · `Pós-MVP`
 ### F-BILL-04 · Integração de pagamentos · `Pós-MVP`
@@ -233,7 +230,7 @@
 
 ### F-ADMIN-01 · Gestão de catálogo · `MVP`
 - **Descrição:** criar/editar categorias e definições de atributos. O seed continua a existir para o catálogo inicial; a UI em `/admin/categories` (F-CAT-03) permite operar sem deploy.
-- **Implementado:** Sprint 4. Visão geral em `/admin` com empresas, publicações, correspondências e desbloqueios.
+- **Implementado:** Sprint 4. Visão geral em `/admin` com empresas, publicações e correspondências.
 
 ### F-ADMIN-02 · Moderação · `MVP`
 - **Descrição:** rever ofertas/necessidades e arquivá-las com motivo obrigatório. A ação remove a publicação do mercado e fica registada numa auditoria imutável (`ModerationAction`: administrador, data, entidade, motivo).
@@ -285,7 +282,7 @@
 | TEAM (organizações) | [06 §4](./06-modelo-de-dados.md#4-modelo-de-dados) · [10 §8](./10-seguranca.md#8-autorização-e-isolamento-entre-empresas) |
 | OFF/NEED atributos | [06 §6](./06-modelo-de-dados.md#6-jsonb-e-atributos) · [09 §9](./09-frontend.md#9-formulários-dinâmicos) |
 | MATCH (todas) | [08 — Matching](./08-matching.md) |
-| BILL desbloqueio | [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos) |
+| BILL limites | [05 §10](./05-funcionalidades.md#10-bill--monetização) |
 | ADMIN | [06](./06-modelo-de-dados.md) · [07](./07-api.md) |
 | I18N | [09 §10](./09-frontend.md#10-i18n-e-formatação) · [06 §6.4](./06-modelo-de-dados.md#64-i18n-e-conteúdo) |
 

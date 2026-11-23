@@ -1,33 +1,23 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  MapPin,
-  PackageOpen,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ListingSkeleton } from "@/features/listings/components/listing-skeleton";
+import { MarketListingRow } from "@/features/listings/components/market-listing-row";
 import {
   asRecord,
   distanceFor,
   formatAttributeValue,
   isEmpty,
   isVerifiedListing,
-  monogram,
 } from "@/features/listings/format";
-import { Link } from "@/i18n/navigation";
 import { DEMO_MODE } from "@/lib/demo";
 import { trpc } from "@/lib/trpc/react";
 
@@ -118,12 +108,6 @@ function matchPercent(id: string): number {
   }
 
   return 48 + (hash % 51);
-}
-
-function matchVariant(score: number) {
-  if (score >= 80) return "success" as const;
-  if (score >= 62) return "warning" as const;
-  return "neutral" as const;
 }
 
 export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
@@ -590,88 +574,106 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
       ? t("filtersWithCount", { count: activeFilters })
       : t("filters");
 
+  function renderSortControl(id: string, className?: string) {
+    return (
+      <Select
+        id={id}
+        containerClassName={className ?? "w-44"}
+        selectSize="sm"
+        value={sort}
+        onChange={(event) => setSort(event.target.value as SortOption)}
+      >
+        {DEMO_MODE ? <option value="match">{t("sortMatch")}</option> : null}
+        <option value="relevance">{t("sortRelevance")}</option>
+        <option value="recent">{t("sortRecent")}</option>
+        <option value="capacity">{t("sortCapacity")}</option>
+        {DEMO_MODE ? (
+          <option value="distance">{t("sortDistance")}</option>
+        ) : null}
+        <option value="title">{t("sortTitle")}</option>
+      </Select>
+    );
+  }
+
   return (
     <>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <label htmlFor="listing-search" className="sr-only">
-              {t("search")}
-            </label>
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                id="listing-search"
-                type="search"
-                placeholder={t("searchPlaceholder")}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <p className="mt-1.5 text-[0.6875rem] text-muted-foreground">
-              {t("searchScope")}
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="shrink-0 lg:hidden"
-            aria-haspopup="dialog"
-            aria-expanded={filtersOpen}
-            aria-label={filtersButtonLabel}
-            onClick={() => setFiltersOpen(true)}
-          >
-            <SlidersHorizontal aria-hidden="true" className="size-4" />
-            {t("filters")}
-            {activeFilters > 0 ? (
-              <span
-                aria-hidden="true"
-                className="grid size-5 place-items-center rounded-full bg-primary text-[0.6875rem] font-semibold text-primary-foreground tabular-nums"
-              >
-                {activeFilters}
-              </span>
-            ) : null}
-          </Button>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-          <aside className="hidden flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs lg:sticky lg:top-6 lg:flex">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="flex items-center gap-2 text-h3">
-                  <SlidersHorizontal
-                    aria-hidden="true"
-                    className="size-4 text-muted-foreground"
-                  />
-                  {t("filters")}
-                </h2>
-                {activeFilters > 0 ? (
-                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                    {t("activeFilters", { count: activeFilters })}
-                  </p>
-                ) : null}
-              </div>
+      <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
+        <aside className="hidden flex-col gap-4 rounded-lg border border-border bg-surface p-4 lg:sticky lg:top-6 lg:flex">
+          <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-semibold">
+                <SlidersHorizontal
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
+                {t("filters")}
+              </h2>
               {activeFilters > 0 ? (
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {t("clearAll")}
-                </button>
+                <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                  {t("activeFilters", { count: activeFilters })}
+                </p>
               ) : null}
             </div>
+            {activeFilters > 0 ? (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {t("clearAll")}
+              </button>
+            ) : null}
+          </div>
 
-            {renderFilterControls()}
-          </aside>
+          {renderFilterControls()}
+        </aside>
 
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-3 border-b border-border pb-4">
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="listing-search" className="sr-only">
+                  {t("search")}
+                </label>
+                <div className="relative">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    id="listing-search"
+                    type="search"
+                    placeholder={t("searchPlaceholder")}
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0 lg:hidden"
+                aria-haspopup="dialog"
+                aria-expanded={filtersOpen}
+                aria-label={filtersButtonLabel}
+                onClick={() => setFiltersOpen(true)}
+              >
+                <SlidersHorizontal aria-hidden="true" className="size-4" />
+                {t("filters")}
+                {activeFilters > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-5 place-items-center rounded-full bg-primary text-[0.6875rem] font-semibold text-primary-foreground tabular-nums"
+                  >
+                    {activeFilters}
+                  </span>
+                ) : null}
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <p
                 className="text-sm text-muted-foreground tabular-nums"
                 aria-live="polite"
@@ -681,214 +683,108 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
                   : t("results", { count: total })}
               </p>
 
-              <div className="flex items-center gap-2">
+              <div className="hidden items-center gap-2 sm:flex">
                 <label
                   htmlFor="sortListings"
                   className="text-xs text-muted-foreground"
                 >
                   {t("sortBy")}
                 </label>
-                <Select
-                  id="sortListings"
-                  containerClassName="w-48"
-                  selectSize="sm"
-                  value={sort}
-                  onChange={(event) =>
-                    setSort(event.target.value as SortOption)
-                  }
-                >
-                  {DEMO_MODE ? (
-                    <option value="match">{t("sortMatch")}</option>
-                  ) : null}
-                  <option value="relevance">{t("sortRelevance")}</option>
-                  <option value="recent">{t("sortRecent")}</option>
-                  <option value="capacity">{t("sortCapacity")}</option>
-                  {DEMO_MODE ? (
-                    <option value="distance">{t("sortDistance")}</option>
-                  ) : null}
-                  <option value="title">{t("sortTitle")}</option>
-                </Select>
+                {renderSortControl("sortListings")}
               </div>
             </div>
+          </div>
 
-            {isError ? (
-              <Alert
-                variant="danger"
-                title={t("errorTitle")}
-                action={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void listingQuery.refetch()}
-                  >
-                    {t("retry")}
+          {isError ? (
+            <Alert
+              variant="danger"
+              title={t("errorTitle")}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void listingQuery.refetch()}
+                >
+                  {t("retry")}
+                </Button>
+              }
+            >
+              {t("errorBody")}
+            </Alert>
+          ) : null}
+
+          {isLoading || (isSearching && displayItems.length === 0) ? (
+            <ListingSkeleton count={5} />
+          ) : null}
+
+          {!isLoading &&
+          !isError &&
+          !isSearching &&
+          displayItems.length === 0 ? (
+            <EmptyState
+              icon={PackageOpen}
+              title={t("emptyTitle")}
+              description={
+                activeFilters > 0 ? t("emptyFilteredBody") : t("emptyBody")
+              }
+              action={
+                activeFilters > 0 ? (
+                  <Button variant="outline" size="sm" onClick={clearAll}>
+                    {t("clearAll")}
                   </Button>
-                }
-              >
-                {t("errorBody")}
-              </Alert>
-            ) : null}
+                ) : null
+              }
+            />
+          ) : null}
 
-            {isLoading || (isSearching && displayItems.length === 0) ? (
-              <ListingSkeleton count={6} />
+          {displayItems.length > 0 ? (
+            <ul className="border-t border-border">
+              {displayItems.map((item) => {
+                const href = `${basePath}/${item.id}`;
+                const org = item.organization;
+
+                // Defensivo: uma listagem órfã (organização removida fora
+                // do fluxo normal) não deve derrubar o mercado inteiro.
+                if (!org) return null;
+
+                return (
+                  <MarketListingRow
+                    key={item.id}
+                    item={item}
+                    href={href}
+                    actionLabel={actionLabel}
+                    chips={attributeChips(item)}
+                    score={DEMO_MODE ? matchPercent(item.id) : null}
+                    verified={DEMO_MODE ? isVerifiedListing(item.id) : false}
+                    distance={DEMO_MODE ? distanceFor(item.id) : null}
+                  />
+                );
+              })}
+            </ul>
+          ) : null}
+
+          <div className="flex flex-col items-center gap-2 pt-2">
+            {listingQuery.hasNextPage ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={listingQuery.isFetchingNextPage}
+                onClick={() => void listingQuery.fetchNextPage()}
+              >
+                {listingQuery.isFetchingNextPage
+                  ? t("loadingMore")
+                  : t("loadMore")}
+              </Button>
             ) : null}
 
             {!isLoading &&
-            !isError &&
             !isSearching &&
-            displayItems.length === 0 ? (
-              <EmptyState
-                icon={PackageOpen}
-                title={t("emptyTitle")}
-                description={
-                  activeFilters > 0 ? t("emptyFilteredBody") : t("emptyBody")
-                }
-                action={
-                  activeFilters > 0 ? (
-                    <Button variant="outline" size="sm" onClick={clearAll}>
-                      {t("clearAll")}
-                    </Button>
-                  ) : null
-                }
-              />
+            !listingQuery.hasNextPage &&
+            displayItems.length > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t("endOfResults")}
+              </p>
             ) : null}
-
-            {displayItems.length > 0 ? (
-              <ul className="grid gap-4 md:grid-cols-2">
-                {displayItems.map((item) => {
-                  const href = `${basePath}/${item.id}`;
-                  const org = item.organization;
-
-                  // Defensivo: uma listagem órfã (organização removida fora
-                  // do fluxo normal) não deve derrubar o mercado inteiro.
-                  if (!org) return null;
-
-                  const chips = attributeChips(item);
-                  const score = DEMO_MODE ? matchPercent(item.id) : null;
-                  const verified = DEMO_MODE
-                    ? isVerifiedListing(item.id)
-                    : false;
-
-                  return (
-                    <li key={item.id}>
-                      <article className="group flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs transition-colors hover:border-border-strong">
-                        <div className="flex items-center justify-between gap-3">
-                          <Badge variant="outline">{item.category.name}</Badge>
-                          {score !== null ? (
-                            <Badge variant={matchVariant(score)}>
-                              {t("matchScore", { score })}
-                            </Badge>
-                          ) : null}
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                          <h2 className="text-h3">
-                            <Link href={href} className="hover:text-primary">
-                              {item.title}
-                            </Link>
-                          </h2>
-                          {item.description ? (
-                            <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                              {item.description}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        {chips.length > 0 ? (
-                          <ul className="flex flex-wrap gap-1.5">
-                            {chips.map((chip) => (
-                              <li
-                                key={chip.key}
-                                className="inline-flex items-baseline gap-1 rounded-sm border border-border bg-background px-2 py-1 text-xs"
-                              >
-                                <span className="text-muted-foreground">
-                                  {chip.label}
-                                </span>
-                                <span className="font-medium text-foreground tabular-nums">
-                                  {chip.value}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-
-                        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
-                          <Link
-                            href={`/companies/${org.slug}`}
-                            className="flex min-w-0 items-center gap-2.5 hover:text-primary"
-                          >
-                            <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground">
-                              {monogram(org.name)}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="flex items-center gap-1 truncate text-sm font-medium">
-                                {org.name}
-                                {verified ? (
-                                  <ShieldCheck
-                                    aria-label={t("verified")}
-                                    className="size-3.5 shrink-0 text-success"
-                                  />
-                                ) : null}
-                              </p>
-                              {org.profile?.location ? (
-                                <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                                  <MapPin
-                                    aria-hidden="true"
-                                    className="size-3 shrink-0"
-                                  />
-                                  <span className="truncate">
-                                    {org.profile.location}
-                                    {DEMO_MODE
-                                      ? ` · ${t("distance", { km: distanceFor(item.id) })}`
-                                      : null}
-                                  </span>
-                                </p>
-                              ) : null}
-                            </div>
-                          </Link>
-
-                          <Link
-                            href={href}
-                            aria-label={`${actionLabel}: ${item.title}`}
-                            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-                          >
-                            {actionLabel}
-                            <ArrowUpRight
-                              aria-hidden="true"
-                              className="size-4"
-                            />
-                          </Link>
-                        </div>
-                      </article>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-
-            <div className="flex flex-col items-center gap-2 pt-2">
-              {listingQuery.hasNextPage ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={listingQuery.isFetchingNextPage}
-                  onClick={() => void listingQuery.fetchNextPage()}
-                >
-                  {listingQuery.isFetchingNextPage
-                    ? t("loadingMore")
-                    : t("loadMore")}
-                </Button>
-              ) : null}
-
-              {!isLoading &&
-              !isSearching &&
-              !listingQuery.hasNextPage &&
-              displayItems.length > 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {t("endOfResults")}
-                </p>
-              ) : null}
-            </div>
           </div>
         </div>
       </div>
@@ -897,7 +793,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
         ref={filtersDialogRef}
         aria-labelledby="listing-filters-title"
         onClose={closeFilters}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 h-[85dvh] max-h-[85dvh] w-full max-w-none rounded-t-xl border border-border bg-surface p-0 text-foreground shadow-xl backdrop:bg-foreground/30 lg:hidden"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 h-[85dvh] max-h-[85dvh] w-full max-w-none rounded-t-xl border border-border bg-surface p-0 text-foreground shadow-xl backdrop:bg-foreground/30 lg:hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-border p-4">
@@ -933,6 +829,12 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
               </button>
             ) : null}
             {renderFilterControls()}
+            <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+              <label htmlFor="sortListingsMobile" className="label-tech">
+                {t("sortBy")}
+              </label>
+              {renderSortControl("sortListingsMobile", "w-full")}
+            </div>
           </div>
 
           <div className="border-t border-border p-4">

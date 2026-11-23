@@ -109,7 +109,7 @@ Terminologia fixada para todo o projeto (detalhe em [01 — Visão geral](./01-v
 | **Procedure** | Operação tRPC tipada, equivalente a um endpoint. |
 | **Matching** | Processo de encontrar correspondências entre ofertas e necessidades. |
 | **Compatibilidade / Cobertura / Confiança** | As três pontuações distintas do matching. |
-| **Desbloqueio (`unlock`)** | Conceder acesso a informação protegida (ex.: contactos). |
+| **Contacto protegido** | Dado de contacto partilhado apenas com empresas que tenham uma correspondência. |
 | **Locale** | Idioma/região da interface (ex.: `pt`, `en`), resolvido por rota e usado em datas, números e emails. |
 
 ---

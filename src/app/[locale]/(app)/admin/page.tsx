@@ -5,7 +5,6 @@ import {
   GitCompareArrows,
   Handshake,
   PackageOpen,
-  Unlock,
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -85,12 +84,6 @@ export default async function AdminOverviewPage({
       icon: GitCompareArrows,
       detail: null,
     },
-    {
-      key: "contactUnlocks" as const,
-      value: overview.contactUnlocks,
-      icon: Unlock,
-      detail: null,
-    },
   ];
 
   const statusKey = (status: string) =>
@@ -127,7 +120,7 @@ export default async function AdminOverviewPage({
         </div>
       </div>
 
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => {
           const Icon = stat.icon;
 

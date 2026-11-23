@@ -1,0 +1,292 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getPrisma } from "@/server/db/client";
+import { listMatches } from "@/server/modules/matching/service";
+
+const db = getPrisma();
+const createdOrganizationIds: string[] = [];
+const createdCategoryIds: string[] = [];
+let categoryId: string;
+
+async function createOrganization(
+  name: string,
+  contact: { name: string; email: string; phone: string },
+  location?: string,
+) {
+  const id = randomUUID();
+
+  await db.organization.create({
+    data: {
+      id,
+      name,
+      slug: `test-${randomUUID()}`,
+      metadata: JSON.stringify({
+        contactName: contact.name,
+        contactEmail: contact.email,
+        contactPhone: contact.phone,
+      }),
+      ...(location ? { profile: { create: { location } } } : {}),
+    },
+  });
+
+  createdOrganizationIds.push(id);
+  return id;
+}
+
+async function createPair(
+  offerOrganizationId: string,
+  needOrganizationId: string,
+  options?: {
+    categoryId?: string;
+    offerAttributes?: Record<string, string | number | boolean>;
+    needAttributes?: Record<string, string | number | boolean>;
+  },
+) {
+  const suffix = randomUUID();
+
+  const offer = await db.offer.create({
+    data: {
+      organizationId: offerOrganizationId,
+      categoryId: options?.categoryId ?? categoryId,
+      title: `Oferta teste ${suffix}`,
+      attributes: options?.offerAttributes ?? { capacity: 100 },
+      status: "ACTIVE",
+    },
+  });
+
+  const need = await db.need.create({
+    data: {
+      organizationId: needOrganizationId,
+      categoryId: options?.categoryId ?? categoryId,
+      title: `Necessidade teste ${suffix}`,
+      attributes: options?.needAttributes ?? { capacity: 100 },
+      status: "ACTIVE",
+    },
+  });
+
+  return { offer, need };
+}
+
+beforeAll(async () => {
+  const category = await db.category.create({
+    data: {
+      name: "Categoria de teste",
+      slug: `test-${randomUUID()}`,
+      attributeDefinitions: {
+        create: [
+          {
+            name: "Capacidade",
+            key: "capacity",
+            dataType: "NUMBER",
+            isRequired: true,
+          },
+        ],
+      },
+    },
+  });
+
+  categoryId = category.id;
+  createdCategoryIds.push(category.id);
+});
+
+afterAll(async () => {
+  await db.organization.deleteMany({
+    where: { id: { in: createdOrganizationIds } },
+  });
+  await db.category.deleteMany({
+    where: { id: { in: createdCategoryIds } },
+  });
+  await db.$disconnect();
+});
+
+describe("contactos nas correspondências", () => {
+  it("devolve o contacto da contraparte em cada lado do par", async () => {
+    const orgA = await createOrganization("Empresa A", {
+      name: "Contacto A",
+      email: "a@example.com",
+      phone: "910000001",
+    });
+    const orgB = await createOrganization(
+      "Empresa B",
+      {
+        name: "Contacto B",
+        email: "b@example.com",
+        phone: "910000002",
+      },
+      "Porto, Portugal",
+    );
+    const { offer, need } = await createPair(orgA, orgB);
+
+    const matchesA = await listMatches({
+      db,
+      organizationId: orgA,
+      scope: "all",
+    });
+    const pairA = matchesA.find(
+      (match) => match.offerId === offer.id && match.needId === need.id,
+    );
+
+    expect(pairA).toBeDefined();
+    expect(pairA?.contact).toEqual({
+      name: "Contacto B",
+      email: "b@example.com",
+      phone: "910000002",
+    });
+    expect(pairA?.counterpart.organization).not.toHaveProperty("metadata");
+    expect(pairA?.counterpart.organization).not.toHaveProperty("profile");
+    expect(pairA?.counterpart.organization.location).toBe("Porto, Portugal");
+
+    const matchesB = await listMatches({
+      db,
+      organizationId: orgB,
+      scope: "all",
+    });
+    const pairB = matchesB.find(
+      (match) => match.offerId === offer.id && match.needId === need.id,
+    );
+
+    expect(pairB).toBeDefined();
+    expect(pairB?.contact).toEqual({
+      name: "Contacto A",
+      email: "a@example.com",
+      phone: "910000001",
+    });
+    expect(pairB?.counterpart.organization.location).toBeNull();
+  });
+
+  it("não expõe contactos a empresas sem publicações no par", async () => {
+    const orgA = await createOrganization("Empresa C", {
+      name: "Contacto C",
+      email: "c@example.com",
+      phone: "910000003",
+    });
+    const orgB = await createOrganization("Empresa D", {
+      name: "Contacto D",
+      email: "d@example.com",
+      phone: "910000004",
+    });
+    const orgE = await createOrganization("Empresa E", {
+      name: "Contacto E",
+      email: "e@example.com",
+      phone: "910000005",
+    });
+    await createPair(orgA, orgB);
+
+    const matches = await listMatches({
+      db,
+      organizationId: orgE,
+      scope: "all",
+    });
+
+    expect(matches).toEqual([]);
+  });
+
+  it("devolve contact nulo quando a contraparte não publicou contactos", async () => {
+    const orgA = await createOrganization("Empresa F", {
+      name: "Contacto F",
+      email: "f@example.com",
+      phone: "910000006",
+    });
+    const orgB = await createOrganization("Empresa G", {
+      name: "",
+      email: "",
+      phone: "",
+    });
+    const { offer, need } = await createPair(orgA, orgB);
+
+    const matches = await listMatches({
+      db,
+      organizationId: orgA,
+      scope: "all",
+    });
+    const pair = matches.find(
+      (match) => match.offerId === offer.id && match.needId === need.id,
+    );
+
+    expect(pair).toBeDefined();
+    expect(pair?.contact).toBeNull();
+  });
+});
+
+describe("relevância das correspondências", () => {
+  it("ordena por rankingScore em vez de só pela compatibilidade", async () => {
+    const category = await db.category.create({
+      data: {
+        name: "Categoria de ranking",
+        slug: `test-${randomUUID()}`,
+        attributeDefinitions: {
+          create: [
+            {
+              name: "Capacidade",
+              key: "capacity",
+              dataType: "NUMBER",
+              isRequired: true,
+            },
+            {
+              name: "Prazo de entrega",
+              key: "leadTimeDays",
+              dataType: "NUMBER",
+              isRequired: false,
+            },
+          ],
+        },
+      },
+    });
+    createdCategoryIds.push(category.id);
+
+    const ownOrg = await createOrganization("Empresa ranking", {
+      name: "Contacto ranking",
+      email: "ranking@example.com",
+      phone: "910000007",
+    });
+    const sparseOrg = await createOrganization("Empresa esparsa", {
+      name: "",
+      email: "",
+      phone: "",
+    });
+    const completeOrg = await createOrganization("Empresa completa", {
+      name: "",
+      email: "",
+      phone: "",
+    });
+
+    const { offer, need: sparseNeed } = await createPair(ownOrg, sparseOrg, {
+      categoryId: category.id,
+      offerAttributes: { capacity: 100, leadTimeDays: 10 },
+      needAttributes: { capacity: 100 },
+    });
+
+    const { need: completeNeed } = await createPair(ownOrg, completeOrg, {
+      categoryId: category.id,
+      offerAttributes: { capacity: 100, leadTimeDays: 10 },
+      needAttributes: { capacity: 100, leadTimeDays: 12 },
+    });
+
+    const matches = await listMatches({
+      db,
+      organizationId: ownOrg,
+      scope: "offer",
+      offerId: offer.id,
+    });
+
+    const sparse = matches.find((match) => match.needId === sparseNeed.id);
+    const complete = matches.find((match) => match.needId === completeNeed.id);
+
+    expect(sparse?.compatibilityScore).toBe(1);
+    expect(sparse?.coverageScore).toBe(0.6);
+    expect(sparse?.rankingScore).toBe(0.84);
+
+    expect(complete?.compatibilityScore).toBe(0.933);
+    expect(complete?.coverageScore).toBe(1);
+    expect(complete?.rankingScore).toBe(0.933);
+
+    const sparseIndex = matches.findIndex(
+      (match) => match.needId === sparseNeed.id,
+    );
+    const completeIndex = matches.findIndex(
+      (match) => match.needId === completeNeed.id,
+    );
+
+    expect(completeIndex).toBeLessThan(sparseIndex);
+  });
+});

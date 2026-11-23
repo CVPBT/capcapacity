@@ -1,5 +1,9 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { getUnlockedPairs, pairKey } from "@/server/modules/contacts/service";
+import {
+  hasProtectedContact,
+  type ProtectedContact,
+  parseProtectedContact,
+} from "@/server/modules/contacts/parse";
 import {
   type MatchExplanation,
   type ScoringDefinition,
@@ -33,13 +37,19 @@ export type MatchItem = {
     title: string;
     description: string | null;
     category: { name: string; slug: string };
-    organization: { id: string; name: string; slug: string };
+    organization: {
+      id: string;
+      name: string;
+      slug: string;
+      location: string | null;
+    };
   };
   compatibilityScore: number;
   coverageScore: number;
   confidenceScore: number;
+  rankingScore: number;
   explanation: MatchExplanation;
-  contactUnlocked: boolean;
+  contact: ProtectedContact | null;
 };
 
 const categoryInclude = {
@@ -61,8 +71,33 @@ const categoryInclude = {
 } as const;
 
 const organizationSelect = {
-  select: { id: true, name: true, slug: true },
+  select: {
+    id: true,
+    name: true,
+    slug: true,
+    metadata: true,
+    profile: { select: { location: true } },
+  },
 } as const;
+
+function publicOrganization(organization: {
+  id: string;
+  name: string;
+  slug: string;
+  profile: { location: string | null } | null;
+}) {
+  return {
+    id: organization.id,
+    name: organization.name,
+    slug: organization.slug,
+    location: organization.profile?.location ?? null,
+  };
+}
+
+function counterpartContact(metadata: string | null): ProtectedContact | null {
+  const contact = parseProtectedContact(metadata);
+  return hasProtectedContact(contact) ? contact : null;
+}
 
 function asAttributes(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -181,7 +216,7 @@ export async function listMatches(args: {
       : [],
   ]);
 
-  const results: Omit<MatchItem, "contactUnlocked">[] = [];
+  const results: MatchItem[] = [];
 
   for (const offer of ownOffers) {
     const definitions = offer.category
@@ -220,8 +255,9 @@ export async function listMatches(args: {
             name: need.category.name,
             slug: need.category.slug,
           },
-          organization: need.organization,
+          organization: publicOrganization(need.organization),
         },
+        contact: counterpartContact(need.organization.metadata),
         ...score,
       });
     }
@@ -264,8 +300,9 @@ export async function listMatches(args: {
             name: offer.category.name,
             slug: offer.category.slug,
           },
-          organization: offer.organization,
+          organization: publicOrganization(offer.organization),
         },
+        contact: counterpartContact(offer.organization.metadata),
         ...score,
       });
     }
@@ -273,14 +310,10 @@ export async function listMatches(args: {
 
   results.sort(
     (a, b) =>
+      b.rankingScore - a.rankingScore ||
       b.compatibilityScore - a.compatibilityScore ||
       b.confidenceScore - a.confidenceScore,
   );
 
-  const unlocked = await getUnlockedPairs(db, organizationId);
-
-  return results.map((result) => ({
-    ...result,
-    contactUnlocked: unlocked.has(pairKey(result.offerId, result.needId)),
-  }));
+  return results;
 }

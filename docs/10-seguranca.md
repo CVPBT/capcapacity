@@ -96,7 +96,7 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 
 - **Better Auth** aplica limites aos fluxos de autenticação (login, recuperação, registo).
 - **Mutações tRPC** têm um limite em memória (60/min por utilizador) — `src/server/platform/rate-limit.ts`.
-- `match.unlock` e pesquisa terão limites próprios quando existirem.
+- A pesquisa e as mutações sensíveis têm limites próprios.
 - Resposta `TOO_MANY_REQUESTS` com indicação de retry.
 - Registo de tentativas para análise, **sem** guardar credenciais.
 - Sem `Redis` no MVP: armazenamento em memória conforme [D25](./12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting).
@@ -156,16 +156,15 @@ O administrador da plataforma é distinto dos papéis de empresa. No MVP é defi
 
 ## 9. Exposição de dados protegidos e contactos
 
-> **Regra crítica:** não enviar contactos protegidos ao cliente antes de confirmar que o utilizador tem autorização para os consultar.
+> **Regra crítica:** contactos protegidos só são devolvidos a sessões com organização ativa e apenas para a contraparte de uma correspondência válida.
 
 - Contactos protegidos **não** vivem em `attributes` ([06 §6.2](./06-modelo-de-dados.md#62-regras)).
-- O direito de acesso é registado em `matchAccess` ([06 §5.2](./06-modelo-de-dados.md#52-match_access)).
-- A procedure `match.unlockContact` só devolve contactos **após** verificar: sessão, organização, papel, plano/quota e existência de acesso.
-- `match.contact` só devolve o contacto com um acesso válido; `match.contactQuota` expõe a quota mensal.
-- Usar `select` explícito no Prisma para **não** trazer contactos em queries genéricas.
-- Ocultar botões na interface **não é** autorização — é apenas conveniência.
-- O desbloqueio é **idempotente** ([07 §8](./07-api.md#8-exemplo-desbloquear-contacto)).
-- Desbloqueios são registados em `match_access` (auditoria) — ver §11.
+- O contacto é lido de `organization.metadata` da contraparte no cálculo de `match.list`; não há tabela de direitos de acesso nem quota.
+- `match.list` (`organizationProcedure`) exige sessão e organização ativa, exclui pares da própria empresa e inclui `contact` apenas para a contraparte.
+- `contact` é `null` quando a empresa não publicou contactos.
+- Usar `select` explícito no Prisma para **não** trazer contactos em queries genéricas; `metadata` só é lida para a organização contraparte do par.
+- Ocultar campos na interface **não é** autorização — é apenas conveniência.
+- As procedures públicas continuam a nunca devolver `metadata`, email, telefone ou nome de contacto.
 
 ### 9.1 Projeção pública da descoberta (D30)
 
@@ -176,7 +175,7 @@ O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. 
 - O `select` do Prisma é explícito: id, título, descrição, atributos, categoria, nome/slug da organização e localização do perfil. **Nunca** `metadata`, email, telefone, NIF ou notas internas.
 - A pesquisa pública é cross-tenant por desenho; a projeção é o controlo. O `organizationId` só é obrigatório em queries privadas/matching.
 - Teste de regressão: `src/server/modules/search/search.integration.test.ts` cria uma organização com contactos em `metadata`, chama as procedures públicas sem sessão e verifica que o payload não contém email, telefone, nome de contacto nem a chave `metadata`.
-- “Para ti” e o desbloqueio de contacto continuam a exigir sessão, organização ativa e `MatchAccess`.
+- “Para ti” e as correspondências continuam a exigir sessão e organização ativa; o contacto só é incluído para o par calculado.
 
 ---
 
@@ -213,7 +212,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 - A chave única `(entityKind, entityId, action)` torna o arquivo idempotente: repetir o pedido devolve o registo existente e não duplica auditoria. O motivo é obrigatório (mínimo 3 caracteres após trim) tanto no router como no serviço.
 - Os registos não têm relação com `User`: sobrevivem à eliminação da conta do administrador e não são apagados em cascata com a organização. A retenção é uma decisão operacional (alvo: 24 meses) documentada em §13.3.
 - As mutações do catálogo (`/admin/categories`) são registadas no log do servidor, sem PII; ainda não existe tabela de auditoria genérica.
-- Eventos auditáveis genéricos (proposta, tabela `audit_logs`): autenticação, alterações de permissão, desbloqueios e alterações de dados de empresa.
+- Eventos auditáveis genéricos (proposta, tabela `audit_logs`): autenticação, alterações de permissão e alterações de dados de empresa.
 - Retenção de logs definida antes de produção (proposta: 30 dias para logs de aplicação; ver §13.3).
 
 ---
@@ -236,15 +235,15 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 - **Conta:** nome, email, hash da palavra-passe (Better Auth), locale, verificação de email, datas e metadados de sessão.
 - **Empresa:** nome, slug, descrição, website, localização, setor/dimensão quando fornecidos e contactos profissionais.
 - **Publicações:** ofertas/necessidades, categoria, atributos `JSONB`, estado e datas.
-- **Matching e contactos:** correspondências calculadas, acessos (`match_access`) e desbloqueios; os contactos só saem após verificação de autorização.
+- **Matching e contactos:** correspondências calculadas e contactos da contraparte devolvidos apenas nas correspondências; as procedures públicas nunca expõem contactos.
 - **Finalidades:** execução do contrato (conta e serviço), interesse legítimo (segurança, prevenção de abuso, operação), obrigações legais e resposta a pedidos.
 - **Minimização:** não há analytics, publicidade, pagamentos nem upload de ficheiros no MVP; os logs e o export não incluem segredos (palavras-passe, tokens de sessão).
 
 ### 13.2 Exportação e eliminação de conta (implementado)
 
-- **Exportação:** `GET /api/account/export` exige sessão e devolve JSON com utilizador, sessões (metadados), contas de autenticação, empresas/publicações a que pertence, convites, acessos de matching e ações de moderação em que foi administrador. Não inclui hashes de palavra-passe nem tokens.
+- **Exportação:** `GET /api/account/export` exige sessão e devolve JSON com utilizador, sessões (metadados), contas de autenticação, empresas/publicações a que pertence, convites e ações de moderação em que foi administrador. Não inclui hashes de palavra-passe nem tokens.
 - **Eliminação:** a UI em `/account` usa `authClient.deleteUser`, que exige a palavra-passe e confirmação do email. O Better Auth remove `user`, `session` e `account` em cascata.
-- **Empresa:** `beforeDelete` liberta as organizações. Se o utilizador for o último membro, a organização é eliminada e as publicações, perfil, matches e acessos caem em cascata. Se houver outros membros, é garantido um `owner` e os dados da empresa mantêm-se.
+- **Empresa:** `beforeDelete` liberta as organizações. Se o utilizador for o último membro, a organização é eliminada e as publicações, perfil e matches caem em cascata. Se houver outros membros, é garantido um `owner` e os dados da empresa mantêm-se.
 - **Auditoria:** `moderation_actions` não tem FK para `user`; os registos permanecem para auditoria/defesa de direitos. O `adminEmail` é mantido como parte do registo de auditoria. Um pedido de eliminação de administrador deve ser avaliado caso a caso (interesse legítimo vs. direito ao apagamento).
 
 ### 13.3 Retenção
@@ -254,7 +253,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 | Conta e perfil | Enquanto a conta estiver ativa; remoção imediata na BD principal após eliminação |
 | Empresa e publicações | Enquanto a empresa existir; cascata quando o último membro elimina a conta |
 | Sessões | Até expirarem ou serem revogadas |
-| `match_access` / correspondências | Enquanto a organização existir |
+| Correspondências | Enquanto a organização existir |
 | `moderation_actions` | Alvo operacional: 24 meses após a ação; limpeza a agendar na operação |
 | Cópias de segurança | Até 30 dias após a eliminação na BD principal (runbook de produção) |
 | Logs técnicos | Até 30 dias, salvo incidente de segurança |

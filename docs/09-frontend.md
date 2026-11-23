@@ -67,7 +67,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/company/needs/new` | Criar necessidade | Client | Autenticado |
 | `/company/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
 | `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
-| `/subscription` | Subscrição, limites e desbloqueios | RSC | Autenticado — previsto (Sprint 1) |
+| `/subscription` | Subscrição e limites | RSC | Autenticado — previsto (Sprint 1) |
 | `/admin` | Painel administrativo (visão geral real) | RSC | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/categories` | Catálogo editável (categorias + atributos) | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/moderation` | Moderação + auditoria | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
@@ -84,7 +84,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 ### 3.1 Descoberta pública e pesquisa (D30 implementado)
 
 - **Shell separado:** o route group `(public)` tem header com Mercado e Como funciona + Entrar/Registar; a área `(app)` continua autenticada e `noindex`. `src/proxy.ts` protege `/account`, `/company`, `/matches`, `/onboarding`, `/accept-invitation`, etc., mas não o mercado.
-- **Só `ACTIVE`:** o mercado, os detalhes e o perfil de empresa usam procedures públicas com projeção explícita. Contactos, email, telefone e `metadata` nunca entram no payload; as correspondências (`/matches`) e o desbloqueio de contacto pedem sessão.
+- **Só `ACTIVE`:** o mercado, os detalhes e o perfil de empresa usam procedures públicas com projeção explícita. Contactos, email, telefone e `metadata` nunca entram no payload público; as correspondências (`/matches`) pedem sessão e incluem o contacto da contraparte.
 - **Mercado vs. correspondências:** `/market` é público e tem só dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências vivem em `/matches`, na área autenticada, e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.
 - **CTAs de contacto:** no detalhe, uma sessão leva a `/matches?listing=...` e um visitante a `/sign-in?next=/offers/{id}` (ou `/needs/{id}`); no perfil de empresa, uma sessão leva a `/matches?company={slug}` e um visitante a `/sign-in?next=/companies/{slug}`. O destino é sanitizado por `safeNextPath`.
 - **Pesquisa no servidor:** `search.listings({ kind, q, categoryId, …filtros, cursor, limit, sort })` corre FTS pt-PT + `unaccent` + `pg_trgm` sobre todo o catálogo `ACTIVE`. A UI faz debounce de 300 ms, guarda `q`, `category`, `sort` e os restantes filtros no URL (back/forward e links partilhados) e usa “Carregar mais” (cursor opaco, até 200 resultados).

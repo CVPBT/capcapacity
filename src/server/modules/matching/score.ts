@@ -32,6 +32,8 @@ export type MatchExplanation = {
   compatibility: number;
   coverage: number;
   confidence: number;
+  // Ordena os resultados penalizando a baixa cobertura (ver scorePair).
+  rankingScore: number;
   factors: MatchFactor[];
 };
 
@@ -39,6 +41,7 @@ export type MatchScore = {
   compatibilityScore: number;
   coverageScore: number;
   confidenceScore: number;
+  rankingScore: number;
   explanation: MatchExplanation;
 };
 
@@ -200,24 +203,15 @@ function isHardFailure(
 }
 
 // Pontua um par oferta/necessidade. Devolve `null` quando um requisito
-// obrigatório falha (o candidato é excluído).
+// obrigatório falha (o candidato é excluído) ou quando não há nenhum fator
+// avaliável (sem definições de atributos ou sem valores conhecidos).
 export function scorePair(
   offer: ScoringListing,
   need: ScoringListing,
   definitions: ScoringDefinition[],
 ): MatchScore | null {
   if (definitions.length === 0) {
-    return {
-      compatibilityScore: 0,
-      coverageScore: 0,
-      confidenceScore: 0,
-      explanation: {
-        compatibility: 0,
-        coverage: 0,
-        confidence: 0,
-        factors: [],
-      },
-    };
+    return null;
   }
 
   const offerAttributes = readAttributes(offer);
@@ -270,18 +264,29 @@ export function scorePair(
     });
   }
 
-  const compatibility = knownWeight > 0 ? weightedSum / knownWeight : 0;
+  if (knownWeight === 0) {
+    return null;
+  }
+
+  const compatibility = weightedSum / knownWeight;
   const coverage = totalWeight > 0 ? knownWeight / totalWeight : 0;
   const confidence = coverage;
+
+  // Ranking: a compatibilidade pesa sempre pelo menos 60%, e os restantes 40%
+  // escalam com a cobertura. Assim um par esparso "perfeito" não ultrapassa um
+  // par completo com compatibilidade ligeiramente inferior.
+  const ranking = compatibility * (0.6 + 0.4 * coverage);
 
   return {
     compatibilityScore: round(compatibility),
     coverageScore: round(coverage),
     confidenceScore: round(confidence),
+    rankingScore: round(ranking),
     explanation: {
       compatibility: round(compatibility),
       coverage: round(coverage),
       confidence: round(confidence),
+      rankingScore: round(ranking),
       factors,
     },
   };

@@ -124,7 +124,7 @@ schema.prisma → prisma migrate dev → prisma generate → serviço/repositór
 
 - **Logs estruturados** (JSON) com `requestId`, `userId` e `organizationId` quando aplicável.
 - Proibido registar segredos ou dados pessoais desnecessários.
-- Eventos-chave: autenticação, alterações de permissão, desbloqueios, erros de servidor.
+- Eventos-chave: autenticação, alterações de permissão, erros de servidor.
 - Monitorização/alerta formal ficam para a Fase 7 do [planeamento](./11-planeamento.md).
 
 ---
