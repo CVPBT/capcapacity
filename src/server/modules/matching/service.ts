@@ -37,11 +37,17 @@ export type MatchItem = {
     title: string;
     description: string | null;
     category: { name: string; slug: string };
-    organization: { id: string; name: string; slug: string };
+    organization: {
+      id: string;
+      name: string;
+      slug: string;
+      location: string | null;
+    };
   };
   compatibilityScore: number;
   coverageScore: number;
   confidenceScore: number;
+  rankingScore: number;
   explanation: MatchExplanation;
   contact: ProtectedContact | null;
 };
@@ -65,18 +71,26 @@ const categoryInclude = {
 } as const;
 
 const organizationSelect = {
-  select: { id: true, name: true, slug: true, metadata: true },
+  select: {
+    id: true,
+    name: true,
+    slug: true,
+    metadata: true,
+    profile: { select: { location: true } },
+  },
 } as const;
 
 function publicOrganization(organization: {
   id: string;
   name: string;
   slug: string;
+  profile: { location: string | null } | null;
 }) {
   return {
     id: organization.id,
     name: organization.name,
     slug: organization.slug,
+    location: organization.profile?.location ?? null,
   };
 }
 
@@ -296,6 +310,7 @@ export async function listMatches(args: {
 
   results.sort(
     (a, b) =>
+      b.rankingScore - a.rankingScore ||
       b.compatibilityScore - a.compatibilityScore ||
       b.confidenceScore - a.confidenceScore,
   );

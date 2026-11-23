@@ -54,6 +54,7 @@ describe("scorePair", () => {
     expect(result?.compatibilityScore).toBe(1);
     expect(result?.coverageScore).toBe(1);
     expect(result?.confidenceScore).toBe(1);
+    expect(result?.rankingScore).toBe(1);
   });
 
   it("não penaliza atributos em falta: reduz a cobertura", () => {
@@ -146,14 +147,61 @@ describe("scorePair", () => {
     expect(result?.compatibilityScore).toBe(1);
   });
 
-  it("devolve zeros quando a categoria não tem atributos", () => {
+  it("devolve null quando a categoria não tem atributos", () => {
     const result = scorePair({ attributes: {} }, { attributes: {} }, []);
 
-    expect(result).toMatchObject({
-      compatibilityScore: 0,
-      coverageScore: 0,
-      confidenceScore: 0,
-    });
-    expect(result?.explanation.factors).toEqual([]);
+    expect(result).toBeNull();
+  });
+
+  it("devolve null quando nenhum fator é avaliável", () => {
+    const result = scorePair(
+      { attributes: {} },
+      { attributes: {} },
+      definitions,
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it("calcula rankingScore penalizando baixa cobertura", () => {
+    const optionalDefinitions: ScoringDefinition[] = [
+      {
+        key: "productionType",
+        name: "Tipo de produção",
+        dataType: "STRING",
+        isRequired: false,
+      },
+      {
+        key: "materials",
+        name: "Materiais",
+        dataType: "STRING",
+        isRequired: false,
+      },
+      {
+        key: "certifications",
+        name: "Certificações",
+        dataType: "STRING",
+        isRequired: false,
+      },
+      {
+        key: "region",
+        name: "Região",
+        dataType: "STRING",
+        isRequired: false,
+      },
+    ];
+
+    const result = scorePair(
+      { attributes: { productionType: "CNC" } },
+      { attributes: { productionType: "CNC" } },
+      optionalDefinitions,
+    );
+
+    // compatibility 1, coverage 0.25 (1 de 4 fatores conhecidos):
+    // 1 * (0.6 + 0.4 * 0.25) = 0.7.
+    expect(result?.compatibilityScore).toBe(1);
+    expect(result?.coverageScore).toBe(0.25);
+    expect(result?.rankingScore).toBe(0.7);
+    expect(result?.explanation.rankingScore).toBe(0.7);
   });
 });
