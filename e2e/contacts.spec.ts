@@ -67,7 +67,17 @@ async function signUpAndCreateOrganization(
   expect(organization.ok()).toBeTruthy();
 }
 
-test("os contactos só saem do servidor depois do desbloqueio", async ({
+type MatchPayload = {
+  offerId: string;
+  needId: string;
+  contact: {
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+};
+
+test("os contactos das correspondências são partilhados diretamente", async ({
   browser,
   baseURL,
 }) => {
@@ -97,8 +107,21 @@ test("os contactos só saem do servidor depois do desbloqueio", async ({
       suffix,
     );
 
-    // A empresa B define os contactos protegidos.
-    const profile = await mutate(
+    const profileA = await mutate(
+      contextA.request,
+      origin,
+      "organization.updateProfile",
+      {
+        metadata: {
+          contactName: "Bruno Oferta",
+          contactEmail: "bruno-oferta@example.com",
+          contactPhone: "912345670",
+        },
+      },
+    );
+    expect(profileA.error).toBeUndefined();
+
+    const profileB = await mutate(
       contextB.request,
       origin,
       "organization.updateProfile",
@@ -110,7 +133,7 @@ test("os contactos só saem do servidor depois do desbloqueio", async ({
         },
       },
     );
-    expect(profile.error).toBeUndefined();
+    expect(profileB.error).toBeUndefined();
 
     const categories = await query(
       contextA.request,
@@ -155,7 +178,7 @@ test("os contactos só saem do servidor depois do desbloqueio", async ({
     const need = needResult.result?.data?.json as { id: string };
     expect(need.id).toBeTruthy();
 
-    // A oferta exposta não pode trazer contactos nem metadata.
+    // A publicação exposta não pode trazer contactos nem metadata.
     const offerDetail = await query(contextA.request, origin, "offer.byId", {
       id: offer.id,
     });
@@ -163,83 +186,41 @@ test("os contactos só saem do servidor depois do desbloqueio", async ({
     expect(offerPayload).not.toContain("ana-contacto@example.com");
     expect(offerPayload).not.toContain("metadata");
 
-    const match = await query(contextA.request, origin, "match.list", {
+    const matchA = await query(contextA.request, origin, "match.list", {
       scope: "all",
     });
-    const matches = match.result?.data?.json as Array<{
-      offerId: string;
-      needId: string;
-      contactUnlocked: boolean;
-    }>;
-    const pair = matches.find(
+    const matchesA = matchA.result?.data?.json as MatchPayload[];
+    const pairA = matchesA.find(
       (item) => item.offerId === offer.id && item.needId === need.id,
     );
-    expect(pair).toBeDefined();
-    expect(pair?.contactUnlocked).toBe(false);
-
-    // Sem acesso, a consulta é recusada pelo servidor.
-    const beforeUnlock = await query(
-      contextA.request,
-      origin,
-      "match.contact",
-      { offerId: offer.id, needId: need.id },
-    );
-    expect(
-      beforeUnlock.error?.json?.data?.code,
-      JSON.stringify(beforeUnlock),
-    ).toBe("FORBIDDEN");
-
-    // Uma empresa sem relação com o par também não consegue desbloquear.
-    const outsider = await mutate(
-      contextC.request,
-      origin,
-      "match.unlockContact",
-      { offerId: offer.id, needId: need.id },
-    );
-    expect(outsider.error?.json?.data?.code).toBe("FORBIDDEN");
-
-    const unlock = await mutate(
-      contextA.request,
-      origin,
-      "match.unlockContact",
-      { offerId: offer.id, needId: need.id },
-    );
-    const unlocked = unlock.result?.data?.json as {
-      contact: {
-        name: string | null;
-        email: string | null;
-        phone: string | null;
-      };
-      quota: { used: number; limit: number; remaining: number };
-    };
-
-    expect(unlocked.contact).toEqual({
+    expect(pairA).toBeDefined();
+    expect(pairA?.contact).toEqual({
       name: "Ana Contacto",
       email: "ana-contacto@example.com",
       phone: "912345678",
     });
-    expect(unlocked.quota.used).toBe(1);
-    expect(unlocked.quota.remaining).toBe(4);
 
-    const unlockedAgain = await mutate(
-      contextA.request,
-      origin,
-      "match.unlockContact",
-      { offerId: offer.id, needId: need.id },
-    );
-    const repeated = unlockedAgain.result?.data?.json as {
-      quota: { used: number };
-    };
-    expect(repeated.quota.used).toBe(1);
-
-    const afterUnlock = await query(contextA.request, origin, "match.contact", {
-      offerId: offer.id,
-      needId: need.id,
+    // O contacto é partilhado nos dois sentidos do par.
+    const matchB = await query(contextB.request, origin, "match.list", {
+      scope: "all",
     });
-    const contact = afterUnlock.result?.data?.json as {
-      contact: { email: string | null };
-    };
-    expect(contact.contact.email).toBe("ana-contacto@example.com");
+    const matchesB = matchB.result?.data?.json as MatchPayload[];
+    const pairB = matchesB.find(
+      (item) => item.offerId === offer.id && item.needId === need.id,
+    );
+    expect(pairB?.contact).toEqual({
+      name: "Bruno Oferta",
+      email: "bruno-oferta@example.com",
+      phone: "912345670",
+    });
+
+    // Uma empresa sem publicações no par não recebe os contactos.
+    const matchC = await query(contextC.request, origin, "match.list", {
+      scope: "all",
+    });
+    const payloadC = JSON.stringify(matchC.result?.data?.json ?? {});
+    expect(payloadC).not.toContain("ana-contacto@example.com");
+    expect(payloadC).not.toContain("bruno-oferta@example.com");
   } finally {
     await contextA.close();
     await contextB.close();

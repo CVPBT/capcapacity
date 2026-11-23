@@ -95,15 +95,14 @@ Há quatro fluxos distintos. **Pesquisa e matching não são a mesma coisa**: a 
 | **Pesquisa** | Cliente filtra até 48 itens com `includes`; sem acentos/gralhas/ranking. | `search.listings` no servidor: FTS + trigram + vector local + RRF; fallback lexical. |
 | **Embeddings** | Não existe. | `multilingual-e5-small` local; backfill + jobs; `offer_embeddings`/`need_embeddings`. |
 | **Matching** | Determinístico, sob pedido, por categoria + atributos; não usa vector. | Igual; o vector só entra num piloto separado do caso B. |
-| **Contacto** | `match.unlockContact` valida quota/acesso e grava `Match` + `MatchAccess`. | Igual. |
+| **Contacto** | `match.list` devolve o contacto da contraparte em cada par; sem quota nem registo de acesso. | Igual. |
 
 ```mermaid
 flowchart LR
     P[Offer / Need ACTIVE] --> S[Pesquisa híbrida]
     P --> M[Matching determinístico]
     S --> R[Resultados de pesquisa]
-    M --> U[Unlock de contacto]
-    U --> A[(Match + MatchAccess)]
+    M --> C[Par + contacto da contraparte]
 ```
 
 **Regra de fronteira:** a pesquisa pode usar embeddings; o matching **não** muda o scorer nem as regras de compatibilidade. O caso B (recall semântico) é um piloto à parte, atrás de flag.
@@ -119,8 +118,8 @@ O matching atual está em `src/server/modules/matching/service.ts` e `score.ts`;
 | **3. Pontuação** | `scorePair` percorre os `AttributeDefinition`: peso 1,5 se obrigatório, 1 se opcional; vazio = `unknown`; obrigatório falhado = par excluído. |
 | **4. Cálculo** | `compatibility` = média ponderada dos fatores conhecidos; `coverage` = peso conhecido / peso total; `confidence` = `coverage`. |
 | **5. Ordenação** | `compatibilityScore desc`, depois `confidenceScore desc`. |
-| **6. Persistência** | `match.list` **não** grava; `Match` só é persistido no `unlockContact`, com `MatchAccess`. |
-| **7. Acesso** | `contactUnlocked` vem de `match_access`; o contacto só é devolvido com acesso válido. |
+| **6. Persistência** | `match.list` **não** grava; calcula o par sob pedido. |
+| **7. Contacto** | `contact` vem de `organization.metadata` da contraparte; sem quota nem tabela de acesso. |
 
 **Limites atuais a não esquecer:**
 
@@ -130,7 +129,7 @@ O matching atual está em `src/server/modules/matching/service.ts` e `score.ts`;
 - `matches` não é persistido no `list`; para analytics/recall do caso B, é preciso registar.
 - A pesquisa pública está autenticada (`protectedProcedure`); a abertura pública é a decisão D30.
 
-**O que o vector não muda:** o scorer, os requisitos obrigatórios, a explicação e o desbloqueio de contacto. O vector pode, no máximo, **propor candidatos** que o scorer depois aceita ou rejeita.
+**O que o vector não muda:** o scorer, os requisitos obrigatórios, a explicação e a partilha de contacto. O vector pode, no máximo, **propor candidatos** que o scorer depois aceita ou rejeita.
 
 
 ---
@@ -1021,7 +1020,7 @@ Regras: o julgamento é cego ao sistema; cada consulta tem requisitos obrigatór
 | Métrica | O que mede | Uso |
 |---|---|---|
 | CTR@10 | cliques nos 10 primeiros / impressões | Sinal primário de relevância. |
-| Contact unlock rate | desbloqueios após pesquisa / sessões de pesquisa | Métrica de negócio. |
+| Contact rate | correspondências com contacto / sessões de pesquisa | Métrica de negócio. |
 | Conversion rate | contacto/negócio iniciado / sessão | Métrica de negócio (mais lenta). |
 | Query reformulation rate | novas pesquisas na mesma sessão | Sinal de insatisfação. |
 | Zero-result rate | sessões sem resultados | Guardrail. |
@@ -1033,7 +1032,7 @@ Regras: o julgamento é cego ao sistema; cada consulta tem requisitos obrigatór
 **A/B (R):**
 - Randomizar por **organização** (não por utilizador), com hash estável, para evitar contaminação entre membros da mesma empresa; se a pesquisa for anónima, usar um cookie/sessão estável.
 - Fase 1: 10% das organizações durante 2 semanas; depois 50/50; depois 100%.
-- Métrica primária: CTR@10 ou contact unlock rate; secundárias: zero-result, reformulação, tempo até ao clique; guardrails: p95, erros, custo.
+- Métrica primária: CTR@10 ou contact rate; secundárias: zero-result, reformulação, tempo até ao clique; guardrails: p95, erros, custo.
 - Análise: teste de proporções ou bootstrap; não “espiar” todos os dias; definir horizonte e regra de paragem antes de começar. Com 50k pesquisas/mês, o A/B clássico pode não ter potência para efeitos pequenos; usar avaliação offline/interleaving e reservar o A/B para efeitos médios.
 - Rollback: flag por organização; se p95 > 800 ms durante 3 dias ou erro > 1%, desligar.
 - Logging: tabela `search_events` com `queryHash`, `organizationId`, `locale`, `filters`, `resultCount`, `latencyMs`, `experiment`, `variant`, `clickedId`, `createdAt`; retenção de 90 dias e sem query crua por omissão.
@@ -1194,7 +1193,7 @@ Preços Supabase: Pro $25/mês, inclui 8 GB de disco e $10 de crédito de comput
 |---|---|---|
 | Pesquisa pública (A) | `status='ACTIVE'`; sem filtro de org | Só públicos: título, descrição, categoria, atributos públicos, organização (nome/slug/localização). **Nunca** contactos. |
 | Pesquisa privada / gestão | `offers."organizationId" = $org` | Inclui drafts/pausados do próprio tenant. |
-| Matching (B) | `"organizationId"` do lado próprio; candidatos cross-tenant por desenho | Contactos só após `MatchAccess`. |
+| Matching (B) | `"organizationId"` do lado próprio; candidatos cross-tenant por desenho | Contactos só da contraparte do par. |
 | Embeddings | `"organizationId"` na tabela; join para filtrar | Texto permitido; sem PII. |
 
 **Teste obrigatório:** criar duas organizações, uma listagem `DRAFT`/`PAUSED` com contacto e outra `ACTIVE`; autenticar como org A e garantir que não vê a listagem privada/contacto de B; garantir que a pesquisa pública não devolve `DRAFT`/`PAUSED`. Correr em CI.

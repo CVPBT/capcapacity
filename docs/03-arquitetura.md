@@ -113,8 +113,8 @@ project/
 | `categories` | Categorias e definições de atributos | `categories`, `attribute_definitions` |
 | `offers` | CRUD e ciclo de vida de ofertas | `offers` |
 | `needs` | CRUD e ciclo de vida de necessidades | `needs` |
-| `matching` | Candidatos, pontuação, explicação, persistência | `matches`, `match_access` |
-| `billing` | Subscrições, pagamentos, desbloqueio de contactos | `subscriptions`, `payments`, `match_access` |
+| `matching` | Candidatos, pontuação, explicação, partilha de contactos | `matches` |
+| `billing` | Subscrições e pagamentos | `subscriptions`, `payments` |
 | `notifications` | Notificações e comunicações | `notifications` |
 | `admin` | Gestão do catálogo, moderação, suporte | (usa os restantes módulos) |
 | `platform/*` | Infraestrutura transversal (sem regras de negócio) | — |

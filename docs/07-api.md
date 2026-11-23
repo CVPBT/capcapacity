@@ -56,7 +56,7 @@ type Context = {
 
 > `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
 
-> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need`, `search` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`); o par é persistido em `matches` apenas no desbloqueio de contacto (`match.unlockContact`). As leituras públicas (`offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug`, `search.listings`) usam `publicProcedure` e só devolvem `ACTIVE`.
+> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need`, `search` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`) e não persiste resultados; o contacto da contraparte é devolvido com cada par, sem desbloqueio nem quota. As leituras públicas (`offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug`, `search.listings`) usam `publicProcedure` e só devolvem `ACTIVE`.
 
 ---
 
@@ -105,7 +105,7 @@ O servidor lança `TRPCError` com um `code` estável e, quando aplicável, um `d
 | `UNAUTHORIZED` | Sem sessão válida |
 | `FORBIDDEN` | Sem papel suficiente |
 | `NOT_FOUND` | Inexistente **ou** fora do âmbito do utilizador |
-| `CONFLICT` | Email já usado, slug duplicado, desbloqueio duplicado |
+| `CONFLICT` | Email já usado, slug duplicado |
 | `TOO_MANY_REQUESTS` | Rate limiting |
 | `INTERNAL_SERVER_ERROR` | Erro inesperado |
 
@@ -235,14 +235,11 @@ output: {
 | `need.listMine` | query | Necessidades da organização ativa |
 | `need.byIdMine` | query | Detalhe de uma necessidade da organização ativa |
 
-### 6.5 Matching e acesso
+### 6.5 Matching
 | Procedure | Tipo | Descrição |
 |---|---|---|
 | `match.filters` | query | Ofertas/necessidades ativas da organização (para filtros) |
-| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo; inclui `contactUnlocked`. A UI `/matches` pede `{ scope: "all" }` e filtra no cliente por `offerId`/`needId`/`company` para suportar deep links de publicações próprias ou de contraparte |
-| `match.contactQuota` | query | Quota mensal de desbloqueios: usado, limite e restante |
-| `match.contact` | query | Contacto protegido do par, apenas com acesso válido |
-| `match.unlockContact` | mutation | Desbloqueia o contacto do par (idempotente, com quota) |
+| `match.list` | query | Correspondências sob pedido, filtráveis por publicação ou por tipo; inclui o contacto da contraparte. A UI `/matches` pede `{ scope: "all" }` e filtra no cliente por `offerId`/`needId`/`company` para suportar deep links de publicações próprias ou de contraparte |
 
 `match.list` continua a exigir sessão + organização ativa (`organizationProcedure`). Os deep links de `/matches` são parâmetros de apresentação — `listing=offer:{id}`, `listing=need:{id}` (ou `offer`/`need`) e `company={slug}` — e não alteram o contrato da procedure. O detalhe encaminha para `/matches?listing=...` com sessão e para `/sign-in?next=/offers/{id}` (ou `/needs/{id}`) sem sessão; a empresa usa `/matches?company={slug}` ou `/sign-in?next=/companies/{slug}`.
 
@@ -289,26 +286,28 @@ const createOfferSchema = z.object({
 
 ---
 
-## 8. Exemplo: desbloquear contacto
+## 8. Exemplo: contactos numa correspondência
 
-```ts
-unlock: organizationProcedure
-  .input(z.object({ offerId: z.string().uuid(), needId: z.string().uuid() }))
-  .mutation(({ ctx, input }) =>
-    contactService.unlockContact({
-      organizationId: ctx.activeOrganizationId,
-      actorRole: ctx.membership.role,
-      ...input,
-    }),
-  ),
+`match.list` devolve o contacto da contraparte em cada par:
+
+```json
+{
+  "offerId": "…",
+  "needId": "…",
+  "counterpart": { "kind": "need", "title": "…" },
+  "contact": {
+    "name": "Ana Contacto",
+    "email": "ana-contacto@example.com",
+    "phone": "912345678"
+  }
+}
 ```
 
-- Verifica sessão, organização, papel, quota mensal e existência de contactos.
-- Só **depois** devolve os contactos.
-- Persiste o par em `matches` e o acesso em `matchAccess`.
-- Idempotente: repetir não duplica acesso nem cobra de novo.
+- O contacto vem de `organization.metadata` da contraparte ([06 §6.2](./06-modelo-de-dados.md#62-regras)).
+- Só é incluído para sessões com organização ativa e para pares entre empresas diferentes.
+- `contact` é `null` quando a contraparte não publicou contactos.
 
-Detalhe em [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos) e [08 §10](./08-matching.md#10-acesso-e-monetização).
+Detalhe em [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos) e [08 §10](./08-matching.md#10-acesso-e-contactos).
 
 ---
 
@@ -324,10 +323,7 @@ const { items } = await caller.match.list({ limit: 20 });
 ### 9.2 Client Component
 
 ```tsx
-const { data } = trpc.match.list.useQuery({ limit: 20 });
-const unlock = trpc.match.unlock.useMutation({
-  onSuccess: () => router.refresh(),
-});
+const { data } = trpc.match.list.useQuery({ scope: "all" });
 ```
 
 **Regras:**
@@ -350,7 +346,7 @@ const unlock = trpc.match.unlock.useMutation({
 ## 11. Rate limiting e proteção
 
 - Better Auth aplica rate limiting aos fluxos de autenticação.
-- Procedures sensíveis (`match.unlock`, pesquisa) têm limites adicionais no serviço.
+- Procedures sensíveis (pesquisa) têm limites adicionais no serviço.
 - Respostas `TOO_MANY_REQUESTS` com indicação de retry quando aplicável.
 - CSRF: verificação de `Origin` no handler tRPC + cookies `SameSite` ([10 §7](./10-seguranca.md#7-csrf)).
 

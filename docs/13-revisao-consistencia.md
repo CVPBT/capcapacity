@@ -92,10 +92,10 @@ Garantir que os documentos de `docs/`:
 - **Terminologia:** "empresa" e "organização" usados de forma consistente; o glossário explica a correspondência.
 - **Papéis:** `owner`, `admin`, `member`, `viewer` idênticos em [01](./01-visao-geral.md), [05](./05-funcionalidades.md), [06](./06-modelo-de-dados.md) e [10](./10-seguranca.md).
 - **Estados:** `DRAFT`, `ACTIVE`, `PAUSED`, `ARCHIVED` coerentes entre [05](./05-funcionalidades.md) e [06](./06-modelo-de-dados.md).
-- **Separação `matches` ↔ `matchAccess`:** coerente entre [06](./06-modelo-de-dados.md), [08](./08-matching.md) e [10](./10-seguranca.md).
+- **Contactos nas correspondências:** coerente entre [06](./06-modelo-de-dados.md), [08](./08-matching.md) e [10](./10-seguranca.md).
 - **Fronteiras de módulos:** sem ciclos em [03 §5](./03-arquitetura.md#5-regras-de-dependência-entre-módulos).
 - **Âmbito:** tudo o que está `Pós-MVP`/`Futuro` em [05](./05-funcionalidades.md) está fora dos critérios de saída do MVP em [11](./11-planeamento.md).
-- **Regra crítica de segurança:** "nunca expor contactos antes de verificar acesso" repetida sem contradição em [07](./07-api.md), [08](./08-matching.md) e [10](./10-seguranca.md).
+- **Regra crítica de segurança:** "nunca expor contactos em payloads públicos; só na correspondência da contraparte" repetida sem contradição em [07](./07-api.md), [08](./08-matching.md) e [10](./10-seguranca.md).
 - **Links e âncoras:** 0 problemas na verificação automática.
 
 ---

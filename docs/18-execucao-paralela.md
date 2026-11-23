@@ -20,7 +20,7 @@
 | PostgreSQL | ✅ `pgvector/pgvector:pg18` (vector 0.8.7, unaccent 1.1, pg_trgm 1.6) |
 | Sprint 0 | ✅ fechado, exceto abrir PR/push |
 | Sprint 1 | ✅ contactos protegidos, quota e testes |
-| Fases 0–6 do produto | ✅ implementadas (Fase 6 = limites + desbloqueio) |
+| Fases 0–6 do produto | ✅ implementadas (Fase 6 = limites; contactos partilhados nas correspondências) |
 | Sprints 2–5 | ⬜ por executar |
 | Pesquisa lexical (Fase 0) | ⬜ por executar |
 | Pesquisa vetorial (Fase 1 local) | ⬜ por executar |
@@ -185,7 +185,7 @@ A (descoberta + lexical)
 | ID | Tarefa | Ficheiros principais | Depende | Aceitação |
 |---|---|---|---|---|
 | **D1** | Identidade de admin por allowlist `ADMIN_EMAILS`; `platformAdminProcedure` no tRPC; guard no layout `/admin`; nunca só na UI | `src/server/platform/admin.ts`, `trpc.ts`, `(app)/admin/layout.tsx` | — | Utilizador normal recebe 403; admin entra; sem email hardcoded |
-| **D2** | `/admin`: visão geral (empresas, ofertas, necessidades, matches, desbloqueios, recentes) | `(app)/admin/page.tsx`, serviço | D1 | Números reais; links para as secções |
+| **D2** | `/admin`: visão geral (empresas, ofertas, necessidades, matches, recentes) | `(app)/admin/page.tsx`, serviço | D1 | Números reais; links para as secções |
 | **D3** | `/admin/categories`: CRUD de categorias e `AttributeDefinition` (key, tipo, unidade, obrigatório, filtrável, regras), com validação Zod e auditoria mínima | `(app)/admin/categories/**`, `categories/service.ts`, router | D1 | Criar/editar sem deploy; key duplicada rejeitada; atributo inválido rejeitado |
 | **D4** | Moderação: listar publicações, arquivar/ocultar com motivo obrigatório; registar ação (quem, quando, porquê) | `(app)/admin/moderation/**`, schema/migração, router | D1 | Arquivar remove do mercado; motivo guardado; ação idempotente |
 | **D5** | `/legal/privacidade`, `/legal/termos` com conteúdo real (não placeholder), `/help` com contactos e FAQ curta; links no footer | `(public)/legal/**`, `(public)/help/**`, `site-footer.tsx`, messages | — | pt/en completos; links no footer; páginas indexáveis |

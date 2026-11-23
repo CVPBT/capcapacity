@@ -127,7 +127,7 @@ As três categorias já existentes: `producao-cnc`, `armazenagem`, `equipamento`
 - [x] Cabeçalho com resumo (total, melhor score, média).
 - [x] Cartão com score em destaque, três medidas e explicação por fator.
 - [x] Comparação “oferecido vs. necessário” nos fatores.
-- [x] Desbloqueio de contacto com quota mensal.
+- [x] Contacto da contraparte visível diretamente no cartão.
 - [x] Destaque visual para a melhor correspondência.
 - [x] Contraparte com nome da empresa e link para o perfil.
 - [x] Dados de demonstração carregados.
@@ -137,7 +137,7 @@ As três categorias já existentes: `producao-cnc`, `armazenagem`, `equipamento`
 - [x] `/company` passa a ser a visão geral.
 - [x] Perfil move-se para `/company/profile`.
 - [x] Navegação da empresa atualizada.
-- [x] KPIs: ofertas ativas, necessidades ativas, correspondências e contactos desbloqueados.
+- [x] KPIs: ofertas ativas, necessidades ativas e correspondências.
 - [x] Correspondências recentes.
 - [x] Estado de completude do perfil.
 - [x] Ações rápidas.

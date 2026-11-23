@@ -2,9 +2,12 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { PageHeader } from "@/components/shared/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import DiscoverMatches from "@/features/matching/components/discover-matches";
+import { Link } from "@/i18n/navigation";
 import { auth } from "@/server/auth";
 
 type Props = {
@@ -17,11 +20,19 @@ export default async function MatchesPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex max-w-[65ch] flex-col gap-1">
-        <p className="label-tech">{t("eyebrow")}</p>
-        <h1 className="text-h2">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </header>
+      <PageHeader
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <Link
+            href="/market?tab=offers"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {t("browseMarket")}
+          </Link>
+        }
+      />
 
       <Suspense fallback={<MatchesSkeleton />}>
         <MatchesContent locale={locale} />

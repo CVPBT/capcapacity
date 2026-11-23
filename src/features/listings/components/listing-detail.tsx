@@ -151,14 +151,14 @@ export default function ListingDetail({
               </span>
             </div>
 
-            <dl className="grid gap-3 sm:grid-cols-2">
+            <dl className="divide-y divide-border border-y border-border">
               {definitions.map((definition) => {
                 const value = attributes[definition.key];
 
                 return (
                   <div
                     key={definition.key}
-                    className="rounded-lg border border-border bg-surface p-4 shadow-xs"
+                    className="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-baseline sm:gap-4"
                   >
                     <dt className="flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-muted-foreground uppercase">
                       {definition.name}
@@ -168,7 +168,7 @@ export default function ListingDetail({
                         </span>
                       ) : null}
                     </dt>
-                    <dd className="mt-1.5 text-sm font-medium text-foreground">
+                    <dd className="text-sm font-medium text-foreground tabular-nums">
                       {formatAttributeValue({
                         dataType: definition.dataType,
                         unit: definition.unit,

@@ -33,10 +33,9 @@ flowchart LR
     B --> C[Etapa 2<br/>Pontuar compatibilidade]
     C --> D[Etapa 3<br/>Gerar explicação]
     D --> E[Etapa 4<br/>Avaliar cobertura e confiança]
-    E --> F[(matches)]
-    F --> G{Acesso?}
-    G -- autorizado --> H[Devolver contacto]
-    G -- não autorizado --> I[Ocultar / pedir desbloqueio]
+    E --> F{Sessão +<br/>organização ativa?}
+    F -- sim --> G[Devolver par + contacto da contraparte]
+    F -- não --> H[Recusar]
 ```
 
 Implementação **determinística em TypeScript** na primeira versão ([04](./04-principios-implementacao.md), [11](./11-planeamento.md)).
@@ -161,27 +160,26 @@ Três medidas **separadas** (guardadas em `matches`):
 
 | Tabela | Papel |
 |---|---|
-| `matches` | Resultado calculado: oferta, necessidade, pontuações, explicação, data |
-| `match_access` | Direito de **aceder a informação protegida** associada à correspondência |
+| `matches` | Resultado calculado: oferta, necessidade, pontuações, explicação, data. O MVP calcula sob pedido e não persiste; a tabela fica disponível para cache futura |
 
-**Separação crítica:** o cálculo do matching **não** concede acesso. Ver [06 §5](./06-modelo-de-dados.md#5-tabelas--futuras).
+O cálculo do matching **não** persiste resultados nem concede acesso. Não existe tabela de direitos de acesso: o contacto da contraparte é derivado de `organization.metadata` no momento do cálculo. Ver [06 §5](./06-modelo-de-dados.md#5-tabelas--futuras).
 
-Estratégia de cálculo (proposta):
+Estratégia de cálculo:
 
-- Cálculo **sob pedido** (quando o utilizador consulta) e/ou pré-cálculo em lote.
-- Resultados têm `calculatedAt`; tornam-se obsoletos quando oferta/necessidade mudam (recalcular).
+- Cálculo **sob pedido** sempre que o utilizador consulta `/matches`.
+- Resultados têm `calculatedAt` apenas quando persistidos; tornam-se obsoletos quando oferta/necessidade mudam (recalcular).
 - Não introduzir `jobs` distribuídos na primeira versão ([11 §6](./11-planeamento.md#6-o-que-não-fazer-agora)).
 
 ---
 
-## 10. Acesso e monetização
+## 10. Acesso e contactos
 
 | Nível | O que é visível |
 |---|---|
-| **Gratuito** | Compatibilidade, explicação limitada, dados públicos |
-| **Pago / desbloqueado** | Detalhes adicionais, contactos, comparações avançadas |
+| **Gratuito** | Compatibilidade, explicação, dados públicos e contactos da contraparte nos pares |
+| **Pago (pós-MVP)** | Detalhes adicionais, comparações avançadas |
 
-**Regra de ouro:** os contactos protegidos **nunca** são enviados ao cliente antes de o servidor confirmar o acesso ([10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos)). A interface pode **ocultar** botões, mas isso **não substitui** a autorização no servidor.
+**Regra de ouro:** os contactos protegidos **nunca** entram em payloads públicos ([10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos)). `match.list` só inclui o contacto da contraparte para sessões com organização ativa e para pares entre empresas diferentes. A interface não é o controlo de acesso; a projeção é feita no servidor.
 
 ### Plano gratuito (MVP)
 
@@ -189,15 +187,13 @@ Estratégia de cálculo (proposta):
 |---|---|
 | Ofertas não arquivadas por empresa | 3 |
 | Necessidades não arquivadas por empresa | 3 |
-| Desbloqueios de contacto por mês | 5 |
 
-### Fluxo de desbloqueio
+### Fluxo de partilha de contacto
 
-1. `match.list` calcula as correspondências e devolve `contactUnlocked` por par, sem contactos.
-2. `match.unlockContact({ offerId, needId })` valida sessão, organização, papel (`owner`/`admin`/`member`), par ativo entre empresas diferentes, quota mensal e existência de contactos.
-3. O par é persistido em `matches` (upsert) e o acesso em `match_access` (`accessType = CONTACT`).
-4. A operação é idempotente: repetir não duplica o acesso nem consome quota.
-5. `match.contact({ offerId, needId })` devolve o contacto apenas com acesso válido; `match.contactQuota` expõe a quota restante.
+1. `match.list` calcula as correspondências entre as publicações ativas da empresa e as publicações ativas de outras empresas.
+2. Para cada par, o servidor lê `organization.metadata` da contraparte e inclui `contact` (`name`, `email`, `phone`) ou `null` se não houver contactos.
+3. Não há desbloqueio, quota nem registo de acesso; o contacto é sempre o da contraparte do par.
+4. As procedures públicas continuam a projetar apenas campos públicos; `metadata` nunca é devolvido.
 
 Contactos protegidos: `contactName`, `contactEmail` e `contactPhone` (em `organization.metadata`). O website da empresa continua a ser informação pública do perfil. Publicações, perfis e listagens nunca incluem `metadata` nos `select` públicos.
 

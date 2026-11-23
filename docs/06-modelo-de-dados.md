@@ -53,7 +53,6 @@ erDiagram
     categories ||--o{ attribute_definitions : "define"
     offers ||--o{ matches : "origem"
     needs ||--o{ matches : "origem"
-    matches ||--o{ match_access : "autoriza"
 
     user {
         string id PK
@@ -111,15 +110,9 @@ erDiagram
         decimal coverageScore
         decimal confidenceScore
     }
-    match_access {
-        string id PK
-        string matchId FK
-        string organizationId FK
-        enum accessType
-    }
 ```
 
-> As tabelas `user`, `session`, `account`, `verification`, `organization`, `member` e `invitation` pertencem ao **Better Auth**. O domínio acrescenta `company_profiles`, `categories`, `attribute_definitions`, `offers`, `needs`, `matches` e `match_access`.
+> As tabelas `user`, `session`, `account`, `verification`, `organization`, `member` e `invitation` pertencem ao **Better Auth**. O domínio acrescenta `company_profiles`, `categories`, `attribute_definitions`, `offers`, `needs` e `matches`.
 
 ---
 
@@ -235,7 +228,6 @@ model Organization {
   profile     CompanyProfile?
   offers      Offer[]
   needs       Need[]
-  matchAccess MatchAccess[]
 
   @@map("organization")
 }
@@ -411,8 +403,6 @@ model Match {
   explanation        Json     @db.JsonB
   calculatedAt       DateTime @default(now()) @db.Timestamptz(3)
 
-  access             MatchAccess[]
-
   @@unique([offerId, needId])
   @@index([offerId])
   @@index([needId])
@@ -420,37 +410,13 @@ model Match {
 }
 ```
 
-### 5.2 `match_access`
+> `matches` existe no schema, mas o MVP calcula as correspondências sob pedido e não as persiste; a tabela fica disponível para cache futura.
 
-```prisma
-enum AccessType {
-  CONTACT
-  DETAILS
-}
-
-model MatchAccess {
-  id             String     @id @default(uuid())
-  matchId        String
-  match          Match      @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  accessType     AccessType
-  grantedAt      DateTime   @default(now()) @db.Timestamptz(3)
-  expiresAt      DateTime?  @db.Timestamptz(3)
-
-  @@unique([matchId, organizationId, accessType])
-  @@index([organizationId])
-  @@map("match_access")
-}
-```
-
-### 5.3 Outras
+### 5.2 Outras
 - `subscriptions` — plano de cada organização.
 - `payments` — eventos/pagamentos.
 - `notifications` — notificações.
 - `audit_logs` — auditoria de ações sensíveis.
-
-> Separação crítica: **resultado do matching** (`matches`) é independente do **direito de acesso** (`match_access`). Ver [08 §9](./08-matching.md#9-persistência).
 
 ---
 

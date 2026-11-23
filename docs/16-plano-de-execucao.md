@@ -45,7 +45,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 | ID | Decisão | Proposta por omissão | Bloqueia |
 |---|---|---|---|
 | D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Público só de leitura** (mercado, detalhe, empresa); contactos e correspondências (`/matches`) exigem sessão | Sprint 2 |
-| D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa** | Sprint 1 |
+| D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades não arquivadas**; contactos partilhados nas correspondências | Sprint 1 |
 | D32 | Fornecedor de email transacional | **Resend** (fallback: Postmark/SES); em dev continua o log | Sprint 3 |
 | D33 | Alojamento e runtime de produção | **Contentor Node + PostgreSQL gerido** (Fly/Railway/Render); decidir até ao Sprint 5 | Sprint 5 |
 | D34 | Identidade de administrador da plataforma | **Allowlist `ADMIN_EMAILS`** no MVP; tabela de roles depois | Sprint 4 |
@@ -157,53 +157,51 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ---
 
-## 6. Sprint 1 — Contactos protegidos + limites (P0) ✅
+## 6. Sprint 1 — Contactos + limites (P0) ✅
 
-**Objetivo:** cumprir F-BILL-01/F-BILL-02 e docs/10 §9. Antes deste sprint, os contactos eram devolvidos diretamente ao cliente — o maior risco de produto/segurança.
+**Objetivo:** cumprir F-BILL-01 e docs/10 §9. O desbloqueio de contactos foi entretanto removido: o contacto da contraparte é devolvido diretamente em `match.list`, sem quota nem registo de acesso.
 
-### S1.1 — Fixar o modelo de acesso
+### S1.1 — Modelo de contacto
 
-- [x] Confirmar D31: quota gratuita, período (mensal), o que conta (desbloqueios, não visualizações).
 - [x] Definir o que é "contacto": nome, email e telefone. O website do perfil mantém-se público.
 - [x] Documentar em `docs/08-matching.md` (§10) e `docs/10-seguranca.md` (§9).
+- [x] Remover a quota de desbloqueios e o registo `MatchAccess`.
 
-### S1.2 — Persistir correspondências e acessos
+### S1.2 — Matching e partilha de contacto
 
-- [x] Decidir quando persistir: **no desbloqueio** (`match.unlockContact` faz upsert do par), mantendo `match.list` sem efeitos laterais.
-- [x] Adicionar migração Prisma para o índice de quota (`organizationId`, `accessType`, `grantedAt`).
-- [x] Garantir que `MatchAccess` tem `expiresAt` e um índice por organização/data.
+- [x] `match.list` calcula o par sob pedido, sem efeitos laterais.
+- [x] Incluir `contact` da contraparte (ou `null`) em cada par, lido de `organization.metadata`.
+- [x] Garantir que pares da própria empresa e procedures públicas nunca devolvem contactos.
 
 ### S1.3 — Serviço e procedures
 
-- [x] `match.unlockContact({ offerId, needId })`: verifica sessão, empresa ativa, papel, quota, grava `MatchAccess(CONTACT)` e devolve os contactos.
-- [x] `match.contact({ offerId, needId })`: devolve contactos **apenas** se existir acesso válido; `match.contactQuota` expõe a quota.
+- [x] `match.list({ scope })`: exige sessão e organização ativa; devolve o contacto da contraparte.
+- [x] Remover `match.unlockContact`, `match.contact` e `match.contactQuota`.
 - [x] Remover contactos dos payloads públicos: `offer.listPublic`, `offer.byId`, `need.listPublic`, `need.byId`, `company.bySlug`.
-- [x] Aplicar rate limiting à mutação e registar o acesso em `MatchAccess` (organização, par, data).
-- [x] Mensagens de erro distintas para: sem sessão, sem permissão, sem quota, acesso em falta/expirado.
 
 ### S1.4 — UI
 
 - [x] Detalhe de oferta/necessidade: contactos escondidos; CTA para as correspondências.
 - [x] Página da empresa: contactos escondidos; CTA para as correspondências; website público.
-- [x] Cartão de match: desbloqueio, estado "já desbloqueado" e quota restante.
-- [x] Estados de loading/erro/limite atingido; strings em `pt` e `en`.
-- [x] Acessibilidade: botão com nome acessível, foco e anúncio do resultado.
+- [x] Cartão de match: contacto da contraparte visível diretamente.
+- [x] Estados de loading/erro/sem contactos; strings em `pt` e `en`.
+- [x] Acessibilidade: email e telefone com nome acessível e foco.
 
 ### S1.5 — Limites do plano gratuito
 
-- [x] Módulo de configuração (`src/server/modules/billing/limits.ts`) com limites e período.
-- [x] Aplicar na criação de ofertas/necessidades e no desbloqueio.
-- [x] UI mostra a quota de desbloqueios; a criação bloqueada devolve mensagem clara.
+- [x] Módulo de configuração (`src/server/modules/billing/limits.ts`) com limites.
+- [x] Aplicar na criação de ofertas/necessidades.
+- [x] A criação bloqueada devolve mensagem clara.
 - [x] Testes de fronteira (limite, limite+1, arquivar para libertar quota).
 
 ### S1.6 — Testes
 
 - [x] Unitários: leitura/normalização de contactos.
-- [x] Integração: empresa A não acede a contactos alheios; acesso persiste; acesso expirado é recusado; quota mensal.
-- [x] E2E: desbloquear contacto, consultar contacto e recusar empresas sem relação com o par.
+- [x] Integração: cada lado do par recebe o contacto da contraparte; empresa sem publicações no par não recebe contactos.
+- [x] E2E: contacto presente em `match.list`; payloads públicos sem contacto nem `metadata`.
 - [x] Teste de regressão: payloads públicos não contêm email/telefone nem `metadata`.
 
-**Critérios de saída:** ✅ nenhum contacto sai do servidor sem `MatchAccess`; ✅ testes de isolamento e quota passam; ✅ documentação atualizada.
+**Critérios de saída:** ✅ contactos apenas nas correspondências entre empresas diferentes; ✅ nenhum contacto em payloads públicos; ✅ testes de isolamento, limites e E2E.
 
 ---
 
@@ -216,7 +214,7 @@ Ficheiro: `src/features/listings/format.ts`.
 - [x] Mover mercado, detalhe de oferta/necessidade e perfil de empresa para `(public)`.
 - [x] Separar o shell autenticado do público: header público com Mercado/Ofertas/Necessidades + Entrar/Registar; `requireSession` fica fora do layout público.
 - [x] Mercado: ofertas/necessidades públicas; correspondências em `/matches` autenticada; CTAs de publicar pedem sessão.
-- [x] Contactos continuam protegidos (Sprint 1); desbloquear pede login. Procedures públicas só devolvem `ACTIVE` e campos públicos.
+- [x] Contactos continuam protegidos fora das correspondências; entrar é necessário para os ver. Procedures públicas só devolvem `ACTIVE` e campos públicos.
 - [x] `generateMetadata` por publicação/empresa; canonical e alternates pt/en; Open Graph básico.
 - [x] `sitemap.ts` e `robots.ts` coerentes; canonical por locale; área `(app)` `noindex`.
 - [x] Paginação/“carregar mais” no mercado; categoria e ordenação no servidor; `q`/`category`/`sort` no URL.
@@ -257,7 +255,7 @@ Ficheiro: `src/features/listings/format.ts`.
 ### Administração
 
 - [x] Guard de admin (D34) no layout de `/admin` e nas procedures (nunca só na UI). `ADMIN_EMAILS` com falha fechada; 404 na UI e `FORBIDDEN` no tRPC.
-- [x] `/admin`: visão geral real (empresas, ofertas, necessidades, correspondências, desbloqueios e atividade recente).
+- [x] `/admin`: visão geral real (empresas, ofertas, necessidades, correspondências e atividade recente).
 - [x] `/admin/categories`: CRUD de categorias e definições de atributos (F-CAT-03), com Zod, normalização e erros claros.
 - [x] Moderação mínima (F-ADMIN-02): arquivar publicações com motivo obrigatório; auditoria `ModerationAction` idempotente.
 - [x] Testes de autorização: utilizador normal recebe `FORBIDDEN`; página admin devolve 404.
@@ -290,7 +288,7 @@ Ficheiro: `src/features/listings/format.ts`.
 ### CI/CD
 
 - [x] Serviço PostgreSQL no CI para testes de integração (`pgvector/pgvector:pg18`).
-- [x] E2E no CI (auth, publicar, desbloquear contacto, health e headers).
+- [x] E2E no CI (auth, publicar, ver contacto na correspondência, health e headers).
 - [x] `pnpm verify` como gate de qualidade; cache de pnpm/Next (o job `quality` corre lint/tipos/unit/build em sequência).
 - [x] Build da imagem no CI (stages `runner` e `migrator`, com cache BuildKit) e smoke com migrações + readiness.
 

@@ -6,16 +6,16 @@ import {
   ChevronDown,
   FileText,
   Filter,
-  LockKeyhole,
   Mail,
   Phone,
   Radar,
   Star,
+  UserRound,
   X,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ type MatchItem = {
   compatibilityScore: number;
   coverageScore: number;
   confidenceScore: number;
-  contactUnlocked: boolean;
+  contact: ProtectedContact | null;
   explanation: {
     factors: Array<{
       key: string;
@@ -67,12 +67,6 @@ type ProtectedContact = {
   name: string | null;
   email: string | null;
   phone: string | null;
-};
-
-type ContactQuota = {
-  used: number;
-  limit: number;
-  remaining: number;
 };
 
 type MatchFilter =
@@ -251,7 +245,6 @@ export default function DiscoverMatches() {
 
   const filtersQuery = trpc.match.filters.useQuery();
   const matchesQuery = trpc.match.list.useQuery({ scope: "all" });
-  const quotaQuery = trpc.match.contactQuota.useQuery();
 
   const offers = filtersQuery.data?.offers ?? [];
   const needs = filtersQuery.data?.needs ?? [];
@@ -323,7 +316,7 @@ export default function DiscoverMatches() {
   return (
     <div className="flex flex-col gap-6">
       {matches.length > 0 ? (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid divide-y divide-border rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <Summary
             icon={Radar}
             label={t("summaryTotal")}
@@ -342,7 +335,7 @@ export default function DiscoverMatches() {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <label htmlFor="matchFilter" className="label-tech">
             {t("filterLabel")}
@@ -489,14 +482,10 @@ export default function DiscoverMatches() {
       ) : null}
 
       {matches.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="border-t border-border">
           {matches.map((match, index) => (
             <li key={match.id}>
-              <MatchCard
-                match={match}
-                isBest={index === 0}
-                quota={quotaQuery.data}
-              />
+              <MatchCard match={match} isBest={index === 0} />
             </li>
           ))}
         </ul>
@@ -505,40 +494,11 @@ export default function DiscoverMatches() {
   );
 }
 
-function MatchCard({
-  match,
-  isBest,
-  quota,
-}: {
-  match: MatchItem;
-  isBest: boolean;
-  quota: ContactQuota | undefined;
-}) {
+function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
   const t = useTranslations("Discover");
   const locale = useLocale();
-  const utils = trpc.useUtils();
-  const [wantsContact, setWantsContact] = useState(false);
-  const contactQuery = trpc.match.contact.useQuery(
-    { offerId: match.offerId, needId: match.needId },
-    { enabled: wantsContact && match.contactUnlocked },
-  );
-  const unlock = trpc.match.unlockContact.useMutation({
-    onSuccess: async () => {
-      await Promise.all([
-        utils.match.list.invalidate(),
-        utils.match.contactQuota.invalidate(),
-      ]);
-    },
-  });
-  const contact: ProtectedContact | null =
-    unlock.data?.contact ?? contactQuery.data?.contact ?? null;
-  const currentQuota = unlock.data?.quota ?? quota;
-  const contactError = unlock.isError || contactQuery.isError;
-  const contactBusy = unlock.isPending || contactQuery.isFetching;
-
+  const contact = match.contact;
   const score = match.compatibilityScore;
-  const scoreVariant =
-    score >= 0.75 ? "success" : score >= 0.45 ? "warning" : "neutral";
 
   const listingHref =
     match.counterpart.kind === "offer"
@@ -560,13 +520,7 @@ function MatchCard({
   }
 
   return (
-    <article
-      className={
-        isBest
-          ? "flex flex-col gap-4 rounded-lg border border-accent/60 bg-surface p-4 shadow-sm sm:p-5"
-          : "flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5"
-      }
-    >
+    <article className="border-b border-border py-6 last:border-b-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -580,15 +534,23 @@ function MatchCard({
                 ? t("counterpartOffer")
                 : t("counterpartNeed")}
             </Badge>
+            {isBest ? (
+              <Badge variant="accent">
+                <Star aria-hidden="true" className="size-3" />
+                {t("bestMatch")}
+              </Badge>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1">
-            <Link
-              href={listingHref}
-              className="font-heading text-h3 leading-snug hover:text-primary"
-            >
-              {match.counterpart.title}
-            </Link>
+            <h3 className="text-h3 leading-snug">
+              <Link
+                href={listingHref}
+                className="underline-offset-4 hover:text-primary hover:underline"
+              >
+                {match.counterpart.title}
+              </Link>
+            </h3>
             <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               <Building2 aria-hidden="true" className="size-3.5" />
               <Link
@@ -603,52 +565,116 @@ function MatchCard({
           </div>
 
           {match.counterpart.description ? (
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
+            <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
               {match.counterpart.description}
             </p>
           ) : null}
         </div>
 
-        <div className="flex flex-col items-end gap-1.5">
-          {isBest ? (
-            <Badge variant="accent">
-              <Star aria-hidden="true" className="size-3" />
-              {t("bestMatch")}
-            </Badge>
-          ) : null}
-          <Badge variant={scoreVariant} className="text-sm">
+        <div className="flex shrink-0 flex-col items-end gap-0.5">
+          <p className="text-2xl font-semibold tabular-nums">
             {percent(score)}
-          </Badge>
+          </p>
           <span className="text-xs text-muted-foreground">
             {t("compatibility")}
           </span>
         </div>
       </div>
 
-      <div className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
-        <Measure label={t("compatibility")} value={match.compatibilityScore} />
-        <Measure label={t("coverage")} value={match.coverageScore} />
-        <Measure label={t("confidence")} value={match.confidenceScore} />
-      </div>
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Measure
+              label={t("compatibility")}
+              value={match.compatibilityScore}
+            />
+            <Measure label={t("coverage")} value={match.coverageScore} />
+            <Measure label={t("confidence")} value={match.confidenceScore} />
+          </div>
 
-      <div
-        className="flex flex-col gap-3 border-t border-border pt-4"
-        aria-live="polite"
-      >
-        {contact ? (
-          <>
-            <div className="flex items-center gap-2">
-              <p className="label-tech">{t("contactUnlocked")}</p>
-            </div>
+          {match.explanation.factors.length > 0 ? (
+            <details className="group border-t border-border pt-3">
+              <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
+                <span className="flex items-center gap-1.5">
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-4 transition-transform group-open:rotate-180"
+                  />
+                  {t("factors")}{" "}
+                  <span className="text-muted-foreground tabular-nums">
+                    ({match.explanation.factors.length})
+                  </span>
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {t("factorLegend")}
+                </span>
+              </summary>
+
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {match.explanation.factors.map((factor) => (
+                  <li
+                    key={factor.key}
+                    className="rounded-md border border-border bg-surface p-3 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate font-medium">
+                        {factor.label}
+                        {factor.required ? (
+                          <span aria-hidden="true" className="text-danger">
+                            {" "}
+                            *
+                          </span>
+                        ) : null}
+                      </span>
+                      <Badge variant={statusVariant(factor.status)}>
+                        {t(`factorStatus.${factor.status}`)}
+                      </Badge>
+                    </div>
+
+                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                      <div className="min-w-0">
+                        <dt className="text-muted-foreground">
+                          {t("offered")}
+                        </dt>
+                        <dd className="truncate text-foreground">
+                          {formatFactor(factor.offerValue, factor)}
+                        </dd>
+                      </div>
+                      <div className="min-w-0 text-right">
+                        <dt className="text-muted-foreground">
+                          {t("required")}
+                        </dt>
+                        <dd className="truncate text-foreground">
+                          {formatFactor(factor.needValue, factor)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+
+        <aside className="flex flex-col gap-3 rounded-lg border border-border bg-surface-subtle p-4">
+          <div className="flex items-center gap-2">
+            <UserRound
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
+            <p className="text-sm font-medium">{t("contactTitle")}</p>
+          </div>
+
+          {contact ? (
             <div className="flex flex-col gap-1.5 text-sm">
               {contact.name ? <p>{contact.name}</p> : null}
               {contact.email ? (
                 <a
                   href={`mailto:${contact.email}`}
-                  className="flex items-center gap-2 text-primary underline-offset-4 hover:underline"
+                  className="flex items-center gap-2 break-all text-primary underline-offset-4 hover:underline"
                 >
                   <Mail aria-hidden="true" className="size-4 shrink-0" />
-                  <span className="truncate">{contact.email}</span>
+                  {contact.email}
                 </a>
               ) : null}
               {contact.phone ? (
@@ -661,153 +687,25 @@ function MatchCard({
                 </p>
               ) : null}
             </div>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-2">
-              <LockKeyhole
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-              <p className="text-sm font-medium">{t("contactTitle")}</p>
-            </div>
-            <p className="max-w-[70ch] text-sm text-muted-foreground">
-              {t("contactLockedBody")}
+          ) : (
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t("contactUnavailable")}
             </p>
-
-            {match.contactUnlocked ? (
-              <Button
-                type="button"
-                size="sm"
-                className="w-full sm:w-fit"
-                disabled={contactBusy}
-                onClick={() => {
-                  setWantsContact(true);
-                  if (contactQuery.isError) {
-                    void contactQuery.refetch();
-                  }
-                }}
-              >
-                {contactBusy ? t("loadingContact") : t("viewContact")}
-              </Button>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="w-full sm:w-fit"
-                  disabled={contactBusy || currentQuota?.remaining === 0}
-                  onClick={() =>
-                    unlock.mutate({
-                      offerId: match.offerId,
-                      needId: match.needId,
-                    })
-                  }
-                >
-                  <LockKeyhole aria-hidden="true" className="size-4" />
-                  {unlock.isPending
-                    ? t("unlockingContact")
-                    : t("unlockContact")}
-                </Button>
-                {currentQuota ? (
-                  <p className="text-xs text-muted-foreground">
-                    {currentQuota.remaining > 0
-                      ? t("quotaRemaining", {
-                          remaining: currentQuota.remaining,
-                          limit: currentQuota.limit,
-                        })
-                      : t("quotaExhausted")}
-                  </p>
-                ) : null}
-              </>
-            )}
-
-            {contactError ? (
-              <p role="alert" className="text-xs text-danger">
-                {t("unlockError")}
-              </p>
-            ) : null}
-          </>
-        )}
+          )}
+        </aside>
       </div>
 
-      {match.explanation.factors.length > 0 ? (
-        <details className="group border-t border-border pt-4">
-          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 [&::-webkit-details-marker]:hidden">
-            <span className="flex items-center gap-2">
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 text-muted-foreground transition-transform group-open:rotate-180"
-              />
-              <span className="text-sm font-medium">{t("factors")}</span>
-              <Badge variant="neutral">
-                {match.explanation.factors.length}
-              </Badge>
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {t("factorLegend")}
-            </span>
-          </summary>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {match.explanation.factors.map((factor) => (
-              <li
-                key={factor.key}
-                className="flex flex-col gap-2 rounded-md border border-border bg-background p-3 text-sm"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-medium">
-                    {factor.label}
-                    {factor.required ? (
-                      <span aria-hidden="true" className="text-danger">
-                        {" "}
-                        *
-                      </span>
-                    ) : null}
-                  </span>
-                  <Badge variant={statusVariant(factor.status)}>
-                    {t(`factorStatus.${factor.status}`)}
-                  </Badge>
-                </div>
-
-                <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 text-xs">
-                  <div className="min-w-0">
-                    <span className="label-tech block text-[0.625rem]">
-                      {t("offered")}
-                    </span>
-                    <span className="block truncate text-foreground">
-                      {formatFactor(factor.offerValue, factor)}
-                    </span>
-                  </div>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="mb-0.5 size-3 text-muted-foreground"
-                  />
-                  <div className="min-w-0 text-right">
-                    <span className="label-tech block text-[0.625rem]">
-                      {t("required")}
-                    </span>
-                    <span className="block truncate text-foreground">
-                      {formatFactor(factor.needValue, factor)}
-                    </span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
         <Link
           href={listingHref}
-          className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium hover:border-primary/35 hover:bg-surface-subtle"
+          className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium hover:border-primary/40 hover:bg-surface-subtle"
         >
           <FileText aria-hidden="true" className="size-3.5" />
           {t("viewListing")}
         </Link>
         <Link
           href={`/companies/${match.counterpart.organization.slug}`}
-          className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium hover:border-primary/35 hover:bg-surface-subtle"
+          className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium hover:border-primary/40 hover:bg-surface-subtle"
         >
           <Building2 aria-hidden="true" className="size-3.5" />
           {t("viewCompany")}
@@ -816,7 +714,6 @@ function MatchCard({
     </article>
   );
 }
-
 function Summary({
   icon: Icon,
   label,
@@ -827,7 +724,7 @@ function Summary({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 shadow-xs">
+    <div className="flex items-center gap-3 p-4">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-subtle text-muted-foreground">
         <Icon aria-hidden="true" className="size-4" />
       </span>

@@ -29,7 +29,7 @@ Uma plataforma que:
 
 1. **Descreve capacidade de forma estruturada** — perfis de empresa, ofertas e necessidades, com **categorias** e **atributos configuráveis**.
 2. **Encontra correspondências** — um motor de `matching` que filtra por requisitos obrigatórios e calcula uma pontuação de compatibilidade, com explicação dos fatores.
-3. **Protege o contacto** — os dados de contacto só são revelados após autorização explícita (desbloqueio), garantindo valor comercial e privacidade.
+3. **Partilha o contacto com correspondências** — os dados de contacto são partilhados com empresas que tenham uma correspondência ativa, garantindo privacidade fora desses pares.
 4. **Escala em complexidade** — começa como uma aplicação Next.js modular e evolui por adição de módulos, sem reescrita.
 
 ---
@@ -41,7 +41,7 @@ Uma plataforma que:
 | Empresa com capacidade livre | Monetiza capacidade que hoje está parada; visibilidade junto de compradores. |
 | Empresa que precisa de capacidade | Encontra fornecedores alternativos com critérios objetivos, mais rápido. |
 | Utilizador (intra-empresa) | Gere ofertas/necessidades e contactos da sua empresa num só lugar. |
-| Plataforma | Gera receita via subscrições e desbloqueio de contactos. |
+| Plataforma | Gera receita via subscrições. |
 
 ---
 
@@ -55,7 +55,7 @@ Uma plataforma que:
 - Publicação de **ofertas** e **necessidades** com atributos flexíveis (`JSONB`).
 - Pesquisa e filtros básicos.
 - Matching determinístico com compatibilidade, cobertura, confiança e explicação.
-- Visualização de resultados e **desbloqueio de contactos**.
+- Visualização de resultados e **contactos da contraparte**.
 - Área administrativa mínima.
 - Interface **internacionalizada** em português (`pt`) e inglês (`en`), com formatação de datas/números por locale.
 - Execução local reprodutível via Docker + PostgreSQL.
@@ -107,7 +107,7 @@ Geridos pelo plugin de organizações do Better Auth e configurados com *access 
 1. **Publicar capacidade** — uma empresa cria uma oferta com categoria e atributos específicos.
 2. **Procurar capacidade** — uma empresa cria uma necessidade e vê ofertas compatíveis classificadas.
 3. **Descobrir correspondências** — o sistema calcula e apresenta resultados com explicação.
-4. **Desbloquear contacto** — a empresa paga/consome crédito para ver dados protegidos.
+4. **Contactar a empresa** — os dados de contacto da contraparte aparecem diretamente na correspondência.
 5. **Gerir equipa** — convidar colegas e atribuir papéis.
 6. **Administrar catálogo** — o administrador cria categorias e atributos sem alterar o código.
 
@@ -135,8 +135,7 @@ Geridos pelo plugin de organizações do Better Auth e configurados com *access 
 | **Cobertura** | Percentagem de atributos relevantes com dados preenchidos. |
 | **Confiança** | Fiabilidade do resultado face à qualidade e completude dos dados. |
 | **Explicação** | Conjunto de razões legíveis que justificam uma pontuação. |
-| **Desbloqueio (`unlock`)** | Ato de conceder acesso a informação protegida. |
-| **Contacto protegido** | Dado de contacto revelado apenas após autorização. |
+| **Contacto protegido** | Dado de contacto partilhado apenas com empresas que tenham uma correspondência. |
 | **Tenant** | Contexto de isolamento — neste projeto, a empresa/organização. |
 | **RSC** | React Server Component — componente renderizado no servidor, sem JavaScript de cliente. |
 | **MVP** | Primeira versão funcional end-to-end. |
@@ -169,7 +168,7 @@ Métricas a validar com o negócio; servem de orientação, não de compromisso.
 |---|---|
 | Adoção | Empresas registadas; ofertas e necessidades publicadas |
 | Utilidade | Correspondências geradas por necessidade; % com compatibilidade alta |
-| Conversão | Desbloqueios de contacto; taxa de subscrição |
+| Conversão | Correspondências com contacto partilhado; taxa de subscrição |
 | Qualidade | % de publicações com atributos obrigatórios completos |
 | Confiança | Reclamações por contacto inválido; tempo até primeiro contacto |
 

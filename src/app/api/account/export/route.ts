@@ -14,7 +14,7 @@ export async function GET() {
   const db = getPrisma();
   const userId = session.user.id;
 
-  const [user, sessions, accounts, memberships, invitations, matchAccess] =
+  const [user, sessions, accounts, memberships, invitations] =
     await Promise.all([
       db.user.findUnique({
         where: { id: userId },
@@ -110,25 +110,6 @@ export async function GET() {
           organization: { select: { id: true, name: true, slug: true } },
         },
       }),
-      db.matchAccess.findMany({
-        where: { organization: { members: { some: { userId } } } },
-        select: {
-          id: true,
-          accessType: true,
-          grantedAt: true,
-          expiresAt: true,
-          match: {
-            select: {
-              offerId: true,
-              needId: true,
-              compatibilityScore: true,
-              coverageScore: true,
-              confidenceScore: true,
-              calculatedAt: true,
-            },
-          },
-        },
-      }),
     ]);
 
   // Ações de moderação em que o utilizador foi o administrador. Os registos
@@ -154,7 +135,6 @@ export async function GET() {
     accounts,
     memberships,
     invitations,
-    matchAccess,
     moderationActions,
   };
 

@@ -26,7 +26,7 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 | **3** | Autenticação e organizações | Better Auth, sessões, papéis, isolamento |
 | **4** | Ofertas e necessidades | Publicação com atributos configuráveis |
 | **5** | Matching | Correspondências com pontuação e explicação |
-| **6** | Monetização | Limites, desbloqueio de contactos, pagamentos |
+| **6** | Monetização | Limites, subscrições, pagamentos |
 | **7** | Preparação para produção | Testes, observabilidade, segurança operacional |
 
 ---
@@ -118,23 +118,22 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 **Critérios de saída:** ✅ resultados determinísticos, explicados, com comportamento correto em dados incompletos.
 
-> A persistência de `Match`/`MatchAccess` e o acesso a contactos por correspondência entram na Fase 6 (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
+> A partilha de contactos por correspondência faz parte da Fase 5: `match.list` devolve o contacto da contraparte. Os limites do plano gratuito entram na Fase 6 (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
 
 ### Fase 6 — Monetização ✅
 
-> **MVP concluído.** Limites do plano gratuito e desbloqueio de contactos implementados (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)). Subscrições e pagamentos continuam pós-MVP.
+> **MVP concluído.** Limites do plano gratuito implementados (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)); os contactos são partilhados diretamente nas correspondências desde a Fase 5. Subscrições e pagamentos continuam pós-MVP.
 
-**MVP — limites e desbloqueio:**
-- [x] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)): 3 ofertas + 3 necessidades não arquivadas e 5 desbloqueios/mês.
-- [x] Implementar controlo de acesso a detalhes sensíveis.
-- [x] Implementar desbloqueio de contactos ([F-BILL-02](./05-funcionalidades.md#f-bill-02--desbloqueio-de-contactos--mvp)): `match.unlockContact`, `match.contact` e `match.contactQuota`.
+**MVP — limites:**
+- [x] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)): 3 ofertas + 3 necessidades não arquivadas.
+- [x] Remover o desbloqueio de contactos: `match.list` inclui o contacto da contraparte, sem quota nem registo de acesso.
 
 **Pós-MVP — quando o modelo comercial estabilizar:**
 - [ ] Definir modelo de subscrição ([F-BILL-03](./05-funcionalidades.md#f-bill-03--subscrições--pós-mvp)); decidir em [D12](./12-decisoes-abertas.md#d12-modelo-comercial).
 - [ ] Integrar fornecedor de pagamentos ([F-BILL-04](./05-funcionalidades.md#f-bill-04--integração-de-pagamentos--pós-mvp)); decidir em [D11](./12-decisoes-abertas.md#d11-fornecedor-de-pagamentos).
 - [ ] Tratar eventos de pagamento de forma segura e idempotente.
 
-**Critérios de saída (MVP):** ✅ desbloqueio verificado no servidor; ✅ contactos nunca expostos sem autorização; ✅ testes de isolamento, quota e E2E.
+**Critérios de saída (MVP):** ✅ contactos apenas nas correspondências entre empresas diferentes; ✅ nenhum contacto em payloads públicos; ✅ testes de isolamento, limites e E2E.
 
 ### Fase 7 — Preparação para produção (Workstream E)
 
@@ -197,7 +196,7 @@ graph LR
     F6 --> F7[Fase 7<br/>Produção]
 ```
 
-**Nota:** o desbloqueio de contactos (Fase 6) só faz sentido depois de existir matching (Fase 5). A Fase 7 é contínua: partes (testes, logs, segredos) podem ser antecipadas.
+**Nota:** os limites do plano gratuito (Fase 6) só fazem sentido depois de existir publicação e matching (Fases 4–5). A Fase 7 é contínua: partes (testes, logs, segredos) podem ser antecipadas.
 
 ---
 

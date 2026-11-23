@@ -738,7 +738,6 @@ function daysAgo(days: number): Date {
 
 async function main() {
   console.log("A limpar dados de domínio…");
-  await prisma.matchAccess.deleteMany();
   await prisma.match.deleteMany();
   await prisma.organization.deleteMany();
 

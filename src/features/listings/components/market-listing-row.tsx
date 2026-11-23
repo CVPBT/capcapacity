@@ -1,0 +1,132 @@
+"use client";
+
+import { ArrowUpRight, MapPin, ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
+import { monogram } from "@/features/listings/format";
+import { Link } from "@/i18n/navigation";
+
+type ListingRowItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  category: { name: string };
+  organization: {
+    name: string;
+    slug: string;
+    profile: { location: string | null } | null;
+  };
+};
+
+type AttributeChip = {
+  key: string;
+  label: string;
+  value: string;
+};
+
+export type MarketListingRowProps = {
+  item: ListingRowItem;
+  href: string;
+  actionLabel: string;
+  chips: AttributeChip[];
+  score?: number | null;
+  verified?: boolean;
+  distance?: number | null;
+};
+
+export function MarketListingRow({
+  item,
+  href,
+  actionLabel,
+  chips,
+  score = null,
+  verified = false,
+  distance = null,
+}: MarketListingRowProps) {
+  const t = useTranslations("Public");
+  const org = item.organization;
+
+  return (
+    <li className="group border-b border-border py-5 first:pt-0 last:border-b-0">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-8">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Badge variant="outline">{item.category.name}</Badge>
+            {score !== null ? (
+              <Badge variant={score >= 80 ? "success" : "neutral"}>
+                {t("matchScore", { score })}
+              </Badge>
+            ) : null}
+            {verified ? (
+              <span className="inline-flex items-center gap-1 text-xs text-success">
+                <ShieldCheck aria-hidden="true" className="size-3.5" />
+                {t("verified")}
+              </span>
+            ) : null}
+          </div>
+
+          <h2 className="mt-2 text-lg leading-snug font-semibold tracking-[-0.015em] text-balance">
+            <Link href={href} className="hover:text-primary">
+              {item.title}
+            </Link>
+          </h2>
+
+          {item.description ? (
+            <p className="mt-1 line-clamp-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+              {item.description}
+            </p>
+          ) : null}
+
+          {chips.length > 0 ? (
+            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
+              {chips.map((chip) => (
+                <div key={chip.key} className="min-w-0">
+                  <dt className="text-muted-foreground">{chip.label}</dt>
+                  <dd className="font-medium text-foreground tabular-nums">
+                    {chip.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col items-start gap-3 lg:items-end lg:border-l lg:border-border lg:pl-6">
+          <Link
+            href={`/companies/${org.slug}`}
+            className="flex w-full min-w-0 max-w-full items-center gap-2.5 text-left hover:text-primary"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground">
+              {monogram(org.name)}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">
+                {org.name}
+              </span>
+              {org.profile?.location ? (
+                <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                  <MapPin aria-hidden="true" className="size-3 shrink-0" />
+                  <span className="truncate">
+                    {org.profile.location}
+                    {distance !== null
+                      ? ` · ${t("distance", { km: distance })}`
+                      : null}
+                  </span>
+                </span>
+              ) : null}
+            </span>
+          </Link>
+
+          <Link
+            href={href}
+            aria-label={`${actionLabel}: ${item.title}`}
+            className="inline-flex w-full items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-surface-subtle lg:w-auto"
+          >
+            {actionLabel}
+            <ArrowUpRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+      </div>
+    </li>
+  );
+}

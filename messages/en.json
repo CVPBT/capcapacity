@@ -94,7 +94,8 @@
     "company": "Company",
     "discover": "Discover",
     "market": "Market",
-    "matches": "Matches"
+    "matches": "Matches",
+    "publish": "Publish"
   },
   "Market": {
     "eyebrow": "Market",
@@ -467,12 +468,12 @@
     "sendEmail": "Send email",
     "contactDirectNote": "Contact the company directly, with no middlemen.",
     "contactLockedTitle": "Protected contact",
-    "contactLockedBody": "Contacts are shared through matches. Check your matches to unlock this company's contact.",
+    "contactLockedBody": "Contacts are shared through matches. Check your matches to see this company's contact.",
     "contactLockedCta": "View matches",
     "contactGuestTitle": "Sign in to see the contact",
-    "contactGuestBody": "This company's contact is unlocked through matches. Sign in or create an account to continue.",
-    "contactGuestCta": "Sign in to unlock",
-    "contactLockedNote": "We never reveal contacts without server-side authorization."
+    "contactGuestBody": "This company's contact is shared through matches. Sign in or create an account to continue.",
+    "contactGuestCta": "Sign in to see contact",
+    "contactLockedNote": "Contacts are only shared with matched companies."
   },
   "Footer": {
     "tagline": "B2B platform for sharing industrial capacity.",
@@ -639,15 +640,8 @@
       "unknown": "Unconfirmed"
     },
     "contactTitle": "Contact",
-    "contactUnlocked": "Contact unlocked",
-    "contactLockedBody": "Unlock this company's contact to talk directly. Each unlock counts towards the free plan's monthly limit.",
-    "unlockContact": "Unlock contact",
-    "unlockingContact": "Unlocking…",
-    "viewContact": "View contact",
-    "loadingContact": "Loading contact…",
-    "unlockError": "Could not get the contact. Try again.",
-    "quotaRemaining": "{remaining} of {limit} unlocks available this month",
-    "quotaExhausted": "You reached this month's unlock limit. Try again next month."
+    "contactUnavailable": "This company has not published contact details yet.",
+    "browseMarket": "Browse market"
   },
   "Admin": {
     "metaTitle": "Administration — CapCapacity",
@@ -669,8 +663,7 @@
         "organizations": "Companies",
         "offers": "Offers",
         "needs": "Needs",
-        "matches": "Matches",
-        "contactUnlocks": "Contact unlocks"
+        "matches": "Matches"
       },
       "activeCount": "{count} active",
       "recentListings": "Recent listings",
@@ -819,7 +812,7 @@
             "Account data: name, email, hashed password, language and email verification status.",
             "Company data: name, description, website, location, sector, size and professional contacts you choose to provide.",
             "Listings: offers and needs, category, attributes, status and creation/update dates.",
-            "Usage: calculated matches, contact unlocks and their dates.",
+            "Usage: calculated matches and their dates.",
             "Technical data: IP address, user agent, session dates and security logs.",
             "Communications: messages you send to support or privacy."
           ]
@@ -830,7 +823,7 @@
         },
         "public": {
           "title": "Listings and contacts",
-          "body": "Active listings may be publicly visible. Professional contacts are only disclosed to authorised company members after a valid unlock. We never send protected contacts to the client before authorisation is verified."
+          "body": "Active listings may be publicly visible. Professional contacts are only shared with members of companies that have a match. We never expose protected contacts on public pages."
         },
         "retention": {
           "title": "How long we keep data",
@@ -838,7 +831,7 @@
           "items": [
             "Account and profile: while the account is active. Deleting the account removes personal data and, if you are the last member, the company data.",
             "Listings and company: while the company exists. If you leave and the company has other members, listings remain with the company.",
-            "Contact unlocks and matches: while the company exists, to keep the service history.",
+            "Matches: while the company exists, to keep the service history.",
             "Moderation records: up to 24 months after the action, for auditing and legal defence.",
             "Sessions: until they expire or are revoked.",
             "Backups: up to 30 days after deletion from the primary database.",
@@ -897,7 +890,7 @@
         },
         "contacts": {
           "title": "Contacts and limits",
-          "body": "Professional contacts are protected. Access is granted to authorised company members and subject to limits. Currently, the free plan allows 3 offers and 3 non-archived needs and 5 contact unlocks per month per company. Contacts obtained may only be used to evaluate and negotiate legitimate opportunities; reselling, scraping or sending unsolicited communications is prohibited."
+          "body": "Professional contacts are protected. They are shared with authorised members of companies that have an active match. The free plan allows 3 offers and 3 non-archived needs per company. Contacts must only be used to evaluate and negotiate legitimate opportunities; reselling, scraping or sending unsolicited communications is prohibited."
         },
         "acceptable": {
           "title": "Acceptable use",
@@ -955,7 +948,7 @@
       },
       "contacts": {
         "question": "Why can't I see a company's contacts?",
-        "answer": "Contacts are protected. They are only disclosed to authorised company members after a valid unlock and within the monthly limit (5 per company on the free plan). Contacts must only be used to evaluate the opportunity."
+        "answer": "Contacts are shared through matches. Members of companies with an active match can see the counterpart's contact details directly in Matches. Contacts must only be used to evaluate the opportunity."
       },
       "matches": {
         "question": "How do matches work?",

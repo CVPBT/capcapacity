@@ -105,7 +105,7 @@
 
 ### D12. Modelo comercial
 - **Contexto:** subscrição vs. créditos vs. híbrido.
-- **Opções:** subscrição por organização · créditos de desbloqueio · combinado.
+- **Opções:** subscrição por organização · pagamento por publicação · combinado.
 - **Critério:** alinhamento com o valor percebido; simplicidade de implementação.
 - **Quando:** Fase 6. **Impacto:** alto.
 
@@ -199,16 +199,16 @@
 ### D30. Acesso público às publicações
 - **Contexto:** as listagens, detalhes e perfis de empresa foram desenhados como públicos (F-DISC-01), mas a implementação atual coloca-os na área autenticada. É preciso decidir se a descoberta exige conta.
 - **Opções:** público só de leitura (contactos e correspondências autenticados) · tudo autenticado · tudo público.
-- **Proposta por omissão:** **público só de leitura**; desbloquear contacto pede sessão.
+- **Proposta por omissão:** **público só de leitura**; ver contactos e correspondências pede sessão.
 - **Critério:** SEO/descoberta vs. privacidade dos dados e simplicidade de autorização.
 - **Quando:** Sprint 2 do [plano de execução](./16-plano-de-execucao.md). **Impacto:** alto.
-- **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. As correspondências passaram para `/matches` (route group `(app)`, protegido no `proxy.ts`), assim como publicar e desbloquear contacto. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` ou sign-in. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
+- **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. As correspondências passaram para `/matches` (route group `(app)`, protegido no `proxy.ts`), assim como publicar e ver contactos. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` ou sign-in. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
 
 ### D31. Contactos e limites do plano gratuito
-- **Contexto:** hoje os contactos são devolvidos diretamente ao cliente; não há quota nem registo de desbloqueios.
-- **Opções:** desbloqueio por correspondência com quota mensal · créditos por organização · contactos sempre públicos.
-- **Proposta por omissão:** **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
-- **Estado:** **implementado no MVP** — contactos protegidos = nome, email e telefone; o website do perfil mantém-se público.
+- **Contexto:** os contactos são partilhados com empresas que tenham uma correspondência; não há quota nem registo de desbloqueios.
+- **Opções consideradas:** desbloqueio por correspondência com quota mensal · créditos por organização · contactos sempre públicos.
+- **Decisão original:** **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
+- **Estado:** **desbloqueio removido (2026-11-23).** O contacto da contraparte é devolvido diretamente em `match.list`; a tabela `match_access` e a quota foram eliminadas. Mantêm-se os limites de publicações.
 - **Critério:** proteger o valor do produto sem bloquear os primeiros utilizadores.
 - **Quando:** Sprint 1. **Impacto:** alto.
 
@@ -252,7 +252,6 @@ Outras decisões assumidas nesta documentação:
 | Modelo híbrido (colunas + `JSONB`) | [06 §1](./06-modelo-de-dados.md#1-visão-geral) |
 | `offers` e `needs` em tabelas separadas | [06 §4.2](./06-modelo-de-dados.md#42-domínio) |
 | Matching determinístico antes de IA | [08 §1](./08-matching.md#1-objetivos-e-não-objetivos) |
-| Separação `matches` ↔ `match_access` | [08 §9](./08-matching.md#9-persistência) |
 | tRPC apenas (sem REST/OpenAPI interno) | [07 §1](./07-api.md#1-princípios) |
 | App Router + RSC por defeito | [09 §2](./09-frontend.md#2-regra-de-fronteira-rsc-vs-client-components) |
 | i18n **por URL** (`/pt`, `/en`) com `next-intl` | [02 §3.4](./02-stack.md#34-internacionalização-i18n) |

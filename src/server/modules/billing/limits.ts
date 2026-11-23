@@ -5,7 +5,6 @@ import { Prisma } from "@/generated/prisma/client";
 // Uma publicação arquivada liberta quota; rascunhos e pausadas contam.
 export const FREE_PLAN_LIMITS = {
   listingsPerKind: 3,
-  contactUnlocksPerMonth: 5,
 } as const;
 
 export type ListingKind = "offer" | "need";
@@ -14,14 +13,6 @@ export function listingQuotaErrorMessage(kind: ListingKind): string {
   return kind === "offer"
     ? `Limite do plano gratuito: ${FREE_PLAN_LIMITS.listingsPerKind} ofertas. Arquiva uma oferta para criar outra.`
     : `Limite do plano gratuito: ${FREE_PLAN_LIMITS.listingsPerKind} necessidades. Arquiva uma necessidade para criar outra.`;
-}
-
-export function startOfMonth(date = new Date()): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
-}
-
-export function startOfNextMonth(date = new Date()): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
 }
 
 /**
