@@ -607,7 +607,8 @@ const extraCompanySeeds: GeneratedCompanySeed[] = [
     name: "Fábrica de Estruturas",
     location: "Leiria",
     sector: "equipamento",
-    activity: "fabrico de estruturas metálicas e aluguer de equipamento de apoio",
+    activity:
+      "fabrico de estruturas metálicas e aluguer de equipamento de apoio",
   },
 ];
 
@@ -631,24 +632,22 @@ const generatedSectorCounters: Record<CompanySector, number> = {
   equipamento: 0,
 };
 
-const generatedCompanies: GeneratedCompany[] = extraCompanySeeds.map(
-  (seed) => {
-    const sectorIndex = generatedSectorCounters[seed.sector];
-    generatedSectorCounters[seed.sector] += 1;
+const generatedCompanies: GeneratedCompany[] = extraCompanySeeds.map((seed) => {
+  const sectorIndex = generatedSectorCounters[seed.sector];
+  generatedSectorCounters[seed.sector] += 1;
 
-    const slug = slugify(seed.name);
+  const slug = slugify(seed.name);
 
-    return {
-      slug,
-      name: seed.name,
-      sector: seed.sector,
-      sectorIndex,
-      location: seed.location,
-      website: `https://${slug}.pt`,
-      description: `${seed.name} é uma empresa industrial sediada em ${seed.location}, dedicada a ${seed.activity}.`,
-    };
-  },
-);
+  return {
+    slug,
+    name: seed.name,
+    sector: seed.sector,
+    sectorIndex,
+    location: seed.location,
+    website: `https://${slug}.pt`,
+    description: `${seed.name} é uma empresa industrial sediada em ${seed.location}, dedicada a ${seed.activity}.`,
+  };
+});
 
 const cncMaterials = [
   ["alumínio", "aço"],
@@ -687,11 +686,7 @@ const equipmentNeedTypes = [
   "Empilhador eléctrico",
 ] as const;
 
-const equipmentNeedAvailabilities = [
-  "1 mês",
-  "2 semanas",
-  "Imediata",
-] as const;
+const equipmentNeedAvailabilities = ["1 mês", "2 semanas", "Imediata"] as const;
 
 function buildCncOffer(company: GeneratedCompany, variant: number): SeedOffer {
   const productionType = variant % 2 === 0 ? "Fresagem" : "Torneamento";
