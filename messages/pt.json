@@ -620,8 +620,11 @@
     "counterpartNeed": "Necessidade",
     "compatibility": "Compatibilidade",
     "coverage": "Cobertura",
-    "confidence": "Confiança",
-    "factors": "Fatores",
+    "lowCoverage": "Poucos dados",
+    "lowCoverageHint": "Este resultado tem pouca informação em comum. Confirma os detalhes com a empresa.",
+    "keyFactors": "Fatores-chave",
+    "otherFactors": "Outros fatores",
+    "factorChipLabel": "{label}: {value} ({status})",
     "viewListing": "Ver publicação",
     "viewCompany": "Ver empresa",
     "summaryTotal": "Correspondências",
@@ -640,7 +643,7 @@
       "unknown": "Por confirmar"
     },
     "contactTitle": "Contacto",
-    "contactUnavailable": "Esta empresa ainda não publicou dados de contacto.",
+    "location": "Localização",
     "browseMarket": "Ver mercado"
   },
   "Admin": {

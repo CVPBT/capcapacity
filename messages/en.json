@@ -620,8 +620,11 @@
     "counterpartNeed": "Need",
     "compatibility": "Compatibility",
     "coverage": "Coverage",
-    "confidence": "Confidence",
-    "factors": "Factors",
+    "lowCoverage": "Limited data",
+    "lowCoverageHint": "This result shares little information. Confirm the details with the company.",
+    "keyFactors": "Key factors",
+    "otherFactors": "Other factors",
+    "factorChipLabel": "{label}: {value} ({status})",
     "viewListing": "View listing",
     "viewCompany": "View company",
     "summaryTotal": "Matches",
@@ -640,7 +643,7 @@
       "unknown": "Unconfirmed"
     },
     "contactTitle": "Contact",
-    "contactUnavailable": "This company has not published contact details yet.",
+    "location": "Location",
     "browseMarket": "Browse market"
   },
   "Admin": {
