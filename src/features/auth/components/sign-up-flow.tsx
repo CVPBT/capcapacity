@@ -8,16 +8,19 @@ import {
   Eye,
   EyeOff,
   Globe,
+  LoaderCircle,
   LockKeyhole,
   Radar,
   Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeNextPath } from "@/lib/safe-next";
@@ -211,46 +214,50 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
   return (
     <div className="flex flex-col gap-6">
       {showSteps ? (
-        <ol className="flex items-center gap-2">
+        <ol className="flex items-stretch gap-2 sm:gap-3">
           {steps.map((item, index) => {
             const completed = index < currentIndex;
             const active = index === currentIndex;
 
             return (
-              <li key={item.id} className="flex flex-1 items-center gap-2">
+              <li
+                key={item.id}
+                aria-current={active ? "step" : undefined}
+                className="flex min-w-0 flex-1 flex-col gap-2"
+              >
                 <span
+                  aria-hidden="true"
                   className={cn(
-                    "grid size-6 shrink-0 place-items-center rounded-full border text-[0.6875rem] font-semibold",
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : completed
-                        ? "border-success/30 bg-success-subtle text-success"
-                        : "border-border bg-surface text-muted-foreground",
+                    "h-0.5 w-full rounded-sm",
+                    active || completed ? "bg-primary" : "bg-border",
                   )}
-                >
-                  {completed ? (
-                    <Check aria-hidden="true" className="size-3.5" />
-                  ) : (
-                    index + 1
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "truncate text-xs font-medium",
-                    active ? "text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {item.label}
-                </span>
-                {index < steps.length - 1 ? (
+                />
+                <span className="flex min-w-0 items-center gap-2">
                   <span
-                    aria-hidden="true"
                     className={cn(
-                      "h-px flex-1",
-                      completed ? "bg-success/40" : "bg-border",
+                      "grid size-5 shrink-0 place-items-center rounded-full border text-[0.625rem] font-semibold tabular-nums",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : completed
+                          ? "border-success/30 bg-success-subtle text-success"
+                          : "border-border bg-surface text-muted-foreground",
                     )}
-                  />
-                ) : null}
+                  >
+                    {completed ? (
+                      <Check aria-hidden="true" className="size-3" />
+                    ) : (
+                      index + 1
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "truncate text-xs font-medium",
+                      active ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </span>
               </li>
             );
           })}
@@ -259,24 +266,18 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
 
       {step === "verify" ? (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h2">{t("verifyTitle")}</h1>
-            <p className="text-sm text-muted-foreground">
-              {t("verifySubtitle", { email })}
-            </p>
-          </div>
+          <AuthPageHeader
+            title={t("verifyTitle")}
+            description={t("verifySubtitle", { email })}
+          />
 
           <p className="text-sm text-muted-foreground">{t("verifyHint")}</p>
 
           {resendSent ? (
-            <output className="block text-sm text-success">
-              {t("verifySent")}
-            </output>
+            <Alert variant="info" role="status" title={t("verifySent")} />
           ) : null}
           {resendError ? (
-            <p role="alert" className="text-sm text-destructive">
-              {t("verifyError")}
-            </p>
+            <Alert variant="danger" title={t("verifyError")} />
           ) : null}
 
           <Button
@@ -286,10 +287,16 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
             onClick={onResendVerification}
             disabled={resendPending}
           >
+            {resendPending ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 animate-spin motion-reduce:animate-none"
+              />
+            ) : null}
             {resendPending ? t("verifyResending") : t("verifyResend")}
           </Button>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
             {authT("haveAccount")}{" "}
             <Link
               href={signInHref}
@@ -303,14 +310,16 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
 
       {step === "account" ? (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h2">{t("accountTitle")}</h1>
-            <p className="text-sm text-muted-foreground">
-              {t("accountSubtitle")}
-            </p>
-          </div>
+          <AuthPageHeader
+            title={t("accountTitle")}
+            description={t("accountSubtitle")}
+          />
 
-          <form onSubmit={onAccountSubmit} className="flex flex-col gap-4">
+          <form
+            onSubmit={onAccountSubmit}
+            className="flex flex-col gap-4"
+            aria-busy={pending}
+          >
             <div className="flex flex-col gap-2">
               <Label htmlFor="signup-name">{authT("name")}</Label>
               <Input
@@ -344,6 +353,7 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
                   required
                   minLength={8}
                   value={password}
+                  aria-describedby="signup-password-hint"
                   onChange={(event) => setPassword(event.target.value)}
                   className="pr-10"
                 />
@@ -353,7 +363,7 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
                   aria-label={
                     showPassword ? t("hidePassword") : t("showPassword")
                   }
-                  className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
+                  className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
                 >
                   {showPassword ? (
                     <EyeOff aria-hidden="true" className="size-4" />
@@ -362,18 +372,23 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
                   )}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p
+                id="signup-password-hint"
+                className="text-xs text-muted-foreground"
+              >
                 {t("passwordHint")}
               </p>
             </div>
 
-            {error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
+            {error ? <Alert variant="danger" title={error} /> : null}
 
             <Button type="submit" size="lg" disabled={pending}>
+              {pending ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                />
+              ) : null}
               {pending ? t("creatingAccount") : t("continue")}
               <ArrowRight aria-hidden="true" className="size-4" />
             </Button>
@@ -383,7 +398,7 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
               {t("accountTrust")}
             </p>
 
-            <p className="text-sm text-muted-foreground">
+            <p className="border-t border-border pt-4 text-sm text-muted-foreground">
               {authT("haveAccount")}{" "}
               <Link
                 href={signInHref}
@@ -398,14 +413,16 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
 
       {step === "company" ? (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h2">{t("companyTitle")}</h1>
-            <p className="text-sm text-muted-foreground">
-              {t("companySubtitle")}
-            </p>
-          </div>
+          <AuthPageHeader
+            title={t("companyTitle")}
+            description={t("companySubtitle")}
+          />
 
-          <form onSubmit={onCompanySubmit} className="flex flex-col gap-4">
+          <form
+            onSubmit={onCompanySubmit}
+            className="flex flex-col gap-4"
+            aria-busy={pending}
+          >
             <div className="flex flex-col gap-2">
               <Label htmlFor="company-name">{t("companyName")}</Label>
               <div className="relative">
@@ -476,11 +493,7 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
               </div>
             </div>
 
-            {error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
+            {error ? <Alert variant="danger" title={error} /> : null}
 
             <div className="flex flex-wrap items-center gap-3">
               {startAt === "account" ? (
@@ -500,12 +513,18 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
                 className="flex-1"
                 disabled={pending}
               >
+                {pending ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                  />
+                ) : null}
                 {pending ? t("creatingCompany") : t("createCompany")}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Button>
             </div>
 
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1.5 border-t border-border pt-4 text-xs text-muted-foreground">
               <LockKeyhole aria-hidden="true" className="size-3.5" />
               {t("companyPrivacy")}
             </p>
@@ -515,25 +534,28 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
 
       {step === "goal" ? (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h2">{t("goalTitle")}</h1>
-            <p className="text-sm text-muted-foreground">{t("goalSubtitle")}</p>
-          </div>
+          <AuthPageHeader
+            title={t("goalTitle")}
+            description={t("goalSubtitle")}
+          />
 
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             <GoalCard
+              index={1}
               href="/company/offers/new"
               icon={Sparkles}
               title={t("goalOfferTitle")}
               body={t("goalOfferBody")}
             />
             <GoalCard
+              index={2}
               href="/company/needs/new"
               icon={Radar}
               title={t("goalNeedTitle")}
               body={t("goalNeedBody")}
             />
             <GoalCard
+              index={3}
               href="/company"
               icon={Building2}
               title={t("goalCompanyTitle")}
@@ -549,11 +571,13 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
 }
 
 function GoalCard({
+  index,
   href,
   icon: Icon,
   title,
   body,
 }: {
+  index: number;
   href: string;
   icon: typeof Sparkles;
   title: string;
@@ -562,9 +586,15 @@ function GoalCard({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 rounded-lg border border-border bg-surface p-3.5 transition-colors hover:border-primary/35 hover:bg-surface-subtle"
+      className="group flex items-center gap-4 px-4 py-4 transition-colors hover:bg-surface-subtle"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+      <span
+        aria-hidden="true"
+        className="font-heading text-sm font-semibold text-muted-foreground tabular-nums transition-colors group-hover:text-primary"
+      >
+        {String(index).padStart(2, "0")}
+      </span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-background text-primary transition-colors group-hover:border-primary/30">
         <Icon aria-hidden="true" className="size-4" />
       </span>
       <span className="min-w-0 flex-1">

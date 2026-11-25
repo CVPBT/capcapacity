@@ -132,7 +132,7 @@ test("um visitante vê o mercado e o detalhe sem sessão", async ({
 
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Entrar para desbloquear" }),
+      page.getByRole("link", { name: "Entrar para ver o contacto" }),
     ).toBeVisible();
 
     await visitor.close();
@@ -162,7 +162,9 @@ test("o CTA de contacto leva o visitante ao sign-in", async ({
 
     await page.goto(`/pt/offers/${listing.id}`);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await page.getByRole("link", { name: "Entrar para desbloquear" }).click();
+    await page
+      .getByRole("link", { name: "Entrar para ver o contacto" })
+      .click();
     await expect(page).toHaveURL(
       new RegExp(`/pt/sign-in\\?next=%2Foffers%2F${listing.id}$`),
     );

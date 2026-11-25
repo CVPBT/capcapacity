@@ -48,7 +48,6 @@ afterAll(async () => {
     where: { id: { in: createdOrganizationIds } },
   });
   await db.category.delete({ where: { id: categoryId } }).catch(() => {});
-  await db.$disconnect();
 });
 
 describe("limites do plano gratuito", () => {

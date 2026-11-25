@@ -308,7 +308,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.organization.deleteMany({ where: { id: { in: organizationIds } } });
   await db.category.deleteMany({ where: { id: { in: categoryIds } } });
-  await db.$disconnect();
 });
 
 describe("filtros server-side", () => {

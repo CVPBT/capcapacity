@@ -204,7 +204,6 @@ afterAll(async () => {
     where: { id: { in: createdOrganizationIds } },
   });
   await db.category.deleteMany({ where: { id: { in: createdCategoryIds } } });
-  await db.$disconnect();
 });
 
 function titles(page: { items: Array<{ title: string }> }) {

@@ -47,15 +47,13 @@ export function MarketListingRow({
   const org = item.organization;
 
   return (
-    <li className="group border-b border-border py-5 first:pt-0 last:border-b-0">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-8">
+    <li className="group border-b border-border">
+      <div className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-10 lg:py-7">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Badge variant="outline">{item.category.name}</Badge>
             {score !== null ? (
-              <Badge variant={score >= 80 ? "success" : "neutral"}>
-                {t("matchScore", { score })}
-              </Badge>
+              <Badge variant="accent">{t("matchScore", { score })}</Badge>
             ) : null}
             {verified ? (
               <span className="inline-flex items-center gap-1 text-xs text-success">
@@ -65,20 +63,23 @@ export function MarketListingRow({
             ) : null}
           </div>
 
-          <h2 className="mt-2 text-lg leading-snug font-semibold tracking-[-0.015em] text-balance">
-            <Link href={href} className="hover:text-primary">
+          <h2 className="mt-2.5 text-xl leading-snug font-semibold tracking-[-0.015em] text-balance">
+            <Link
+              href={href}
+              className="underline-offset-4 transition-colors hover:text-primary hover:underline"
+            >
               {item.title}
             </Link>
           </h2>
 
           {item.description ? (
-            <p className="mt-1 line-clamp-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 line-clamp-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
               {item.description}
             </p>
           ) : null}
 
           {chips.length > 0 ? (
-            <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-xs">
+            <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-2 border-t border-border pt-3 text-xs">
               {chips.map((chip) => (
                 <div key={chip.key} className="min-w-0">
                   <dt className="text-muted-foreground">{chip.label}</dt>
@@ -91,12 +92,12 @@ export function MarketListingRow({
           ) : null}
         </div>
 
-        <div className="flex flex-col items-start gap-3 lg:items-end lg:border-l lg:border-border lg:pl-6">
+        <div className="flex flex-col gap-4 border-t border-border pt-4 lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
           <Link
             href={`/companies/${org.slug}`}
             className="flex w-full min-w-0 max-w-full items-center gap-2.5 text-left hover:text-primary"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground">
+            <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground">
               {monogram(org.name)}
             </span>
             <span className="min-w-0">
@@ -120,7 +121,7 @@ export function MarketListingRow({
           <Link
             href={href}
             aria-label={`${actionLabel}: ${item.title}`}
-            className="inline-flex w-full items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-surface-subtle lg:w-auto"
+            className="inline-flex h-9 w-full items-center justify-between gap-2 border border-border-strong bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-surface-subtle lg:w-auto"
           >
             {actionLabel}
             <ArrowUpRight aria-hidden="true" className="size-4" />

@@ -109,12 +109,16 @@ export default function ListingDetail({
         </Link>
       </nav>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-12">
-        <div className="flex min-w-0 flex-col gap-8">
-          <header className="flex flex-col gap-4 border-b border-border pb-8">
-            <div className="flex flex-wrap items-center gap-2">
+      <div className="mt-2 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-12">
+        <div className="flex min-w-0 flex-col gap-10">
+          <header className="border-b border-border pb-8">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Badge variant="outline">{listing.category.name}</Badge>
-              <Badge variant="success">
+              <Badge variant="accent">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 rounded-full bg-accent-foreground/70"
+                />
                 {kind === "offer" ? t("available") : t("lookingFor")}
               </Badge>
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -123,13 +127,29 @@ export default function ListingDetail({
               </span>
             </div>
 
-            <h1 className="max-w-[24ch] text-h1">{listing.title}</h1>
+            <h1 className="mt-5 max-w-[24ch] text-h1">{listing.title}</h1>
 
             {listing.description ? (
-              <p className="max-w-[68ch] whitespace-pre-line text-muted-foreground">
+              <p className="mt-4 max-w-[68ch] whitespace-pre-line leading-relaxed text-muted-foreground">
                 {listing.description}
               </p>
             ) : null}
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 aria-hidden="true" className="size-4" />
+                {company.name}
+              </span>
+              {profile?.location ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin aria-hidden="true" className="size-4" />
+                  {profile.location}
+                  {DEMO_MODE
+                    ? ` · ${t("distance", { km: distanceFor(listing.id) })}`
+                    : null}
+                </span>
+              ) : null}
+            </div>
           </header>
 
           <Link
@@ -146,7 +166,7 @@ export default function ListingDetail({
           <section className="flex flex-col gap-4">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-h3">{t("technicalAttributes")}</h2>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {t("attributeCount", { count: definitions.length })}
               </span>
             </div>
@@ -187,9 +207,9 @@ export default function ListingDetail({
           <section className="flex flex-col gap-4">
             <h2 className="text-h3">{t("aboutCompany")}</h2>
 
-            <div className="rounded-lg border border-border bg-surface p-5 shadow-xs sm:p-6">
+            <div className="border-t border-border-strong pt-6">
               <div className="flex flex-wrap items-start gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-md bg-primary text-sm font-semibold text-primary-foreground">
+                <span className="grid size-14 shrink-0 place-items-center rounded-sm bg-primary text-sm font-semibold text-primary-foreground">
                   {monogram(company.name)}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -206,9 +226,6 @@ export default function ListingDetail({
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                       <MapPin aria-hidden="true" className="size-3.5" />
                       {profile.location}
-                      {DEMO_MODE
-                        ? ` · ${t("distance", { km: distanceFor(listing.id) })}`
-                        : null}
                     </p>
                   ) : null}
                 </div>
@@ -248,7 +265,7 @@ export default function ListingDetail({
                   </div>
                 ) : null}
                 <div className="flex items-center gap-2">
-                  <Building2
+                  <CalendarDays
                     aria-hidden="true"
                     className="size-3.5 text-muted-foreground"
                   />
@@ -273,17 +290,17 @@ export default function ListingDetail({
                 </Link>
               </div>
 
-              <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+              <ul className="divide-y divide-border border-y border-border">
                 {similar.map((item) => (
                   <li
                     key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 py-4"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">
                         <Link
                           href={`${detailPath}/${item.id}`}
-                          className="hover:text-primary"
+                          className="underline-offset-4 hover:text-primary hover:underline"
                         >
                           {item.title}
                         </Link>
@@ -310,12 +327,12 @@ export default function ListingDetail({
         </div>
 
         <aside className="lg:sticky lg:top-6">
-          <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm">
+          <div className="flex flex-col gap-4 border border-border border-t-2 border-t-primary bg-surface p-6">
             <div className="flex items-center justify-between gap-3">
-              <span className="grid size-10 place-items-center rounded-md bg-surface-subtle text-muted-foreground">
+              <span className="grid size-10 place-items-center rounded-sm bg-surface-subtle text-muted-foreground">
                 <LockKeyhole aria-hidden="true" className="size-5" />
               </span>
-              <Badge variant="outline">{t("contactTitle")}</Badge>
+              <span className="label-tech">{t("contactTitle")}</span>
             </div>
 
             <div className="flex flex-col gap-2">

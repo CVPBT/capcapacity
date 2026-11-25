@@ -597,11 +597,11 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
 
   return (
     <>
-      <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
-        <aside className="hidden flex-col gap-4 rounded-lg border border-border bg-surface p-4 lg:sticky lg:top-6 lg:flex">
-          <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+      <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <aside className="hidden flex-col gap-5 border-t-2 border-primary pt-4 lg:sticky lg:top-6 lg:flex">
+          <div className="flex items-start justify-between gap-2 pb-1">
             <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold">
+              <h2 className="flex items-center gap-2 text-sm font-semibold tracking-[0.06em] uppercase">
                 <SlidersHorizontal
                   aria-hidden="true"
                   className="size-4 text-muted-foreground"
@@ -628,8 +628,8 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           {renderFilterControls()}
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-col gap-3 border-b border-border pb-4">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-col gap-4 border-b border-border pb-5">
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
                 <label htmlFor="listing-search" className="sr-only">
@@ -638,7 +638,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
                 <div className="relative">
                   <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
                   />
                   <Input
                     id="listing-search"
@@ -646,7 +646,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
                     placeholder={t("searchPlaceholder")}
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    className="pl-9"
+                    className="h-11 pl-10"
                   />
                 </div>
               </div>
@@ -738,7 +738,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           ) : null}
 
           {displayItems.length > 0 ? (
-            <ul className="border-t border-border">
+            <ul className="border-t border-border-strong">
               {displayItems.map((item) => {
                 const href = `${basePath}/${item.id}`;
                 const org = item.organization;

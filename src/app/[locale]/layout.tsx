@@ -1,4 +1,4 @@
-import { Archivo, IBM_Plex_Sans } from "next/font/google";
+import { Barlow_Condensed, Source_Sans_3 } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -7,16 +7,15 @@ import { siteUrl } from "@/lib/seo";
 import { TRPCProvider } from "@/lib/trpc/react";
 import "../globals.css";
 
-const display = Archivo({
+const display = Barlow_Condensed({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
   variable: "--font-display-brand",
   display: "swap",
 });
 
-const body = IBM_Plex_Sans({
+const body = Source_Sans_3({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-body-brand",
   display: "swap",
 });

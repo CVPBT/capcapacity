@@ -96,7 +96,6 @@ afterAll(async () => {
   await db.category.deleteMany({
     where: { id: { in: createdCategoryIds } },
   });
-  await db.$disconnect();
 });
 
 describe("contactos nas correspondências", () => {

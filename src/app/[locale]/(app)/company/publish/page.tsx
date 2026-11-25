@@ -2,6 +2,7 @@ import { ArrowRight, Package, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { ListingQuota } from "@/features/listings/components/listing-quota";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
 import { FREE_PLAN_LIMITS } from "@/server/modules/billing/limits";
@@ -33,9 +34,11 @@ export default async function PublishPage() {
         titleAs="h2"
       />
 
-      <section className="overflow-hidden rounded-lg border border-border bg-surface">
+      <section className="border-y border-border">
         <PublishRow
+          index="01"
           icon={Package}
+          tone="availability"
           title={t("publishOfferTitle")}
           description={t("publishOfferBody")}
           used={usedOffers}
@@ -45,7 +48,9 @@ export default async function PublishPage() {
           href="/company/offers/new"
         />
         <PublishRow
+          index="02"
           icon={Search}
+          tone="demand"
           title={t("publishNeedTitle")}
           description={t("publishNeedBody")}
           used={usedNeeds}
@@ -61,7 +66,9 @@ export default async function PublishPage() {
 }
 
 function PublishRow({
+  index,
   icon: Icon,
+  tone,
   title,
   description,
   used,
@@ -71,7 +78,9 @@ function PublishRow({
   href,
   border = false,
 }: {
+  index: string;
   icon: typeof Package;
+  tone: "availability" | "demand";
   title: string;
   description: string;
   used: number;
@@ -81,45 +90,51 @@ function PublishRow({
   href: string;
   border?: boolean;
 }) {
-  const percentage = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
-
   return (
     <div
       className={
         border
-          ? "flex flex-col gap-4 border-t border-border p-5 sm:flex-row sm:items-center sm:gap-6"
-          : "flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6"
+          ? "grid gap-5 border-t border-border py-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-6"
+          : "grid gap-5 py-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-6"
       }
     >
-      <span className="grid size-11 shrink-0 place-items-center rounded-md border border-border bg-surface-subtle text-muted-foreground">
-        <Icon aria-hidden="true" className="size-5" strokeWidth={1.5} />
-      </span>
+      <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-3">
+        <span
+          aria-hidden="true"
+          className="font-heading text-sm font-semibold text-muted-foreground tabular-nums"
+        >
+          {index}
+        </span>
+        <span
+          className={
+            tone === "availability"
+              ? "grid size-10 shrink-0 place-items-center rounded-md border border-accent/40 bg-accent-subtle text-accent-foreground"
+              : "grid size-10 shrink-0 place-items-center rounded-md border border-primary/25 bg-primary/10 text-primary"
+          }
+        >
+          <Icon aria-hidden="true" className="size-5" strokeWidth={1.5} />
+        </span>
+      </div>
 
-      <div className="min-w-0 flex-1">
-        <h2 className="text-h3">{title}</h2>
-        <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+      <div className="min-w-0">
+        <h3 className="text-h3">{title}</h3>
+        <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
-        <div className="mt-3 flex max-w-xs items-center gap-3">
-          <span className="h-1 flex-1 overflow-hidden rounded-sm bg-surface-subtle">
-            <span
-              className="block h-full bg-primary"
-              style={{ width: `${percentage}%` }}
-            />
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {quotaLabel}
-          </span>
+        <div className="mt-4">
+          <ListingQuota used={used} limit={limit} label={quotaLabel} />
         </div>
       </div>
 
-      <Link
-        href={href}
-        className={buttonVariants({ size: "sm", className: "shrink-0" })}
-      >
-        {cta}
-        <ArrowRight aria-hidden="true" className="size-3.5" />
-      </Link>
+      <div className="flex items-center sm:justify-end">
+        <Link
+          href={href}
+          className={buttonVariants({ size: "sm", className: "shrink-0" })}
+        >
+          {cta}
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }

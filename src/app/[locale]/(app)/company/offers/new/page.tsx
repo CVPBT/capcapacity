@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shared/page-header";
 import ListingForm from "@/features/listings/components/listing-form";
 import { createCaller } from "@/server/api/caller";
 import { FREE_PLAN_LIMITS } from "@/server/modules/billing/limits";
@@ -14,7 +15,7 @@ export default async function NewOfferPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("newOffer")}</h1>
+      <PageHeader eyebrow={t("offers")} title={t("newOffer")} titleAs="h2" />
       <ListingForm
         kind="offer"
         quota={{ used, limit: FREE_PLAN_LIMITS.listingsPerKind }}

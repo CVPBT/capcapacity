@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import ResetPasswordForm from "@/features/auth/components/reset-password-form";
 
 export default async function ResetPasswordPage() {
@@ -7,7 +8,7 @@ export default async function ResetPasswordPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("resetTitle")}</h1>
+      <AuthPageHeader title={t("resetTitle")} />
       <Suspense fallback={null}>
         <ResetPasswordForm />
       </Suspense>

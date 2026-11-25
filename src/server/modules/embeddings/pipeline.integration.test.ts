@@ -196,8 +196,6 @@ afterAll(async () => {
   } else {
     process.env.SEARCH_VECTOR_ENABLED = previousVectorFlag;
   }
-
-  await db.$disconnect();
 });
 
 describe("pipeline de embeddings", () => {

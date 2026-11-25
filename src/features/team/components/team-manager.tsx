@@ -2,9 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { monogram } from "@/features/listings/format";
 import { authClient } from "@/lib/auth-client";
 
 type Member = {
@@ -21,6 +25,12 @@ type Invitation = {
 };
 
 const ASSIGNABLE_ROLES = ["admin", "member", "viewer"] as const;
+const MEMBER_ROLES = ["owner", "admin", "member", "viewer"] as const;
+type MemberRole = (typeof MEMBER_ROLES)[number];
+
+function isMemberRole(value: string): value is MemberRole {
+  return (MEMBER_ROLES as readonly string[]).includes(value);
+}
 
 // O Better Auth devolve `{ members, total }` para membros e um array para
 // convites; normalizamos para evitar depender do formato exato.
@@ -94,88 +104,140 @@ export default function TeamManager() {
     void load();
   }
 
+  const roleLabel = (value: string | null | undefined) => {
+    if (value && isMemberRole(value)) {
+      return t(`roles.${value}`);
+    }
+
+    return value && value.length > 0 ? value : t("roles.member");
+  };
+
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-500">{t("members")}</h2>
+    <div className="flex flex-col gap-10">
+      <section className="flex flex-col gap-4">
+        <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+          <h3 className="text-h3">{t("members")}</h3>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {members.length}
+          </p>
+        </div>
         {members.length === 0 ? (
-          <p className="text-sm text-neutral-600">{t("noMembers")}</p>
+          <p className="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-sm text-muted-foreground">
+            {t("noMembers")}
+          </p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {members.map((member) => (
-              <li
-                key={member.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
-              >
-                <span>{member.user?.email ?? member.userId}</span>
-                <span className="flex items-center gap-2">
-                  <select
-                    className="rounded border border-neutral-300 bg-white px-2 py-1"
-                    defaultValue={member.role}
-                    onChange={(event) =>
-                      onRoleChange(member.id, event.target.value)
-                    }
-                  >
-                    {(["owner", "admin", "member", "viewer"] as const).map(
-                      (item) => (
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+            {members.map((member) => {
+              const memberName =
+                member.user?.name ?? member.user?.email ?? member.userId;
+              const memberEmail = member.user?.email ?? member.userId;
+
+              return (
+                <li
+                  key={member.id}
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary font-heading text-xs font-semibold text-primary-foreground"
+                    >
+                      {monogram(memberName)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {memberName}
+                      </p>
+                      {memberEmail !== memberName ? (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {memberEmail}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      selectSize="sm"
+                      containerClassName="w-auto min-w-32"
+                      aria-label={`${t("role")}: ${memberEmail}`}
+                      value={member.role}
+                      onChange={(event) =>
+                        onRoleChange(member.id, event.target.value)
+                      }
+                    >
+                      {MEMBER_ROLES.map((item) => (
                         <option key={item} value={item}>
                           {t(`roles.${item}`)}
                         </option>
-                      ),
-                    )}
-                  </select>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onRemove(member.id)}
-                  >
-                    {t("remove")}
-                  </Button>
-                </span>
-              </li>
-            ))}
+                      ))}
+                    </Select>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onRemove(member.id)}
+                    >
+                      {t("remove")}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-500">
-          {t("invitations")}
-        </h2>
+      <section className="flex flex-col gap-4">
+        <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+          <h3 className="text-h3">{t("invitations")}</h3>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {invitations.length}
+          </p>
+        </div>
         {invitations.length === 0 ? (
-          <p className="text-sm text-neutral-600">{t("noInvitations")}</p>
+          <p className="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-sm text-muted-foreground">
+            {t("noInvitations")}
+          </p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {invitations.map((invitation) => (
-              <li key={invitation.id}>
-                {invitation.email}{" "}
-                <span className="text-neutral-400">
-                  ({invitation.role ?? "member"})
+              <li
+                key={invitation.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
+              >
+                <span className="min-w-0 truncate text-foreground">
+                  {invitation.email}
                 </span>
+                <Badge variant="neutral">{roleLabel(invitation.role)}</Badge>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-500">{t("invite")}</h2>
-        <form onSubmit={onInvite} className="flex flex-wrap items-end gap-3">
+      <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-h3">{t("invite")}</h3>
+        </div>
+        <form
+          onSubmit={onInvite}
+          className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end lg:grid-cols-[minmax(0,1fr)_11rem_auto]"
+          aria-busy={pending}
+        >
           <div className="flex flex-col gap-2">
             <Label htmlFor="inviteEmail">{t("email")}</Label>
             <Input
               id="inviteEmail"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="inviteRole">{t("role")}</Label>
-            <select
+            <Select
               id="inviteRole"
-              className="h-9 rounded border border-neutral-300 bg-white px-2"
               value={role}
               onChange={(event) =>
                 setRole(event.target.value as (typeof ASSIGNABLE_ROLES)[number])
@@ -186,15 +248,17 @@ export default function TeamManager() {
                   {t(`roles.${item}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
-          <Button type="submit" disabled={pending}>
+          <Button
+            type="submit"
+            disabled={pending}
+            className="sm:col-span-2 lg:col-span-1"
+          >
             {t("send")}
           </Button>
         </form>
-        {hasError ? (
-          <p className="text-sm text-destructive">{t("error")}</p>
-        ) : null}
+        {hasError ? <Alert variant="danger" title={t("error")} /> : null}
       </section>
     </div>
   );

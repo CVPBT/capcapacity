@@ -37,26 +37,22 @@ export default async function HomePage() {
     { name: t("cat3Name"), body: t("cat3Body") },
   ];
 
-  const metrics = [
-    { value: t("metricCompaniesValue"), label: t("metricCompanies") },
-    { value: t("metricOffersValue"), label: t("metricOffers") },
-    { value: t("metricCapacityValue"), label: t("metricCapacity") },
-    { value: t("metricMatchesValue"), label: t("metricMatches") },
-  ];
-
   return (
     <main>
-      <section className="border-b border-border">
-        <div className="mx-auto grid max-w-[78rem] gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 xl:grid-cols-[1.2fr_0.8fr] xl:items-center xl:gap-16 xl:pt-20 xl:pb-24">
-          <div>
+      <section className="border-b border-border bg-surface">
+        <div className="mx-auto grid max-w-[78rem] items-center gap-10 px-5 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:gap-14 lg:pt-16 xl:gap-20">
+          <div className="flex flex-col pb-2 lg:pb-16">
             <p className="label-tech flex items-center gap-3">
-              <span aria-hidden="true" className="h-px w-7 bg-accent" />
+              <span aria-hidden="true" className="h-0.5 w-8 bg-primary" />
               {t("eyebrow")}
             </p>
-            <h1 className="mt-5 max-w-[20ch] text-display">{t("title")}</h1>
-            <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground">
+
+            <h1 className="mt-5 max-w-[15ch] text-display">{t("title")}</h1>
+
+            <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-muted-foreground sm:text-xl">
               {t("subtitle")}
             </p>
+
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/offers" className={buttonVariants({ size: "lg" })}>
                 {t("browseOffers")}
@@ -69,162 +65,102 @@ export default async function HomePage() {
                 {t("browseNeeds")}
               </Link>
             </div>
-          </div>
 
-          <div className="overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
-            <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
-              <span className="font-heading text-sm font-semibold">
-                {t("boardTitle")}
+            <div className="mt-10 grid max-w-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-border-strong pt-5 text-center text-[0.625rem] leading-snug font-semibold tracking-[0.06em] text-muted-foreground uppercase sm:flex sm:gap-3 sm:text-[0.6875rem] sm:tracking-[0.1em]">
+              <span className="min-w-0 sm:shrink-0">
+                {t("boardSupplyLabel")}
               </span>
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-success">
-                <span aria-hidden="true" className="size-2 bg-success" />
-                {t("boardStatus")}
+              <span
+                aria-hidden="true"
+                className="hidden h-px flex-1 bg-border-strong sm:block"
+              />
+              <span className="inline-flex shrink-0 items-center justify-self-center gap-1.5 bg-accent px-2 py-1 text-accent-foreground">
+                <ArrowDownUp aria-hidden="true" className="size-3.5" />
+                {t("boardMatch")}
+              </span>
+              <span
+                aria-hidden="true"
+                className="hidden h-px flex-1 bg-border-strong sm:block"
+              />
+              <span className="min-w-0 sm:shrink-0 sm:text-right">
+                {t("boardDemandLabel")}
               </span>
             </div>
-
-            <div className="grid-paper p-5 sm:p-6">
-              <div className="rounded-md border border-border bg-surface p-4 shadow-xs">
-                <span className="label-tech">{t("boardSupplyLabel")}</span>
-                <ul className="mt-3 flex flex-col divide-y divide-border">
-                  {[
-                    [t("boardSupply1"), t("boardSupply1Meta")],
-                    [t("boardSupply2"), t("boardSupply2Meta")],
-                    [t("boardSupply3"), t("boardSupply3Meta")],
-                  ].map(([name, meta]) => (
-                    <li
-                      key={name}
-                      className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                    >
-                      <span className="text-sm font-medium">{name}</span>
-                      <span className="text-right text-xs text-muted-foreground">
-                        {meta}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="relative my-4 flex items-center justify-center">
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-6 top-1/2 h-px bg-border-strong"
-                />
-                <span className="relative z-10 inline-flex items-center gap-2 rounded-sm border border-accent/50 bg-accent-subtle px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-accent-foreground uppercase">
-                  <ArrowDownUp aria-hidden="true" className="size-3" />
-                  {t("boardMatch")}
-                </span>
-              </div>
-
-              <div className="rounded-md border border-border bg-surface p-4 shadow-xs">
-                <span className="label-tech">{t("boardDemandLabel")}</span>
-                <ul className="mt-3 flex flex-col divide-y divide-border">
-                  {[
-                    [t("boardDemand1"), t("boardDemand1Meta")],
-                    [t("boardDemand2"), t("boardDemand2Meta")],
-                    [t("boardDemand3"), t("boardDemand3Meta")],
-                  ].map(([name, meta]) => (
-                    <li
-                      key={name}
-                      className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                    >
-                      <span className="text-sm font-medium">{name}</span>
-                      <span className="text-right text-xs text-muted-foreground">
-                        {meta}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
           </div>
+
+          <figure className="-mx-5 sm:-mx-8 lg:mx-0 lg:pb-10">
+            <div className="relative overflow-hidden bg-surface-subtle">
+              <Image
+                src="/images/cnc-machining.webp"
+                alt={t("imageAlt")}
+                width={1600}
+                height={817}
+                sizes="(min-width: 1024px) 46vw, 100vw"
+                loading="eager"
+                fetchPriority="high"
+                className="h-auto w-full object-cover"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 h-1 w-24 bg-accent"
+              />
+            </div>
+            <figcaption className="flex items-start gap-3 px-5 pt-3 pb-8 text-xs leading-relaxed text-muted-foreground sm:px-8 lg:px-0 lg:pb-0">
+              <span
+                aria-hidden="true"
+                className="mt-2 h-px w-5 shrink-0 bg-accent"
+              />
+              {t("imageCaption")}
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      <section className="border-b border-border bg-surface">
-        <dl className="mx-auto grid max-w-[78rem] grid-cols-2 divide-x divide-border px-5 sm:px-8 md:grid-cols-4">
-          {metrics.map((metric) => (
-            <div key={metric.label} className="px-4 py-6 sm:px-6">
-              <dd className="font-heading text-2xl font-semibold tracking-tight">
-                {metric.value}
-              </dd>
-              <dt className="mt-1 text-xs text-muted-foreground">
-                {metric.label}
-              </dt>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="border-b border-border bg-surface">
+      <section className="border-b border-border">
         <div className="mx-auto max-w-[78rem] px-5 py-(--section-y) sm:px-8">
-          <div className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-            <article className="flex flex-col justify-between gap-8 rounded-lg border border-border bg-background p-7 shadow-xs sm:p-9">
-              <div className="flex flex-col gap-4">
-                <span aria-hidden="true" className="h-0.5 w-10 bg-accent" />
-                <h2 className="text-h2">{t("supplyTitle")}</h2>
-                <p className="max-w-[46ch] text-muted-foreground">
-                  {t("supplyBody")}
-                </p>
-              </div>
-              <Link
-                href="/sign-up"
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "w-fit",
-                })}
-              >
-                {t("supplyCta")}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </article>
-
-            <article className="flex flex-col justify-between gap-8 rounded-lg border border-primary bg-primary p-7 text-primary-foreground sm:p-9">
-              <div className="flex flex-col gap-4">
-                <span aria-hidden="true" className="h-0.5 w-10 bg-accent" />
-                <h2 className="text-h2 text-primary-foreground">
-                  {t("demandTitle")}
-                </h2>
-                <p className="max-w-[46ch] text-primary-muted">
-                  {t("demandBody")}
-                </p>
-              </div>
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div className="flex flex-col items-start">
+              <span aria-hidden="true" className="h-1 w-10 bg-primary" />
+              <h2 className="mt-6 max-w-[16ch] text-h2">
+                {t("categoriesTitle")}
+              </h2>
+              <p className="mt-3 max-w-[42ch] text-muted-foreground">
+                {t("categoriesBody")}
+              </p>
               <Link
                 href="/offers"
-                className={buttonVariants({
-                  variant: "accent",
-                  className: "w-fit",
-                })}
+                className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
-                {t("demandCta")}
+                {t("categoriesCta")}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
-            </article>
+            </div>
+
+            <ul className="border-t border-border-strong">
+              {categories.map((category, index) => (
+                <li
+                  key={category.name}
+                  className="grid gap-2 border-b border-border py-6 sm:grid-cols-[3rem_minmax(0,1fr)] sm:items-baseline sm:gap-6 sm:py-7"
+                >
+                  <span className="font-heading text-sm font-semibold text-muted-foreground tabular-nums">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-h3">{category.name}</h3>
+                    <p className="mt-2 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
+                      {category.body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
-
-      <figure className="border-b border-border">
-        <div className="mx-auto max-w-[78rem] px-5 py-10 sm:px-8 sm:py-12">
-          <div className="overflow-hidden rounded-lg border border-border bg-surface">
-            <Image
-              src="/images/cnc-machining.webp"
-              alt={t("imageAlt")}
-              width={1600}
-              height={817}
-              sizes="(min-width: 1280px) 1248px, 100vw"
-              loading="eager"
-              className="h-auto w-full object-cover"
-            />
-          </div>
-          <figcaption className="mt-3 text-xs text-muted-foreground">
-            {t("imageCaption")}
-          </figcaption>
-        </div>
-      </figure>
 
       <section
         id="how-it-works"
-        className="scroll-mt-20 border-b border-border"
+        className="scroll-mt-20 border-b border-border bg-surface"
       >
         <div className="mx-auto max-w-[78rem] px-5 py-(--section-y) sm:px-8">
           <div className="max-w-[54ch]">
@@ -232,16 +168,16 @@ export default async function HomePage() {
             <p className="mt-3 text-muted-foreground">{t("howBody")}</p>
           </div>
 
-          <ol className="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-0">
+          <ol className="mt-10 grid border-y border-border sm:grid-cols-3">
             {steps.map((step, index) => (
               <li
                 key={step.title}
-                className="border-t border-border-strong pt-5 sm:border-t-0 sm:border-l sm:border-border sm:pt-0 sm:pl-6 sm:first:border-l-0 sm:first:pl-0"
+                className="border-b border-border p-6 last:border-b-0 sm:border-r sm:border-b-0 sm:p-8 sm:last:border-r-0"
               >
-                <span className="font-heading text-sm font-semibold text-primary tabular-nums">
+                <span className="font-heading text-4xl leading-none font-semibold text-primary tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3 className="mt-4 text-h3">{step.title}</h3>
+                <h3 className="mt-5 text-h3">{step.title}</h3>
                 <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
                   {step.body}
                 </p>
@@ -253,56 +189,66 @@ export default async function HomePage() {
 
       <section className="border-b border-border">
         <div className="mx-auto max-w-[78rem] px-5 py-(--section-y) sm:px-8">
-          <h2 className="max-w-[22ch] text-h2">{t("categoriesTitle")}</h2>
-          <p className="mt-3 max-w-[54ch] text-muted-foreground">
-            {t("categoriesBody")}
-          </p>
-
-          <ul className="mt-10 border-t border-border-strong">
-            {categories.map((category) => (
-              <li
-                key={category.name}
-                className="grid gap-2 border-b border-border py-6 sm:grid-cols-[0.7fr_1.3fr] sm:items-baseline sm:gap-8"
+          <div className="grid border border-border lg:grid-cols-2">
+            <article className="flex flex-col gap-5 bg-surface p-7 sm:p-10">
+              <span aria-hidden="true" className="h-1 w-10 bg-primary" />
+              <h2 className="max-w-[18ch] text-h2">{t("supplyTitle")}</h2>
+              <p className="max-w-[46ch] text-muted-foreground">
+                {t("supplyBody")}
+              </p>
+              <Link
+                href="/sign-up"
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "mt-3 w-fit",
+                })}
               >
-                <h3 className="text-h3">{category.name}</h3>
-                <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-                  {category.body}
-                </p>
-              </li>
-            ))}
-          </ul>
+                {t("supplyCta")}
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </article>
 
-          <Link
-            href="/offers"
-            className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t("categoriesCta")}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
+            <article className="flex flex-col gap-5 bg-primary p-7 text-primary-foreground sm:p-10">
+              <span aria-hidden="true" className="h-1 w-10 bg-accent" />
+              <h2 className="max-w-[18ch] text-h2 text-primary-foreground">
+                {t("demandTitle")}
+              </h2>
+              <p className="max-w-[46ch] text-primary-muted">
+                {t("demandBody")}
+              </p>
+              <Link
+                href="/offers"
+                className="mt-3 inline-flex h-10 w-fit items-center justify-center gap-2 rounded-md bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle"
+              >
+                {t("demandCta")}
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </article>
+          </div>
         </div>
       </section>
 
-      <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto grid max-w-[78rem] gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end">
+      <section className="bg-foreground text-background">
+        <div className="mx-auto grid max-w-[78rem] gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <span aria-hidden="true" className="block h-1 w-10 bg-accent" />
-            <h2 className="mt-6 max-w-[24ch] text-h2 text-primary-foreground">
+            <h2 className="mt-6 max-w-[24ch] text-h2 text-background">
               {t("ctaTitle")}
             </h2>
-            <p className="mt-3 max-w-[54ch] text-primary-muted">
+            <p className="mt-3 max-w-[54ch] text-background/80">
               {t("ctaBody")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/sign-up"
-              className={buttonVariants({ variant: "accent" })}
+              className="inline-flex h-11 items-center justify-center rounded-md bg-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle"
             >
               {t("ctaPrimary")}
             </Link>
             <Link
               href="/offers"
-              className="inline-flex h-10 items-center justify-center rounded-md border border-primary-foreground/30 px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-foreground/10"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-background/40 px-5 text-sm font-medium text-background transition-colors hover:bg-background/10"
             >
               {t("ctaSecondary")}
             </Link>

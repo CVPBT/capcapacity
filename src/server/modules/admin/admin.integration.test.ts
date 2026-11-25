@@ -53,8 +53,6 @@ afterAll(async () => {
   } else {
     process.env.ADMIN_EMAILS = originalAdminEmails;
   }
-
-  await getPrisma().$disconnect();
 });
 
 describe("autorização de administração (D1)", () => {

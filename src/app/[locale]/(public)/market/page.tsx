@@ -71,12 +71,13 @@ async function MarketContent({ params, searchParams }: Props) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 sm:py-10">
-      <div className="flex flex-col gap-6">
+    <main className="mx-auto w-full max-w-[78rem] px-5 pt-9 pb-16 sm:px-8 sm:pt-12">
+      <div className="flex flex-col gap-8">
         <PageHeader
           eyebrow={t("eyebrow")}
           title={t("title")}
           description={t("subtitle")}
+          className="gap-y-5 pb-6"
           actions={
             <>
               {isAuthenticated ? (
@@ -109,10 +110,10 @@ async function MarketContent({ params, searchParams }: Props) {
 function MarketSkeleton() {
   return (
     <main
-      className="mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 sm:py-10"
+      className="mx-auto w-full max-w-[78rem] px-5 pt-9 pb-16 sm:px-8 sm:pt-12"
       aria-hidden="true"
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-8 w-64" />

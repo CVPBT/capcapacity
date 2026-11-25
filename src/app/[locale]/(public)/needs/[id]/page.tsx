@@ -81,28 +81,35 @@ async function NeedContent({ params }: Props) {
     }));
 
   return (
-    <ListingDetail
-      kind="need"
-      listing={need as unknown as ListingDetailData}
-      similar={similar}
-      locale={locale}
-    />
+    <main className="mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 sm:py-12">
+      <ListingDetail
+        kind="need"
+        listing={need as unknown as ListingDetailData}
+        similar={similar}
+        locale={locale}
+      />
+    </main>
   );
 }
 
 function DetailSkeleton() {
   return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-4 w-24" />
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-12 w-2/3" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-56 w-full" />
+    <main
+      className="mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 sm:py-12"
+      aria-hidden="true"
+    >
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-4 w-24" />
+        <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="flex flex-col gap-4">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-12 w-2/3" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-56 w-full" />
+          </div>
+          <Skeleton className="h-64 w-full" />
         </div>
-        <Skeleton className="h-64 w-full" />
       </div>
-    </div>
+    </main>
   );
 }

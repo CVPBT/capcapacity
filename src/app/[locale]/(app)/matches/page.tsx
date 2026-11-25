@@ -65,15 +65,38 @@ async function MatchesContent({ locale }: { locale: string }) {
 
 function MatchesSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
+    <div className="flex flex-col gap-6" aria-hidden="true">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-9 w-16" />
+        </div>
+        <div className="flex gap-8">
+          <Skeleton className="h-10 w-20" />
+          <Skeleton className="h-10 w-20" />
+        </div>
       </div>
-      <Skeleton className="h-10 w-80 max-w-full" />
-      <Skeleton className="h-40 w-full rounded-lg" />
-      <Skeleton className="h-40 w-full rounded-lg" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-10 w-full sm:w-80" />
+      </div>
+      <div className="border-t border-border">
+        <div className="flex flex-col gap-3 border-b border-border py-6">
+          <Skeleton className="h-3 w-56" />
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-full" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 py-6">
+          <Skeleton className="h-3 w-56" />
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
+      </div>
     </div>
   );
 }

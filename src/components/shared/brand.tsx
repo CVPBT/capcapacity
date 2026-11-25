@@ -1,30 +1,63 @@
+import { cn } from "cn";
 import { Link } from "@/i18n/navigation";
 
-function Brand() {
+type Props = {
+  className?: string;
+  /** Rodapé e outras superfícies escuras. */
+  inverse?: boolean;
+};
+
+/**
+ * Marca CapCapacity: a abertura em "C" representa capacidade disponível e o
+ * quadrado âmbar é a peça que entra nessa abertura — a correspondência.
+ */
+function Brand({ className, inverse = false }: Props) {
   return (
     <Link
       href="/"
-      className="group inline-flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-none"
+      className={cn(
+        "group inline-flex shrink-0 items-center gap-2.5 rounded-sm",
+        className,
+      )}
     >
       <span
         aria-hidden="true"
-        className="relative grid size-8 place-items-center rounded-sm border border-primary bg-primary text-primary-foreground"
+        className={cn(
+          "grid size-9 place-items-center rounded-md",
+          inverse
+            ? "bg-footer-foreground text-footer"
+            : "bg-foreground text-background",
+        )}
       >
         <svg
-          viewBox="0 0 24 24"
+          viewBox="0 0 32 32"
           fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="square"
           aria-hidden="true"
-          className="size-4"
+          className="size-[1.4rem]"
         >
-          <path d="M9 5H5v14h4" />
-          <path d="M15 5h4v14h-4" />
+          <path
+            d="M21.75 8.5a9.25 9.25 0 1 0 0 15"
+            stroke="currentColor"
+            strokeWidth="2.75"
+            strokeLinecap="round"
+          />
+          <rect
+            x="20.9"
+            y="14.15"
+            width="3.7"
+            height="3.7"
+            rx="0.5"
+            fill="currentColor"
+            className="text-accent transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+          />
         </svg>
-        <span className="absolute -top-1 -right-1 size-2 border border-surface bg-accent" />
       </span>
-      <span className="font-heading text-[0.9375rem] font-semibold tracking-[-0.025em] text-foreground">
+      <span
+        className={cn(
+          "font-display text-[1.5rem] leading-none font-semibold tracking-[0.005em]",
+          inverse ? "text-footer-foreground" : "text-foreground",
+        )}
+      >
         CapCapacity
       </span>
     </Link>

@@ -30,8 +30,8 @@ function percent(value: number) {
 }
 
 function scoreVariant(score: number) {
-  if (score >= 0.75) return "success" as const;
-  if (score >= 0.45) return "warning" as const;
+  if (score >= 0.75) return "accent" as const;
+  if (score >= 0.45) return "outline" as const;
   return "neutral" as const;
 }
 
@@ -86,11 +86,11 @@ async function DashboardContent({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-border pb-6">
+        <div className="flex min-w-0 flex-col gap-1">
           <p className="label-tech">{t("dashboard.eyebrow")}</p>
-          <h1 className="mt-1 text-h1">{profile.name}</h1>
-          <p className="max-w-[60ch] text-sm text-muted-foreground">
+          <h2 className="mt-1 text-h1 text-balance">{profile.name}</h2>
+          <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
             {t("dashboard.subtitle")}
           </p>
         </div>
@@ -107,7 +107,7 @@ async function DashboardContent({ params }: Props) {
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-px overflow-hidden border-y border-border bg-border sm:grid-cols-4">
         <Kpi
           icon={FileText}
           label={t("dashboard.kpiOffers")}
@@ -138,9 +138,9 @@ async function DashboardContent({ params }: Props) {
         />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(16rem,1fr)] lg:gap-10">
+        <section className="flex h-full min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
             <div>
               <h2 className="text-h3">{t("dashboard.recentMatches")}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -157,9 +157,15 @@ async function DashboardContent({ params }: Props) {
           </div>
 
           {topMatches.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">
-              {t("dashboard.noMatches")}
-            </p>
+            <div className="flex items-start gap-3 border-b border-border py-5">
+              <Radar
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              />
+              <p className="max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
+                {t("dashboard.noMatches")}
+              </p>
+            </div>
           ) : (
             <ul className="divide-y divide-border">
               {topMatches.map((match) => {
@@ -171,28 +177,28 @@ async function DashboardContent({ params }: Props) {
                 return (
                   <li
                     key={match.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 first:pt-1 last:pb-0"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         <Link href={href} className="hover:text-primary">
                           {match.counterpart.title}
                         </Link>
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {match.counterpart.organization.name} ·{" "}
                         {match.counterpart.category.name}
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-2">
                       <Badge variant={scoreVariant(match.compatibilityScore)}>
                         {percent(match.compatibilityScore)}
                       </Badge>
                       <Link
                         href={href}
                         aria-label={t("dashboard.openMatch")}
-                        className="text-primary"
+                        className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-primary"
                       >
                         <ArrowUpRight aria-hidden="true" className="size-4" />
                       </Link>
@@ -208,21 +214,23 @@ async function DashboardContent({ params }: Props) {
           </p>
         </section>
 
-        <div className="flex flex-col gap-4">
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-xs">
+        <div className="flex flex-col gap-8 lg:border-l lg:border-border lg:pl-8">
+          <section className="flex flex-col gap-3">
             <h2 className="text-h3">{t("dashboard.profileTitle")}</h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               {t("dashboard.profileBody")}
             </p>
 
             <div className="mt-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
                   {t("dashboard.completeness")}
                 </span>
-                <span className="font-medium">{completeness}%</span>
+                <span className="font-heading text-lg leading-none font-semibold tabular-nums">
+                  {completeness}%
+                </span>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-surface-subtle">
+              <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-border">
                 <span
                   className="block h-full bg-success"
                   style={{ width: `${completeness}%` }}
@@ -232,17 +240,17 @@ async function DashboardContent({ params }: Props) {
 
             <Link
               href="/company/profile"
-              className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className="mt-1 inline-flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
             >
               {t("dashboard.completeProfile")}
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-xs">
+          <section className="flex flex-col gap-2">
             <h2 className="text-h3">{t("dashboard.quickActions")}</h2>
 
-            <div className="flex flex-col gap-2">
+            <ul className="mt-1 divide-y divide-border border-t border-border">
               <QuickAction
                 href="/company/offers/new"
                 icon={Plus}
@@ -263,12 +271,12 @@ async function DashboardContent({ params }: Props) {
                 icon={Settings}
                 label={t("dashboard.editProfile")}
               />
-            </div>
+            </ul>
           </section>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-8 border-t border-border pt-6 lg:grid-cols-2 lg:gap-10">
         <PublicationList
           title={t("dashboard.yourOffers")}
           href="/company/offers"
@@ -301,21 +309,30 @@ async function DashboardContent({ params }: Props) {
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-8" aria-hidden="true">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 border-b border-border pb-6">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px border-y border-border bg-border sm:grid-cols-4">
         {["a", "b", "c", "d"].map((key) => (
-          <Skeleton key={key} className="h-28 w-full" />
+          <div key={key} className="bg-background p-5">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="mt-5 h-8 w-12" />
+            <Skeleton className="mt-2 h-3 w-24" />
+          </div>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Skeleton className="h-80 w-full" />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(16rem,1fr)]">
         <div className="flex flex-col gap-4">
-          <Skeleton className="h-44 w-full" />
-          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-6 w-56" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+        <div className="flex flex-col gap-8 lg:border-l lg:border-border lg:pl-8">
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-40 w-full" />
         </div>
       </div>
     </div>
@@ -333,46 +350,30 @@ function Kpi({
   label: string;
   value: string;
   hint: string;
-  href?: string;
+  href: string;
 }) {
-  const content = (
-    <>
+  return (
+    <Link
+      href={href}
+      className="group flex min-w-0 flex-col justify-between gap-5 bg-background p-4 transition-colors hover:bg-surface-subtle sm:p-5"
+    >
       <div className="flex items-center justify-between gap-2">
-        <span className="grid size-8 place-items-center rounded-sm bg-surface-subtle text-muted-foreground">
-          <Icon aria-hidden="true" className="size-4" />
+        <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+          <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="truncate">{label}</span>
         </span>
-        {href ? (
-          <ArrowUpRight
-            aria-hidden="true"
-            className="size-4 text-muted-foreground transition-colors group-hover:text-primary"
-          />
-        ) : null}
+        <ArrowUpRight
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
       </div>
-      <div className="mt-3">
-        <p className="font-heading text-2xl leading-none font-semibold">
+      <div>
+        <p className="font-heading text-3xl leading-none font-semibold tabular-nums sm:text-4xl">
           {value}
         </p>
-        <p className="mt-1 text-sm font-medium">{label}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>
       </div>
-    </>
-  );
-
-  if (href) {
-    return (
-      <Link
-        href={href}
-        className="group flex flex-col rounded-lg border border-border bg-surface p-4 shadow-xs transition-colors hover:border-border-strong"
-      >
-        {content}
-      </Link>
-    );
-  }
-
-  return (
-    <div className="flex flex-col rounded-lg border border-border bg-surface p-4 shadow-xs">
-      {content}
-    </div>
+    </Link>
   );
 }
 
@@ -386,13 +387,24 @@ function QuickAction({
   label: string;
 }) {
   return (
-    <Link
-      href={href}
-      className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium transition-colors hover:border-primary/35 hover:bg-surface-subtle"
-    >
-      <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" />
-      {label}
-    </Link>
+    <li>
+      <Link
+        href={href}
+        className="group flex items-center gap-3 py-2.5 text-sm font-medium"
+      >
+        <Icon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+        />
+        <span className="min-w-0 flex-1 truncate transition-colors group-hover:text-primary">
+          {label}
+        </span>
+        <ArrowUpRight
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+        />
+      </Link>
+    </li>
   );
 }
 
@@ -415,12 +427,12 @@ function PublicationList({
   }>;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs">
-      <div className="flex items-baseline justify-between gap-2">
+    <section className="flex min-w-0 flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2 border-b border-border pb-2">
         <h2 className="text-h3">{title}</h2>
         <Link
           href={href}
-          className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
           {viewAll}
           <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -428,19 +440,19 @@ function PublicationList({
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-md border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">
-          {empty}
-        </p>
+        <p className="py-3 text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul className="divide-y divide-border">
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-1 last:pb-0"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{item.title}</p>
-                <p className="text-xs text-muted-foreground">{item.category}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {item.category}
+                </p>
               </div>
               <ListingStatusBadge status={item.status} />
             </li>

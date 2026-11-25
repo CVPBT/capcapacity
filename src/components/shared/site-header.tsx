@@ -8,28 +8,31 @@ import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/server/auth/session";
 
+const navLink =
+  "relative py-2 text-[0.9375rem] font-medium text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:content-[''] hover:text-foreground hover:after:scale-x-100 focus-visible:text-foreground focus-visible:after:scale-x-100";
+
+const quietAction =
+  "rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle";
+
+const menuLink =
+  "flex items-center rounded-md px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle";
+
 function SiteHeader() {
   const t = useTranslations("Nav");
 
   return (
-    <header className="border-b border-border bg-surface">
-      <div className="mx-auto flex h-16 max-w-[78rem] items-center justify-between gap-6 px-5 sm:px-8">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface">
+      <div className="mx-auto flex h-[4.5rem] max-w-[78rem] items-center justify-between gap-6 px-5 sm:px-8">
         <Brand />
 
         <nav
           aria-label={t("mainNav")}
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden items-center gap-7 lg:flex"
         >
-          <Link
-            href="/market"
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
-          >
+          <Link href="/market" className={navLink}>
             {t("market")}
           </Link>
-          <Link
-            href="/#how-it-works"
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
-          >
+          <Link href="/#how-it-works" className={navLink}>
             {t("howItWorks")}
           </Link>
         </nav>
@@ -59,19 +62,19 @@ async function HeaderActions() {
         <>
           <Link
             href="/account"
-            className="hidden rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle xl:inline-flex"
+            className={`hidden xl:inline-flex ${quietAction}`}
           >
             {t("account")}
           </Link>
           <Link
             href="/company"
-            className="hidden rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle xl:inline-flex"
+            className={`hidden xl:inline-flex ${quietAction}`}
           >
             {t("organization")}
           </Link>
           <Link
             href="/matches"
-            className="hidden rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle sm:inline-flex"
+            className={`hidden sm:inline-flex ${quietAction}`}
           >
             {t("matches")}
           </Link>
@@ -88,7 +91,7 @@ async function HeaderActions() {
         <>
           <Link
             href="/sign-in"
-            className="hidden rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle sm:inline-flex"
+            className={`hidden sm:inline-flex ${quietAction}`}
           >
             {t("signIn")}
           </Link>
@@ -113,38 +116,23 @@ async function HeaderActions() {
           <span className="sr-only">{t("menu")}</span>
         </summary>
 
-        <div className="absolute top-[calc(100%+0.75rem)] right-0 z-40 w-64 rounded-lg border border-border bg-surface p-2 shadow-md">
+        <div className="absolute top-[calc(100%+0.5rem)] right-0 z-40 w-[min(19rem,calc(100vw-2.5rem))] rounded-lg border border-border bg-surface p-2 shadow-md">
           <nav aria-label={t("mainNav")} className="flex flex-col">
-            <Link
-              href="/market"
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-            >
+            <Link href="/market" className={menuLink}>
               {t("market")}
             </Link>
-            <Link
-              href="/#how-it-works"
-              className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-            >
+            <Link href="/#how-it-works" className={menuLink}>
               {t("howItWorks")}
             </Link>
             {authenticated ? (
               <>
-                <Link
-                  href="/matches"
-                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-                >
+                <Link href="/matches" className={menuLink}>
                   {t("matches")}
                 </Link>
-                <Link
-                  href="/account"
-                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-                >
+                <Link href="/account" className={menuLink}>
                   {t("account")}
                 </Link>
-                <Link
-                  href="/company"
-                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-surface-subtle"
-                >
+                <Link href="/company" className={menuLink}>
                   {t("organization")}
                 </Link>
               </>
@@ -153,7 +141,7 @@ async function HeaderActions() {
 
           <div className="my-2 h-px bg-border" />
 
-          <div className="flex items-center justify-between gap-3 px-3 py-1.5">
+          <div className="flex items-center justify-between gap-3 px-3 py-1">
             <span className="text-sm text-muted-foreground">
               {t("language")}
             </span>
@@ -166,7 +154,7 @@ async function HeaderActions() {
             {authenticated ? (
               <Link
                 href="/company/publish"
-                className={buttonVariants({ size: "sm" })}
+                className={buttonVariants({ className: "w-full" })}
               >
                 {t("publish")}
               </Link>
@@ -174,13 +162,16 @@ async function HeaderActions() {
               <>
                 <Link
                   href="/sign-in"
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                  className={buttonVariants({
+                    variant: "outline",
+                    className: "w-full",
+                  })}
                 >
                   {t("signIn")}
                 </Link>
                 <Link
                   href="/sign-up"
-                  className={buttonVariants({ size: "sm" })}
+                  className={buttonVariants({ className: "w-full" })}
                 >
                   {t("signUp")}
                 </Link>
@@ -198,7 +189,7 @@ function HeaderActionsFallback() {
     <div aria-hidden="true" className="flex items-center gap-2">
       <div className="hidden h-8 w-24 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none sm:block" />
       <div className="hidden h-8 w-20 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none sm:block" />
-      <div className="h-8 w-20 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none lg:hidden" />
+      <div className="h-8 w-8 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none lg:hidden" />
     </div>
   );
 }

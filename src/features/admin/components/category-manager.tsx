@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -54,8 +53,10 @@ export default function CategoryManager() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-[65ch] flex-col gap-1">
-          <h2 className="text-h3">{t("title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+          <h2 className="text-h2">{t("title")}</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t("subtitle")}
+          </p>
         </div>
         <Button
           type="button"
@@ -149,73 +150,66 @@ function CategoryForm({
   }
 
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardTitle>{category ? t("editTitle") : t("createTitle")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="categoryName">{t("fields.name")}</Label>
-              <Input
-                id="categoryName"
-                required
-                minLength={2}
-                maxLength={120}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="categorySlug">{t("fields.slug")}</Label>
-              <Input
-                id="categorySlug"
-                required
-                maxLength={120}
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                aria-describedby="categorySlugHint"
-              />
-              <p
-                id="categorySlugHint"
-                className="text-xs text-muted-foreground"
-              >
-                {t("fields.slugHint")}
-              </p>
-            </div>
-          </div>
-
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-background p-4 sm:p-5">
+      <h3 className="text-h3">
+        {category ? t("editTitle") : t("createTitle")}
+      </h3>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="categoryDescription">
-              {t("fields.description")}
-            </Label>
-            <Textarea
-              id="categoryDescription"
-              maxLength={1000}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
+            <Label htmlFor="categoryName">{t("fields.name")}</Label>
+            <Input
+              id="categoryName"
+              required
+              minLength={2}
+              maxLength={120}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
             />
           </div>
-
-          {error ? (
-            <Alert variant="danger" title={errorT("errors.title")}>
-              <p>{getAdminErrorMessage(errorT, error)}</p>
-            </Alert>
-          ) : null}
-
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={mutation.isPending}>
-              <Save aria-hidden="true" className="size-4" />
-              {mutation.isPending ? t("saving") : t("save")}
-            </Button>
-            <Button type="button" variant="outline" onClick={onCancel}>
-              {t("cancel")}
-            </Button>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="categorySlug">{t("fields.slug")}</Label>
+            <Input
+              id="categorySlug"
+              required
+              maxLength={120}
+              value={slug}
+              onChange={(event) => setSlug(event.target.value)}
+              aria-describedby="categorySlugHint"
+            />
+            <p id="categorySlugHint" className="text-xs text-muted-foreground">
+              {t("fields.slugHint")}
+            </p>
           </div>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="categoryDescription">{t("fields.description")}</Label>
+          <Textarea
+            id="categoryDescription"
+            maxLength={1000}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </div>
+
+        {error ? (
+          <Alert variant="danger" title={errorT("errors.title")}>
+            <p>{getAdminErrorMessage(errorT, error)}</p>
+          </Alert>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={mutation.isPending}>
+            <Save aria-hidden="true" className="size-4" />
+            {mutation.isPending ? t("saving") : t("save")}
+          </Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 }
 
@@ -242,27 +236,29 @@ function CategoryCard({ category }: { category: Category }) {
   const deleteError = remove.error ?? removeAttribute.error;
 
   return (
-    <Card>
-      <CardHeader className="gap-3">
+    <section className="overflow-hidden rounded-lg border border-border bg-surface">
+      <header className="flex flex-col gap-3 border-b border-border p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle>{category.name}</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-h3">{category.name}</h3>
+              <Badge variant={usage === 0 ? "success" : "neutral"}>
+                {t("usage", {
+                  offers: category._count.offers,
+                  needs: category._count.needs,
+                })}
+              </Badge>
+            </div>
             <p className="mt-1 font-mono text-xs text-muted-foreground">
               {category.slug}
             </p>
             {category.description ? (
-              <p className="mt-2 max-w-[70ch] text-sm text-muted-foreground">
+              <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
                 {category.description}
               </p>
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={usage === 0 ? "success" : "neutral"}>
-              {t("usage", {
-                offers: category._count.offers,
-                needs: category._count.needs,
-              })}
-            </Badge>
             <Button
               type="button"
               variant="outline"
@@ -291,9 +287,9 @@ function CategoryCard({ category }: { category: Category }) {
         {usage > 0 ? (
           <p className="text-xs text-muted-foreground">{t("deleteBlocked")}</p>
         ) : null}
-      </CardHeader>
+      </header>
 
-      <CardContent className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 p-5">
         {editing ? (
           <CategoryForm
             category={category}
@@ -303,7 +299,9 @@ function CategoryCard({ category }: { category: Category }) {
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">{t("attributesTitle")}</h3>
+          <h4 className="text-sm font-semibold text-foreground">
+            {t("attributesTitle")}
+          </h4>
           <Button
             type="button"
             size="sm"
@@ -413,8 +411,8 @@ function CategoryCard({ category }: { category: Category }) {
             <p>{getAdminErrorMessage(errorT, deleteError)}</p>
           </Alert>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 

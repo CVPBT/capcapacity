@@ -1,7 +1,9 @@
 "use client";
 
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +18,7 @@ type Props = {
 
 export default function SignInForm({ emailVerified = false, next }: Props) {
   const t = useTranslations("Auth");
+  const signUpT = useTranslations("SignUp");
   const locale = useLocale();
   const router = useRouter();
   const nextPath = safeNextPath(next);
@@ -24,6 +27,7 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
     : "/sign-up";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resendPending, setResendPending] = useState(false);
@@ -83,12 +87,15 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-5"
+      aria-busy={pending}
+    >
       {emailVerified ? (
-        <output className="block text-sm text-success">
-          {t("verifiedNotice")}
-        </output>
+        <Alert variant="info" role="status" title={t("verifiedNotice")} />
       ) : null}
+
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">{t("email")}</Label>
         <Input
@@ -97,32 +104,71 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
           autoComplete="email"
           required
           value={email}
+          aria-invalid={hasError || undefined}
+          aria-describedby={hasError ? "sign-in-error" : undefined}
           onChange={(event) => setEmail(event.target.value)}
         />
       </div>
+
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password">{t("password")}</Label>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <Label htmlFor="password">{t("password")}</Label>
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("forgot")}
+          </Link>
+        </div>
+        <div className="relative">
+          <Input
+            id="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            value={password}
+            aria-invalid={hasError || undefined}
+            aria-describedby={hasError ? "sign-in-error" : undefined}
+            onChange={(event) => setPassword(event.target.value)}
+            className="pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((current) => !current)}
+            aria-label={
+              showPassword ? signUpT("hidePassword") : signUpT("showPassword")
+            }
+            className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+          >
+            {showPassword ? (
+              <EyeOff aria-hidden="true" className="size-4" />
+            ) : (
+              <Eye aria-hidden="true" className="size-4" />
+            )}
+          </button>
+        </div>
       </div>
+
       {needsVerification ? (
-        <div className="flex flex-col gap-2">
-          <p role="alert" className="text-sm text-warning">
-            {t("emailNotVerified")}
-          </p>
+        <div
+          role="alert"
+          className="flex flex-col gap-3 rounded-md border border-warning/25 bg-warning-subtle p-4"
+        >
+          <p className="text-sm text-warning">{t("emailNotVerified")}</p>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onResendVerification}
             disabled={resendPending}
+            className="w-fit border-warning/30 bg-surface text-foreground"
           >
+            {resendPending ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 animate-spin motion-reduce:animate-none"
+              />
+            ) : null}
             {resendPending
               ? t("resendingVerification")
               : t("resendVerification")}
@@ -139,20 +185,30 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
           ) : null}
         </div>
       ) : null}
+
       {hasError ? (
-        <p className="text-sm text-destructive">{t("error")}</p>
+        <Alert id="sign-in-error" variant="danger" title={t("error")} />
       ) : null}
-      <Button type="submit" disabled={pending}>
+
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 animate-spin motion-reduce:animate-none"
+          />
+        ) : null}
         {t("signIn")}
       </Button>
-      <div className="flex justify-between text-sm text-neutral-500">
-        <Link href="/forgot-password" className="underline">
-          {t("forgot")}
+
+      <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+        {t("noAccount")}{" "}
+        <Link
+          href={signUpHref}
+          className="font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t("signUp")}
         </Link>
-        <Link href={signUpHref} className="underline">
-          {t("noAccount")}
-        </Link>
-      </div>
+      </p>
     </form>
   );
 }

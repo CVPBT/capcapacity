@@ -1,7 +1,9 @@
 "use client";
 
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,7 +31,11 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-5"
+      aria-busy={pending}
+    >
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">{t("email")}</Label>
         <Input
@@ -41,13 +47,26 @@ export default function ForgotPasswordForm() {
           onChange={(event) => setEmail(event.target.value)}
         />
       </div>
+
       {sent ? (
-        <p className="text-sm text-neutral-500">{t("checkEmail")}</p>
+        <Alert variant="info" role="status" title={t("checkEmail")} />
       ) : null}
-      <Button type="submit" disabled={pending}>
+
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 animate-spin motion-reduce:animate-none"
+          />
+        ) : null}
         {t("sendReset")}
       </Button>
-      <Link href="/sign-in" className="text-sm underline">
+
+      <Link
+        href="/sign-in"
+        className="inline-flex w-fit items-center gap-1.5 border-t border-border pt-4 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
         {t("signIn")}
       </Link>
     </form>

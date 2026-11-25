@@ -16,6 +16,7 @@ import {
   type ListingFormError,
   validateListingForm,
 } from "../validation";
+import { ListingQuota as ListingQuotaMeter } from "./listing-quota";
 import { ListingStatusBadge } from "./listing-status-badge";
 
 type Kind = "offer" | "need";
@@ -390,26 +391,26 @@ export default function ListingForm({
     );
 
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <Alert variant="info" title={t("archivedTitle")}>
           {t("archivedNotice")}
         </Alert>
 
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+        <section className="flex flex-col gap-4 border-y border-border py-5">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium">{initial.title}</p>
+            <h2 className="text-h3">{initial.title}</h2>
             <ListingStatusBadge status={initial.status} />
           </div>
           <p className="text-sm text-muted-foreground">
             {selected?.name ?? t("category")}
           </p>
           {initial.description ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="max-w-[65ch] text-sm leading-relaxed">
               {initial.description}
             </p>
           ) : null}
           {filledDefinitions.length > 0 ? (
-            <dl className="grid gap-2 sm:grid-cols-2">
+            <dl className="grid gap-x-8 gap-y-4 border-t border-border pt-4 sm:grid-cols-2">
               {filledDefinitions.map((definition) => (
                 <div key={definition.id} className="flex flex-col gap-0.5">
                   <dt className="text-xs text-muted-foreground">
@@ -422,16 +423,15 @@ export default function ListingForm({
               ))}
             </dl>
           ) : null}
-        </div>
-
-        <div>
-          <Link
-            href={listHref}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            {t("backToList")}
-          </Link>
-        </div>
+          <div className="pt-1">
+            <Link
+              href={listHref}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("backToList")}
+            </Link>
+          </div>
+        </section>
       </div>
     );
   }
@@ -445,12 +445,21 @@ export default function ListingForm({
         : t("saveDraft");
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      aria-busy={pending}
+      className="flex flex-col gap-8"
+    >
       {!initial && quota ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            {t("quota", { used: quota.used, limit: quota.limit })}
-          </p>
+          <div className="border-y border-border py-3">
+            <ListingQuotaMeter
+              used={quota.used}
+              limit={quota.limit}
+              label={t("quota", { used: quota.used, limit: quota.limit })}
+            />
+          </div>
           {quotaFull ? (
             <Alert
               variant="info"
@@ -473,147 +482,192 @@ export default function ListingForm({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="categoryId">{t("category")}</Label>
-        <Select
-          id="categoryId"
-          required
-          value={categoryId}
-          aria-invalid={errors.categoryId ? true : undefined}
-          aria-describedby={errors.categoryId ? "categoryId-error" : undefined}
-          onChange={(event) => requestCategoryChange(event.target.value)}
-        >
-          <option value="" disabled>
-            {isLoading ? "…" : t("chooseCategory")}
-          </option>
-          {categories?.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </Select>
-        {errors.categoryId ? (
-          <p id="categoryId-error" role="alert" className="text-sm text-danger">
-            {errorMessage(errors.categoryId)}
-          </p>
-        ) : null}
-      </div>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-10">
+        <div className="flex min-w-0 flex-col gap-7">
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="categoryId">{t("category")}</Label>
+              <Select
+                id="categoryId"
+                required
+                value={categoryId}
+                aria-invalid={errors.categoryId ? true : undefined}
+                aria-describedby={
+                  errors.categoryId ? "categoryId-error" : undefined
+                }
+                onChange={(event) => requestCategoryChange(event.target.value)}
+              >
+                <option value="" disabled>
+                  {isLoading ? "…" : t("chooseCategory")}
+                </option>
+                {categories?.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </Select>
+              {errors.categoryId ? (
+                <p
+                  id="categoryId-error"
+                  role="alert"
+                  className="text-sm text-danger"
+                >
+                  {errorMessage(errors.categoryId)}
+                </p>
+              ) : null}
+            </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="title">{t("title")}</Label>
-        <Input
-          id="title"
-          required
-          minLength={3}
-          maxLength={120}
-          value={title}
-          aria-invalid={errors.title ? true : undefined}
-          aria-describedby={errors.title ? "title-error" : undefined}
-          onChange={(event) => {
-            setTitle(event.target.value);
-            clearError("title");
-          }}
-        />
-        {errors.title ? (
-          <p id="title-error" role="alert" className="text-sm text-danger">
-            {errorMessage(errors.title)}
-          </p>
-        ) : null}
-      </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="title">{t("title")}</Label>
+              <Input
+                id="title"
+                required
+                minLength={3}
+                maxLength={120}
+                value={title}
+                aria-invalid={errors.title ? true : undefined}
+                aria-describedby={errors.title ? "title-error" : undefined}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  clearError("title");
+                }}
+              />
+              {errors.title ? (
+                <p
+                  id="title-error"
+                  role="alert"
+                  className="text-sm text-danger"
+                >
+                  {errorMessage(errors.title)}
+                </p>
+              ) : null}
+            </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="description">{t("description")}</Label>
-        <Textarea
-          id="description"
-          maxLength={5000}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="description">{t("description")}</Label>
+              <Textarea
+                id="description"
+                maxLength={5000}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </div>
+          </div>
 
-      {selected ? (
-        <fieldset className="flex flex-col gap-4">
-          <legend className="text-sm font-medium text-neutral-500">
-            {t("attributes")}
-          </legend>
-          {selected.attributeDefinitions.map((definition) => {
-            const fieldId = `attr-${definition.key}`;
-            const error = errors[fieldId];
+          {selected ? (
+            <fieldset className="flex flex-col gap-4 border-t border-border pt-6">
+              <legend className="text-sm font-semibold text-foreground">
+                {t("attributes")}
+              </legend>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {selected.attributeDefinitions.map((definition) => {
+                  const fieldId = `attr-${definition.key}`;
+                  const error = errors[fieldId];
 
-            return (
-              <div key={definition.id} className="flex flex-col gap-2">
-                <Label htmlFor={fieldId}>
-                  {definition.name}
-                  {definition.unit ? ` (${definition.unit})` : ""}
-                  {definition.isRequired ? (
-                    <span aria-hidden="true"> *</span>
-                  ) : null}
-                </Label>
-                {renderField(definition)}
-                {error ? (
-                  <p
-                    id={`${fieldId}-error`}
-                    role="alert"
-                    className="text-sm text-danger"
-                  >
-                    {errorMessage(error)}
-                  </p>
-                ) : null}
+                  return (
+                    <div
+                      key={definition.id}
+                      className={
+                        definition.dataType === "OBJECT"
+                          ? "flex flex-col gap-2 sm:col-span-2"
+                          : "flex flex-col gap-2"
+                      }
+                    >
+                      <Label htmlFor={fieldId}>
+                        {definition.name}
+                        {definition.unit ? ` (${definition.unit})` : ""}
+                        {definition.isRequired ? (
+                          <span aria-hidden="true"> *</span>
+                        ) : null}
+                      </Label>
+                      {renderField(definition)}
+                      {error ? (
+                        <p
+                          id={`${fieldId}-error`}
+                          role="alert"
+                          className="text-sm text-danger"
+                        >
+                          {errorMessage(error)}
+                        </p>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </fieldset>
-      ) : null}
+            </fieldset>
+          ) : null}
+        </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="status">{t("status")}</Label>
-        <Select
-          id="status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value as Status)}
-        >
-          <option value="DRAFT">{t("draft")}</option>
-          <option value="ACTIVE">{t("active")}</option>
-          <option value="PAUSED">{t("paused")}</option>
-        </Select>
-      </div>
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
+          <div className="flex flex-col gap-2 border-t border-border pt-5 lg:border-t-0 lg:pt-0">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="status">{t("status")}</Label>
+              <ListingStatusBadge status={status} />
+            </div>
+            <Select
+              id="status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as Status)}
+            >
+              <option value="DRAFT">{t("draft")}</option>
+              <option value="ACTIVE">{t("active")}</option>
+              <option value="PAUSED">{t("paused")}</option>
+            </Select>
+          </div>
 
-      {serverError === "quota" ? (
-        <Alert
-          variant="danger"
-          title={t("quotaReachedTitle")}
-          action={
+          {serverError === "quota" ? (
+            <Alert
+              variant="danger"
+              title={t("quotaReachedTitle")}
+              action={
+                <Link
+                  href={listHref}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "sm",
+                  })}
+                >
+                  {t("quotaCta")}
+                </Link>
+              }
+            >
+              {t("quotaReachedBody", {
+                limit: quota?.limit ?? 3,
+              })}
+            </Alert>
+          ) : null}
+          {serverError === "attributes" ? (
+            <Alert variant="danger" title={t("error")}>
+              {t("attributeServerError")}
+            </Alert>
+          ) : null}
+          {serverError === "generic" ? (
+            <Alert variant="danger" title={t("error")} />
+          ) : null}
+
+          <div className="flex flex-col gap-2 border-t border-border pt-5">
+            <Button type="submit" disabled={pending} className="w-full">
+              {pending ? t("saving") : submitLabel}
+            </Button>
             <Link
               href={listHref}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+              className={buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                className: "w-full",
+              })}
             >
-              {t("quotaCta")}
+              {t("backToList")}
             </Link>
-          }
-        >
-          {t("quotaReachedBody", {
-            limit: quota?.limit ?? 3,
-          })}
-        </Alert>
-      ) : null}
-      {serverError === "attributes" ? (
-        <Alert variant="danger" title={t("error")}>
-          {t("attributeServerError")}
-        </Alert>
-      ) : null}
-      {serverError === "generic" ? (
-        <Alert variant="danger" title={t("error")} />
-      ) : null}
-
-      <Button type="submit" disabled={pending}>
-        {pending ? t("saving") : submitLabel}
-      </Button>
+          </div>
+        </aside>
+      </div>
 
       <dialog
         ref={categoryDialogRef}
         aria-labelledby="category-change-title"
         aria-describedby="category-change-body"
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border bg-surface p-0 text-foreground shadow-lg backdrop:bg-neutral-950/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-border bg-surface p-0 text-foreground shadow-lg backdrop:bg-foreground/40"
         onClose={() => setPendingCategoryId(null)}
       >
         <div className="flex flex-col gap-4 p-5">

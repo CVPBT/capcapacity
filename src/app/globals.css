@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Tipografia */
+  /* Tipografia: display condensada para títulos, humanista para interface */
   --font-sans:
     var(--font-body-brand), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -18,29 +18,29 @@
     var(--font-display-brand), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --text-display: clamp(2.5rem, 5.5vw, 3.5rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.035em;
+  --text-display: clamp(2.75rem, 6.2vw, 4rem);
+  --text-display--line-height: 0.96;
+  --text-display--letter-spacing: -0.01em;
   --text-display--font-weight: 600;
-  --text-h1: 2.5rem;
-  --text-h1--line-height: 1.08;
-  --text-h1--letter-spacing: -0.03em;
+  --text-h1: clamp(2.25rem, 4.4vw, 2.875rem);
+  --text-h1--line-height: 1.02;
+  --text-h1--letter-spacing: -0.01em;
   --text-h1--font-weight: 600;
-  --text-h2: 1.75rem;
-  --text-h2--line-height: 1.16;
-  --text-h2--letter-spacing: -0.022em;
+  --text-h2: clamp(1.625rem, 2.6vw, 2rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.005em;
   --text-h2--font-weight: 600;
-  --text-h3: 1.25rem;
-  --text-h3--line-height: 1.3;
-  --text-h3--letter-spacing: -0.012em;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.25;
+  --text-h3--letter-spacing: 0em;
   --text-h3--font-weight: 600;
   --text-body: 1rem;
   --text-body--line-height: 1.6;
   --text-small: 0.875rem;
   --text-small--line-height: 1.5;
   --text-label: 0.75rem;
-  --text-label--line-height: 1.2;
-  --text-label--letter-spacing: 0.08em;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.01em;
   --text-label--font-weight: 600;
 
   /* Superfícies e texto */
@@ -77,6 +77,12 @@
   --color-destructive: var(--danger);
   --color-destructive-foreground: var(--primary-foreground);
 
+  /* Rodapé inverso */
+  --color-footer: var(--footer);
+  --color-footer-foreground: var(--footer-foreground);
+  --color-footer-muted: var(--footer-muted);
+  --color-footer-border: var(--footer-border);
+
   /* Linhas e foco */
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -100,7 +106,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Raios: pequenos e consistentes (4 / 6 / 8 / 12 / 16) */
+  /* Raios: escala curta e consistente (4 / 6 / 8 / 12 / 16) */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
@@ -109,70 +115,75 @@
   --radius-3xl: 1.25rem;
   --radius-4xl: 1.5rem;
 
-  /* Sombras tintadas a aço, nunca preto puro */
-  --shadow-xs: 0 1px 2px oklch(0.235 0.018 250 / 0.06);
-  --shadow-sm: 0 2px 6px -2px oklch(0.235 0.018 250 / 0.1);
-  --shadow-md: 0 12px 32px -16px oklch(0.235 0.018 250 / 0.22);
+  /* Sombras tintadas a grafite, nunca preto puro */
+  --shadow-xs: 0 1px 2px oklch(0.3 0.026 221 / 0.06);
+  --shadow-sm: 0 2px 8px -3px oklch(0.3 0.026 221 / 0.12);
+  --shadow-md: 0 16px 40px -24px oklch(0.3 0.026 221 / 0.3);
 }
 
 :root {
-  /* Primitivos: aço, papel, tinta e sinal */
+  /* Primitivos: grafite, névoa, papel, teal e âmbar */
   --paper: oklch(1 0 0);
-  --steel-50: oklch(0.982 0.003 240);
-  --steel-100: oklch(0.958 0.006 240);
-  --steel-200: oklch(0.885 0.006 245);
-  --steel-300: oklch(0.78 0.01 245);
-  --steel-500: oklch(0.65 0.012 245);
-  --steel-600: oklch(0.485 0.014 250);
-  --steel-800: oklch(0.4 0.075 243);
-  --steel-900: oklch(0.345 0.075 243);
-  --ink-900: oklch(0.235 0.018 250);
-  --signal-400: oklch(0.79 0.16 148);
-  --signal-900: oklch(0.22 0.045 150);
-  --green-600: oklch(0.49 0.11 154);
-  --amber-700: oklch(0.5 0.11 72);
-  --red-600: oklch(0.5 0.18 27);
+  --mist-50: oklch(0.967 0.004 157.2);
+  --mist-100: oklch(0.938 0.007 160.1);
+  --mist-200: oklch(0.893 0.011 167.8);
+  --mist-300: oklch(0.802 0.017 172.5);
+  --graphite-900: oklch(0.3 0.026 220.7);
+  --graphite-800: oklch(0.25 0.021 222.2);
+  --teal-500: oklch(0.48 0.07 189.8);
+  --teal-600: oklch(0.405 0.058 190.2);
+  --teal-100: oklch(0.898 0.021 185.5);
+  --amber-500: oklch(0.81 0.144 79.3);
+  --amber-700: oklch(0.473 0.095 76);
+  --green-600: oklch(0.48 0.077 162);
+  --red-600: oklch(0.501 0.178 28.7);
+  --slate-500: oklch(0.488 0.021 183.6);
 
   /* Semânticos */
-  --background: var(--steel-50);
-  --foreground: var(--ink-900);
+  --background: var(--mist-50);
+  --foreground: var(--graphite-900);
   --surface: var(--paper);
-  --surface-subtle: var(--steel-100);
-  --surface-inverse: var(--steel-800);
+  --surface-subtle: var(--mist-100);
+  --surface-inverse: var(--graphite-900);
   --card: var(--paper);
   --card-foreground: var(--foreground);
   --popover: var(--paper);
   --popover-foreground: var(--foreground);
-  --muted: var(--steel-100);
-  --muted-foreground: var(--steel-600);
+  --muted: var(--mist-100);
+  --muted-foreground: var(--slate-500);
 
-  --primary: var(--steel-800);
-  --primary-hover: var(--steel-900);
-  --primary-foreground: oklch(0.985 0.003 240);
-  --primary-muted: oklch(0.82 0.02 240);
-  --secondary: var(--steel-100);
+  --primary: var(--teal-500);
+  --primary-hover: var(--teal-600);
+  --primary-foreground: var(--paper);
+  --primary-muted: var(--teal-100);
+  --secondary: var(--mist-100);
   --secondary-foreground: var(--foreground);
-  --accent: var(--signal-400);
-  --accent-foreground: var(--signal-900);
-  --accent-subtle: oklch(0.96 0.045 148);
+  --accent: var(--amber-500);
+  --accent-foreground: var(--graphite-900);
+  --accent-subtle: oklch(0.966 0.025 86.9);
 
   --success: var(--green-600);
-  --success-subtle: oklch(0.955 0.038 154);
+  --success-subtle: oklch(0.948 0.015 158.2);
   --warning: var(--amber-700);
-  --warning-subtle: oklch(0.962 0.045 85);
+  --warning-subtle: oklch(0.96 0.035 87.1);
   --danger: var(--red-600);
-  --danger-subtle: oklch(0.958 0.03 27);
+  --danger-subtle: oklch(0.947 0.019 25.6);
 
-  --border: var(--steel-200);
-  --border-strong: var(--steel-300);
-  --input: var(--steel-500);
-  --ring: oklch(0.47 0.075 243);
+  --footer: var(--graphite-900);
+  --footer-foreground: var(--mist-50);
+  --footer-muted: oklch(0.767 0.017 176.9);
+  --footer-border: oklch(1 0 0 / 0.14);
 
-  --chart-1: oklch(0.4 0.075 243);
-  --chart-2: oklch(0.49 0.11 154);
-  --chart-3: oklch(0.79 0.16 148);
-  --chart-4: oklch(0.5 0.11 72);
-  --chart-5: oklch(0.65 0.012 245);
+  --border: var(--mist-200);
+  --border-strong: var(--mist-300);
+  --input: oklch(0.613 0.02 178.9);
+  --ring: var(--teal-500);
+
+  --chart-1: var(--teal-500);
+  --chart-2: var(--green-600);
+  --chart-3: var(--amber-500);
+  --chart-4: var(--graphite-900);
+  --chart-5: var(--slate-500);
 
   --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
@@ -188,7 +199,7 @@
   --gutter: clamp(1.25rem, 4vw, 2rem);
   --section-y: clamp(4.5rem, 8vw, 7rem);
   --container-max: 78rem;
-  --header-height: 4rem;
+  --header-height: 4.5rem;
   --card-padding: 1.5rem;
 }
 
@@ -205,6 +216,7 @@
     @apply bg-background font-sans text-foreground antialiased;
     font-size: var(--text-body);
     line-height: 1.6;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -213,6 +225,7 @@
   h4 {
     font-family: var(--font-display);
     font-weight: 600;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
@@ -223,8 +236,8 @@
   }
 
   ::selection {
-    background: var(--accent);
-    color: var(--accent-foreground);
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   :focus-visible {
@@ -254,10 +267,14 @@
   .label-tech {
     font-size: var(--text-label);
     font-weight: 600;
-    letter-spacing: 0.08em;
-    line-height: 1.2;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
     color: var(--muted-foreground);
+  }
+
+  /* Em superfícies inversas o anel de foco precisa de contraste próprio. */
+  .on-inverse {
+    --ring: var(--footer-foreground);
   }
 
   /* Grelha técnica usada apenas dentro do diagrama de fluxo, para alinhar

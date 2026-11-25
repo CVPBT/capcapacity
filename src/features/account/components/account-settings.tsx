@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import LocaleSwitcher from "@/components/locale-switcher";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "@/i18n/navigation";
@@ -43,24 +43,37 @@ type SessionItem = {
 };
 
 function Section({
+  id,
   icon: Icon,
   title,
   description,
   children,
 }: {
+  id: string;
   icon: typeof UserRound;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-4 border-t border-border py-6 first:border-t-0 first:pt-0 lg:grid-cols-[16rem_1fr] lg:gap-10">
-      <div className="flex flex-col gap-1">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="grid scroll-mt-24 gap-5 border-t border-border py-8 first:border-t-0 first:pt-0 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12"
+    >
+      <div className="flex flex-col gap-2">
+        <h2
+          id={`${id}-title`}
+          className="flex items-center gap-2.5 text-h3 text-foreground"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-sm border border-border bg-surface text-primary">
+            <Icon aria-hidden="true" className="size-3.5" />
+          </span>
           {title}
         </h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
       </div>
       <div className="min-w-0">{children}</div>
     </section>
@@ -81,63 +94,95 @@ export default function AccountSettings({
   const t = useTranslations("Account");
   const router = useRouter();
 
+  const sections = [
+    { id: "profile", label: t("profile.title") },
+    { id: "email", label: t("email.title") },
+    { id: "password", label: t("password.title") },
+    { id: "sessions", label: t("sessions.title") },
+    { id: "language", label: t("language.title") },
+    { id: "privacy", label: t("privacy.title") },
+  ];
+
   return (
-    <div className="flex flex-col">
-      <Section
-        icon={UserRound}
-        title={t("profile.title")}
-        description={t("profile.description")}
+    <div className="flex flex-col gap-8">
+      <nav
+        aria-label={t("title")}
+        className="-mx-5 flex gap-1 overflow-x-auto border-b border-border px-5 pb-3 sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
       >
-        <ProfileForm user={user} />
-      </Section>
+        {sections.map((section) => (
+          <a
+            key={section.id}
+            href={`#${section.id}`}
+            className="shrink-0 rounded-sm px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+          >
+            {section.label}
+          </a>
+        ))}
+      </nav>
 
-      <Section
-        icon={ShieldCheck}
-        title={t("email.title")}
-        description={t("email.description")}
-      >
-        <EmailSection user={user} />
-      </Section>
+      <div className="flex flex-col">
+        <Section
+          id="profile"
+          icon={UserRound}
+          title={t("profile.title")}
+          description={t("profile.description")}
+        >
+          <ProfileForm user={user} />
+        </Section>
 
-      <Section
-        icon={KeyRound}
-        title={t("password.title")}
-        description={t("password.description")}
-      >
-        <PasswordForm organizationId={organization?.id ?? null} />
-      </Section>
+        <Section
+          id="email"
+          icon={ShieldCheck}
+          title={t("email.title")}
+          description={t("email.description")}
+        >
+          <EmailSection user={user} />
+        </Section>
 
-      <Section
-        icon={Monitor}
-        title={t("sessions.title")}
-        description={t("sessions.description")}
-      >
-        <SessionsSection currentSessionId={currentSessionId} />
-      </Section>
+        <Section
+          id="password"
+          icon={KeyRound}
+          title={t("password.title")}
+          description={t("password.description")}
+        >
+          <PasswordForm organizationId={organization?.id ?? null} />
+        </Section>
 
-      <Section
-        icon={UserRound}
-        title={t("language.title")}
-        description={t("language.description")}
-      >
-        <LocaleSwitcher className="max-w-48" />
-      </Section>
+        <Section
+          id="sessions"
+          icon={Monitor}
+          title={t("sessions.title")}
+          description={t("sessions.description")}
+        >
+          <SessionsSection currentSessionId={currentSessionId} />
+        </Section>
 
-      <Section
-        icon={Download}
-        title={t("privacy.title")}
-        description={t("privacy.description")}
-      >
-        <PrivacySection
-          user={user}
-          organization={organization}
-          role={role}
-          onDeleted={() => {
-            router.push("/");
-            router.refresh();
-          }}
-        />
-      </Section>
+        <Section
+          id="language"
+          icon={UserRound}
+          title={t("language.title")}
+          description={t("language.description")}
+        >
+          <LocaleSwitcher className="max-w-48" />
+        </Section>
+
+        <Section
+          id="privacy"
+          icon={Download}
+          title={t("privacy.title")}
+          description={t("privacy.description")}
+        >
+          <PrivacySection
+            user={user}
+            organization={organization}
+            role={role}
+            onDeleted={() => {
+              router.push("/");
+              router.refresh();
+            }}
+          />
+        </Section>
+      </div>
     </div>
   );
 }
@@ -170,13 +215,18 @@ function ProfileForm({ user }: { user: AccountUser }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-4">
+    <form
+      onSubmit={onSubmit}
+      className="flex max-w-md flex-col gap-4"
+      aria-busy={pending}
+    >
       <div className="flex flex-col gap-2">
         <Label htmlFor="accountName">{t("profile.name")}</Label>
         <Input
           id="accountName"
           required
           maxLength={120}
+          autoComplete="name"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -321,7 +371,11 @@ function PasswordForm({ organizationId }: { organizationId: string | null }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-4">
+    <form
+      onSubmit={onSubmit}
+      className="flex max-w-md flex-col gap-4"
+      aria-busy={pending}
+    >
       <div className="flex flex-col gap-2">
         <Label htmlFor="currentPassword">{t("password.current")}</Label>
         <Input
@@ -569,7 +623,7 @@ function PrivacySection({
           <a
             href="/api/account/export"
             download
-            className="inline-flex h-8 items-center gap-2 rounded-sm border border-border-strong bg-surface px-3 text-[0.8125rem] font-medium text-foreground transition-colors hover:border-primary/35 hover:bg-surface-subtle"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <Download aria-hidden="true" className="size-4" />
             {t("privacy.export")}
@@ -577,18 +631,24 @@ function PrivacySection({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-danger/25 bg-danger-subtle p-4">
+      <div className="flex flex-col gap-4 rounded-md border border-danger/20 border-l-2 border-l-danger bg-danger-subtle/60 p-4 sm:p-5">
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold text-danger">
-            {t("privacy.deleteTitle")}
-          </h3>
-          <p className="text-sm text-danger/90">{t("privacy.deleteBody")}</p>
+          <h3 className="text-h3 text-danger">{t("privacy.deleteTitle")}</h3>
+          <p className="max-w-[65ch] text-sm leading-relaxed text-danger">
+            {t("privacy.deleteBody")}
+          </p>
           {organization && role === "owner" ? (
-            <p className="text-sm text-danger/90">{t("privacy.ownerNote")}</p>
+            <p className="max-w-[65ch] text-sm leading-relaxed text-danger">
+              {t("privacy.ownerNote")}
+            </p>
           ) : null}
         </div>
 
-        <form onSubmit={onDelete} className="flex flex-col gap-3">
+        <form
+          onSubmit={onDelete}
+          className="flex max-w-md flex-col gap-4"
+          aria-busy={pending}
+        >
           <div className="flex flex-col gap-2">
             <Label htmlFor="deleteConfirm">{t("privacy.confirmLabel")}</Label>
             <Input

@@ -1,14 +1,10 @@
 import "dotenv/config";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getPrisma } from "./client";
 
 // Teste de integração: requer PostgreSQL e corre via `pnpm test:integration`.
 // O setup garante que `DATABASE_URL` existe antes de chegar aqui.
 describe("catálogo na base de dados", () => {
-  afterAll(async () => {
-    await getPrisma().$disconnect();
-  });
-
   it("tem as categorias do seed com atributos", async () => {
     const prisma = getPrisma();
 

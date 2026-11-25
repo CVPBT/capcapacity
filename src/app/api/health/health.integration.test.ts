@@ -1,15 +1,10 @@
-import { afterAll, describe, expect, it } from "vitest";
-import { getPrisma } from "@/server/db/client";
+import { describe, expect, it } from "vitest";
 import { runHealthChecks } from "@/server/platform/health";
 import { databaseHealthReport } from "./readiness";
 
 // Integração: o readiness real contra PostgreSQL. Os route handlers são
 // exercitados no E2E (Playwright), que corre num pedido Next verdadeiro.
 describe("verificação de saúde com base de dados", () => {
-  afterAll(async () => {
-    await getPrisma().$disconnect();
-  });
-
   it("liveness não toca na base de dados", async () => {
     const report = await runHealthChecks({
       process: async () => {},

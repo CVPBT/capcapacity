@@ -168,12 +168,17 @@ export default function CompanyProfileForm({
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="label-tech">{t("eyebrow")}</p>
-          <h1 className="mt-1 text-h2">{t("editTitle")}</h1>
-          <p className="max-w-[60ch] text-sm text-muted-foreground">
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="h-px w-8 bg-accent" />
+            <p className="label-tech">{t("eyebrow")}</p>
+          </div>
+          <h2 className="max-w-[24ch] text-h1 text-balance">
+            {t("editTitle")}
+          </h2>
+          <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
             {t("subtitle")}
           </p>
         </div>
@@ -195,8 +200,9 @@ export default function CompanyProfileForm({
           id="company-profile-form"
           onSubmit={onSubmit}
           className="flex min-w-0 flex-col gap-4"
+          aria-busy={pending}
         >
-          <fieldset className="flex min-w-0 flex-col gap-4" disabled={!canEdit}>
+          <fieldset className="flex min-w-0 flex-col gap-2" disabled={!canEdit}>
             <legend className="sr-only">{t("editTitle")}</legend>
 
             <Section
@@ -443,11 +449,20 @@ export default function CompanyProfileForm({
                 <span className="text-muted-foreground">
                   {t("profileCompleteness")}
                 </span>
-                <span className="font-medium">{completeness}%</span>
+                <span className="font-medium tabular-nums">
+                  {completeness}%
+                </span>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-sm bg-surface-subtle">
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={completeness}
+                aria-label={t("profileCompleteness")}
+                className="mt-2 h-1.5 overflow-hidden rounded-sm bg-surface-subtle"
+              >
                 <span
-                  className="block h-full bg-success"
+                  className="block h-full bg-primary"
                   style={{ width: `${completeness}%` }}
                 />
               </div>
@@ -472,6 +487,7 @@ export default function CompanyProfileForm({
               icon={Radar}
               label={t("statsMatches")}
               value={stats.matches}
+              highlight
             />
             <Stat
               icon={Users}
@@ -497,17 +513,19 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5">
+    <section className="grid gap-5 border-t border-border py-7 first:border-t-0 first:pt-0 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-subtle text-muted-foreground">
+        <span className="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-primary">
           <Icon aria-hidden="true" className="size-4" />
         </span>
-        <div>
-          <h2 className="text-h3">{title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <div className="min-w-0">
+          <h3 className="text-h3">{title}</h3>
+          <p className="mt-1 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
         </div>
       </div>
-      {children}
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </section>
   );
 }
@@ -516,19 +534,42 @@ function Stat({
   icon: Icon,
   label,
   value,
+  highlight = false,
 }: {
   icon: typeof FileText;
   label: string;
   value: number;
+  highlight?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3.5 shadow-xs">
-      <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+    <div
+      className={
+        highlight
+          ? "flex flex-col gap-2 rounded-lg border border-accent bg-accent p-3.5 text-accent-foreground"
+          : "flex flex-col gap-2 rounded-lg border border-border bg-surface p-3.5"
+      }
+    >
+      <Icon
+        aria-hidden="true"
+        className={
+          highlight
+            ? "size-4 text-accent-foreground"
+            : "size-4 text-muted-foreground"
+        }
+      />
       <div>
-        <p className="font-heading text-xl leading-none font-semibold">
+        <p className="font-heading text-xl leading-none font-semibold tabular-nums">
           {value}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+        <p
+          className={
+            highlight
+              ? "mt-1 text-xs text-accent-foreground"
+              : "mt-1 text-xs text-muted-foreground"
+          }
+        >
+          {label}
+        </p>
       </div>
     </div>
   );

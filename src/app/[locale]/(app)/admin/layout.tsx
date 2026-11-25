@@ -27,17 +27,24 @@ export default async function AdminLayout({ children, params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex max-w-[65ch] flex-col gap-1">
-          <p className="label-tech">{t("eyebrow")}</p>
-          <h1 className="text-h2">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+      <header className="flex flex-col gap-4 border-b border-border pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="h-px w-8 bg-accent" />
+              <p className="label-tech">{t("eyebrow")}</p>
+            </div>
+            <h1 className="max-w-[22ch] text-h1 text-balance">{t("title")}</h1>
+          </div>
+          <p className="max-w-full rounded-md border border-border bg-surface px-3 py-2 text-xs break-all text-muted-foreground">
+            {t("signedInAs")}{" "}
+            <span className="font-medium text-foreground">
+              {session.user.email}
+            </span>
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t("signedInAs")}{" "}
-          <span className="font-medium text-foreground">
-            {session.user.email}
-          </span>
+        <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+          {t("subtitle")}
         </p>
       </header>
 

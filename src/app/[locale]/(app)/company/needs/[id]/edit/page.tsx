@@ -1,5 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { PageHeader } from "@/components/shared/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import ListingForm from "@/features/listings/components/listing-form";
 import { createCaller } from "@/server/api/caller";
 
@@ -12,12 +14,8 @@ export default async function EditNeedPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("editNeed")}</h1>
-      <Suspense
-        fallback={
-          <div className="h-40 animate-pulse rounded-md bg-neutral-100" />
-        }
-      >
+      <PageHeader eyebrow={t("needs")} title={t("editNeed")} titleAs="h2" />
+      <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>
         <EditContent params={params} />
       </Suspense>
     </div>
@@ -31,7 +29,7 @@ async function EditContent({ params }: Props) {
   const need = await caller.need.byIdMine({ needId: id }).catch(() => null);
 
   if (!need) {
-    return <p className="text-sm text-neutral-600">{t("notFound")}</p>;
+    return <p className="text-sm text-muted-foreground">{t("notFound")}</p>;
   }
 
   return (

@@ -117,7 +117,9 @@ test("o CTA do detalhe leva o visitante ao sign-in com next", async ({
 
     await page.goto(`/pt/offers/${offerId}`);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await page.getByRole("link", { name: "Entrar para desbloquear" }).click();
+    await page
+      .getByRole("link", { name: "Entrar para ver o contacto" })
+      .click();
 
     await expect(page).toHaveURL(
       new RegExp(`/pt/sign-in\\?next=%2Foffers%2F${offerId}$`),
@@ -270,7 +272,7 @@ test("o CTA da empresa encaminha para matches ou sign-in", async ({
     const visitorPage = await visitor.newPage();
     await visitorPage.goto(`/pt/companies/${slug}`);
     await visitorPage
-      .getByRole("link", { name: "Entrar para desbloquear" })
+      .getByRole("link", { name: "Entrar para ver o contacto" })
       .click();
     await expect(visitorPage).toHaveURL(
       new RegExp(`/pt/sign-in\\?next=%2Fcompanies%2F${slug}$`),

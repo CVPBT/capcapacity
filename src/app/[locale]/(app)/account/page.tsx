@@ -14,14 +14,17 @@ export default async function AccountPage({ params }: Props) {
   const t = await getTranslations("Account");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="label-tech">{t("eyebrow")}</p>
-        <h1 className="text-h2">{t("title")}</h1>
-        <p className="max-w-[65ch] text-sm text-muted-foreground">
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2 border-b border-border pb-6">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="h-px w-8 bg-accent" />
+          <p className="label-tech">{t("eyebrow")}</p>
+        </div>
+        <h1 className="max-w-[22ch] text-h1 text-balance">{t("title")}</h1>
+        <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
           {t("subtitle")}
         </p>
-      </div>
+      </header>
 
       <Suspense fallback={<AccountSkeleton />}>
         <AccountContent locale={locale} />
@@ -33,6 +36,7 @@ export default async function AccountPage({ params }: Props) {
 function AccountSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-hidden="true">
+      <Skeleton className="h-8 w-full max-w-xl" />
       <Skeleton className="h-40 w-full" />
       <Skeleton className="h-32 w-full" />
       <Skeleton className="h-52 w-full" />

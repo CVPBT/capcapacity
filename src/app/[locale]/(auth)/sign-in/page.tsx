@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import SignInForm from "@/features/auth/components/sign-in-form";
 
 // A página lê `searchParams` (verified/next); o login não precisa de ser
@@ -20,7 +21,7 @@ export default async function SignInPage({ searchParams }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t("signInTitle")}</h1>
+      <AuthPageHeader title={t("signInTitle")} />
       <SignInForm emailVerified={emailVerified} next={nextPath} />
     </div>
   );
