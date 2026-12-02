@@ -44,7 +44,10 @@ function vector(dimensions: number, seed = 1): number[] {
   );
 }
 
-async function createOrganization(name: string): Promise<string> {
+async function createOrganization(
+  name: string,
+  location?: string,
+): Promise<string> {
   const id = randomUUID();
 
   await db.organization.create({
@@ -52,6 +55,7 @@ async function createOrganization(name: string): Promise<string> {
       id,
       name,
       slug: `test-${randomUUID()}`,
+      ...(location ? { profile: { create: { location } } } : {}),
     },
   });
 
@@ -61,7 +65,12 @@ async function createOrganization(name: string): Promise<string> {
 
 async function createActiveOffer(
   organizationId: string,
-  overrides?: { title?: string; description?: string; status?: "DRAFT" },
+  overrides?: {
+    title?: string;
+    description?: string;
+    attributes?: Record<string, unknown>;
+    status?: "DRAFT";
+  },
 ) {
   const offer = await createOffer({
     db,
@@ -73,7 +82,10 @@ async function createActiveOffer(
       description:
         overrides?.description ??
         "Câmara frigorífica para paletes, temperatura controlada.",
-      attributes: { storageType: "Temperatura controlada", capacity: 200 },
+      attributes: overrides?.attributes ?? {
+        storageType: "Temperatura controlada",
+        capacity: 200,
+      },
       status: overrides?.status ?? "ACTIVE",
     },
   });
@@ -161,6 +173,36 @@ beforeAll(async () => {
             name: "Tipo de armazenagem",
             key: "storageType",
             dataType: "STRING",
+          },
+          {
+            name: "Tipo de produção",
+            key: "productionType",
+            dataType: "STRING",
+          },
+          {
+            name: "Capacidade",
+            key: "capacity",
+            dataType: "INTEGER",
+          },
+          {
+            name: "Materiais",
+            key: "materials",
+            dataType: "ARRAY",
+          },
+          {
+            name: "Certificações",
+            key: "certifications",
+            dataType: "ARRAY",
+          },
+          {
+            name: "Disponibilidade",
+            key: "availability",
+            dataType: "STRING",
+          },
+          {
+            name: "Temperatura controlada",
+            key: "temperatureControlled",
+            dataType: "BOOLEAN",
           },
         ],
       },
@@ -491,6 +533,88 @@ describe("pipeline de embeddings", () => {
         scope: "organization",
       }),
     ).rejects.toThrow(/organizationId/);
+  });
+
+  it("aplica filtros de perfil e JSONB dentro do CTE vetorial", async () => {
+    const filterType = `Tipo filtros ${randomUUID()}`;
+    const orgPorto = await createOrganization("Org filtros Porto", "Porto");
+    const orgLisboa = await createOrganization("Org filtros Lisboa", "Lisboa");
+
+    const frioPorto = await createActiveOffer(orgPorto, {
+      title: "Frio filtros Porto",
+      attributes: {
+        storageType: filterType,
+        capacity: 200,
+        certifications: ["ISO 9001"],
+        availability: "Imediata",
+        temperatureControlled: true,
+        materials: ["aço"],
+      },
+    });
+    const cortePorto = await createActiveOffer(orgPorto, {
+      title: "Corte filtros Porto",
+      attributes: {
+        productionType: "Corte laser",
+        capacity: 50,
+        materials: ["alumínio"],
+      },
+    });
+    const frioLisboa = await createActiveOffer(orgLisboa, {
+      title: "Frio filtros Lisboa",
+      attributes: {
+        storageType: filterType,
+        capacity: 500,
+        certifications: ["ISO 14001"],
+        temperatureControlled: false,
+      },
+    });
+
+    for (const offer of [frioPorto, cortePorto, frioLisboa]) {
+      await insertEmbeddingDirect({
+        kind: "offer",
+        listingId: offer.id,
+        organizationId: offer.organizationId,
+      });
+    }
+
+    const base = {
+      db,
+      kind: "offer" as const,
+      queryEmbedding: vector(config.dimensions, 42),
+      model: config.model,
+      dimensions: config.dimensions,
+      limit: 100,
+      categoryId,
+      scope: "public" as const,
+    };
+
+    async function idsFor(
+      filters: Parameters<typeof vectorSearch>[0]["filters"],
+    ) {
+      const result = await vectorSearch({ ...base, filters });
+      return result.items.map((item) => item.id).sort();
+    }
+
+    expect(await idsFor({ location: "Porto" })).toEqual(
+      [frioPorto.id, cortePorto.id].sort(),
+    );
+    expect(await idsFor({ type: filterType })).toEqual(
+      [frioPorto.id, frioLisboa.id].sort(),
+    );
+    expect(await idsFor({ material: "aço" })).toEqual([frioPorto.id]);
+    expect(await idsFor({ minCapacity: 300 })).toEqual([frioLisboa.id]);
+    expect(await idsFor({ certifications: ["ISO 9001"] })).toEqual([
+      frioPorto.id,
+    ]);
+    expect(await idsFor({ temperature: true })).toEqual([frioPorto.id]);
+    expect(await idsFor({ availability: "Imediata" })).toEqual([frioPorto.id]);
+    expect(
+      await idsFor({
+        location: "Porto",
+        type: filterType,
+        minCapacity: 100,
+      }),
+    ).toEqual([frioPorto.id]);
   });
 
   it("remove embeddings em cascata quando a listagem é apagada", async () => {

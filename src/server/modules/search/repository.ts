@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { ParsedSearchQuery } from "./query";
+import { capacityValueSql, filterClause } from "./sql-filters";
 import {
   emptySearchFacets,
   type SearchFacets,
@@ -109,117 +110,13 @@ const fullTextDocument = Prisma.sql`(
   setweight(to_tsvector('portuguese', public.immutable_unaccent(coalesce(o."description", ''))), 'B')
 )`;
 
-/**
- * Chaves numéricas usadas para capacidade/área. A lista é constante e o
- * fragmento SQL usa literais (nunca input do utilizador) para que o planner
- * possa casar os índices de expressão criados na migração.
- */
-const CAPACITY_KEYS = [
-  "monthlyCapacity",
-  "availableArea",
-  "capacity",
-  "quantity",
-  "quantityAvailable",
-  "storageCapacity",
-  "dailyCapacity",
-] as const;
-
-function numericAttributeSql(key: (typeof CAPACITY_KEYS)[number]): Prisma.Sql {
-  const literal = Prisma.raw(`'${key}'`);
-
-  return Prisma.sql`CASE
-    WHEN jsonb_typeof(o."attributes"->${literal}) = 'number'
-      THEN (o."attributes"->>${literal})::numeric
-    WHEN (o."attributes"->>${literal}) ~ '^[0-9]+([.][0-9]+)?$'
-      THEN (o."attributes"->>${literal})::numeric
-    ELSE NULL
-  END`;
-}
-
-const capacityValueSql = Prisma.sql`COALESCE(${Prisma.join(
-  CAPACITY_KEYS.map(numericAttributeSql),
-  ", ",
-)})`;
-
-/**
- * Condições dos filtros server-side. Todas as comparações são parametrizadas;
- * só os nomes das chaves e operadores são fragmentos constantes.
- */
-function buildFilterConditions(filters: SearchListingFilters): Prisma.Sql[] {
-  const conditions: Prisma.Sql[] = [];
-
-  if (filters.location) {
-    conditions.push(Prisma.sql`EXISTS (
-      SELECT 1
-      FROM "company_profiles" p
-      WHERE p."organizationId" = o."organizationId"
-        AND lower(p."location") = lower(${filters.location})
-    )`);
-  }
-
-  if (filters.type) {
-    conditions.push(Prisma.sql`(
-      o."attributes"->>'productionType' = ${filters.type}
-      OR o."attributes"->>'storageType' = ${filters.type}
-      OR o."attributes"->>'equipmentType' = ${filters.type}
-    )`);
-  }
-
-  if (filters.material) {
-    conditions.push(
-      Prisma.sql`(o."attributes"->'materials') @> ${JSON.stringify([
-        filters.material,
-      ])}::jsonb`,
-    );
-  }
-
-  if (filters.minCapacity !== undefined) {
-    conditions.push(
-      Prisma.sql`${capacityValueSql} >= ${filters.minCapacity}::numeric`,
-    );
-  }
-
-  if (filters.certifications && filters.certifications.length > 0) {
-    const certifications = filters.certifications.map(
-      (certification) =>
-        Prisma.sql`(o."attributes"->'certifications') @> ${JSON.stringify([
-          certification,
-        ])}::jsonb`,
-    );
-
-    conditions.push(Prisma.sql`(${Prisma.join(certifications, " OR ")})`);
-  }
-
-  if (filters.temperature) {
-    conditions.push(
-      Prisma.sql`o."attributes"->>'temperatureControlled' = 'true'`,
-    );
-  }
-
-  if (filters.availability) {
-    conditions.push(
-      Prisma.sql`o."attributes"->>'availability' = ${filters.availability}`,
-    );
-  }
-
-  return conditions;
-}
-
-function filterClause(filters: SearchListingFilters): Prisma.Sql {
-  const conditions = buildFilterConditions(filters);
-
-  return conditions.length > 0
-    ? Prisma.sql`AND ${Prisma.join(conditions, " AND ")}`
-    : Prisma.empty;
-}
-
 function orderByFor(sort: SearchSort): Prisma.Sql {
   switch (sort) {
     case "capacity":
       // COALESCE escolhe a primeira chave numérica disponível (capacidade ou
       // área); nulls ficam no fim para não parecerem "maiores".
       return Prisma.sql`
-        ${capacityValueSql} DESC NULLS LAST,
+        ${capacityValueSql("o")} DESC NULLS LAST,
         o."publishedAt" DESC NULLS LAST,
         o."id" ASC
       `;
@@ -278,7 +175,7 @@ async function countBrowseListings(args: {
     CROSS JOIN (SELECT ${categoryId ?? null}::text AS category_id) f
     WHERE o."status" = 'ACTIVE'
       AND (f.category_id IS NULL OR o."categoryId" = f.category_id)
-      ${filterClause(filters)}
+      ${filterClause(filters, "o")}
   `);
 
   return Number(rows[0]?.total ?? 0);
@@ -305,7 +202,7 @@ export async function browseListings(args: {
       CROSS JOIN (SELECT ${categoryId ?? null}::text AS category_id) f
       WHERE o."status" = 'ACTIVE'
         AND (f.category_id IS NULL OR o."categoryId" = f.category_id)
-        ${filterClause(filters)}
+        ${filterClause(filters, "o")}
       ORDER BY ${orderByFor(effectiveSort)}
       LIMIT ${limit + 1}
       OFFSET ${offset}
@@ -347,7 +244,7 @@ export async function countSearchListings(args: {
     CROSS JOIN params p
     WHERE o."status" = 'ACTIVE'
       AND (p.category_id IS NULL OR o."categoryId" = p.category_id)
-      ${filterClause(filters)}
+      ${filterClause(filters, "o")}
       AND (
         ${fullTextDocument} @@ p.tsq
         OR public.immutable_unaccent(lower(o."title")) % p.qn
@@ -379,7 +276,7 @@ export async function searchListings(args: {
   const table = tableFor(kind);
   const groupBy =
     sort === "capacity"
-      ? Prisma.sql`c.id, o."id", o."title", o."createdAt", o."publishedAt", p.qn, ${capacityValueSql}`
+      ? Prisma.sql`c.id, o."id", o."title", o."createdAt", o."publishedAt", p.qn, ${capacityValueSql("o")}`
       : Prisma.sql`c.id, o."id", o."title", o."createdAt", o."publishedAt", p.qn`;
 
   const [rows, total] = await Promise.all([
@@ -399,7 +296,7 @@ export async function searchListings(args: {
         CROSS JOIN params p
         WHERE o."status" = 'ACTIVE'
           AND (p.category_id IS NULL OR o."categoryId" = p.category_id)
-          ${filterClause(filters)}
+          ${filterClause(filters, "o")}
           AND ${fullTextDocument} @@ p.tsq
 
         UNION ALL
@@ -412,7 +309,7 @@ export async function searchListings(args: {
         CROSS JOIN params p
         WHERE o."status" = 'ACTIVE'
           AND (p.category_id IS NULL OR o."categoryId" = p.category_id)
-          ${filterClause(filters)}
+          ${filterClause(filters, "o")}
           AND public.immutable_unaccent(lower(o."title")) % p.qn
       )
       SELECT c.id

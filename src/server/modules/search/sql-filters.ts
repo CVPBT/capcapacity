@@ -1,0 +1,137 @@
+import { Prisma } from "@/generated/prisma/client";
+import type { SearchListingFilters } from "./types";
+
+/**
+ * Aliases usados pelas queries de pesquisa. O alias faz parte do SQL gerado,
+ * por isso é uma união fechada — nunca vem de input do utilizador.
+ */
+export type ListingAlias = "o" | "listing";
+
+/**
+ * Chaves numéricas usadas para capacidade/área. A lista é constante e o
+ * fragmento SQL usa literais (nunca input do utilizador) para que o planner
+ * possa casar os índices de expressão criados na migração.
+ */
+export const CAPACITY_KEYS = [
+  "monthlyCapacity",
+  "availableArea",
+  "capacity",
+  "quantity",
+  "quantityAvailable",
+  "storageCapacity",
+  "dailyCapacity",
+] as const;
+
+function attributesSql(alias: ListingAlias): Prisma.Sql {
+  return Prisma.sql`${Prisma.raw(alias)}."attributes"`;
+}
+
+function organizationIdSql(alias: ListingAlias): Prisma.Sql {
+  return Prisma.sql`${Prisma.raw(alias)}."organizationId"`;
+}
+
+function numericAttributeSql(
+  alias: ListingAlias,
+  key: (typeof CAPACITY_KEYS)[number],
+): Prisma.Sql {
+  const attributes = attributesSql(alias);
+  const literal = Prisma.raw(`'${key}'`);
+
+  return Prisma.sql`CASE
+    WHEN jsonb_typeof(${attributes}->${literal}) = 'number'
+      THEN (${attributes}->>${literal})::numeric
+    WHEN (${attributes}->>${literal}) ~ '^[0-9]+([.][0-9]+)?$'
+      THEN (${attributes}->>${literal})::numeric
+    ELSE NULL
+  END`;
+}
+
+export function capacityValueSql(alias: ListingAlias): Prisma.Sql {
+  return Prisma.sql`COALESCE(${Prisma.join(
+    CAPACITY_KEYS.map((key) => numericAttributeSql(alias, key)),
+    ", ",
+  )})`;
+}
+
+/**
+ * Condições dos filtros server-side. Todas as comparações são parametrizadas;
+ * só os nomes das chaves, aliases e operadores são fragmentos constantes.
+ *
+ * A mesma função é usada pelo caminho lexical (`repository.ts`) e pelo
+ * vetorial (`vector.ts`), para que os dois conjuntos de candidatos respeitem
+ * exatamente os mesmos filtros antes da fusão RRF.
+ */
+export function buildFilterConditions(
+  filters: SearchListingFilters,
+  alias: ListingAlias,
+): Prisma.Sql[] {
+  const conditions: Prisma.Sql[] = [];
+  const attributes = attributesSql(alias);
+
+  if (filters.location) {
+    conditions.push(Prisma.sql`EXISTS (
+      SELECT 1
+      FROM "company_profiles" p
+      WHERE p."organizationId" = ${organizationIdSql(alias)}
+        AND lower(p."location") = lower(${filters.location})
+    )`);
+  }
+
+  if (filters.type) {
+    conditions.push(Prisma.sql`(
+      ${attributes}->>'productionType' = ${filters.type}
+      OR ${attributes}->>'storageType' = ${filters.type}
+      OR ${attributes}->>'equipmentType' = ${filters.type}
+    )`);
+  }
+
+  if (filters.material) {
+    conditions.push(
+      Prisma.sql`(${attributes}->'materials') @> ${JSON.stringify([
+        filters.material,
+      ])}::jsonb`,
+    );
+  }
+
+  if (filters.minCapacity !== undefined) {
+    conditions.push(
+      Prisma.sql`${capacityValueSql(alias)} >= ${filters.minCapacity}::numeric`,
+    );
+  }
+
+  if (filters.certifications && filters.certifications.length > 0) {
+    const certifications = filters.certifications.map(
+      (certification) =>
+        Prisma.sql`(${attributes}->'certifications') @> ${JSON.stringify([
+          certification,
+        ])}::jsonb`,
+    );
+
+    conditions.push(Prisma.sql`(${Prisma.join(certifications, " OR ")})`);
+  }
+
+  if (filters.temperature) {
+    conditions.push(
+      Prisma.sql`${attributes}->>'temperatureControlled' = 'true'`,
+    );
+  }
+
+  if (filters.availability) {
+    conditions.push(
+      Prisma.sql`${attributes}->>'availability' = ${filters.availability}`,
+    );
+  }
+
+  return conditions;
+}
+
+export function filterClause(
+  filters: SearchListingFilters,
+  alias: ListingAlias,
+): Prisma.Sql {
+  const conditions = buildFilterConditions(filters, alias);
+
+  return conditions.length > 0
+    ? Prisma.sql`AND ${Prisma.join(conditions, " AND ")}`
+    : Prisma.empty;
+}

@@ -7,6 +7,7 @@ import {
 } from "@/server/modules/embeddings/provider";
 import type { ListingKind } from "@/server/modules/embeddings/types";
 import { reciprocalRankFusion } from "@/server/modules/search/rrf";
+import type { SearchListingFilters } from "@/server/modules/search/types";
 import {
   vectorSearch as defaultVectorSearch,
   type VectorSearchArgs,
@@ -77,6 +78,7 @@ export type HybridSearchArgs = {
   limit: number;
   categoryId?: string | null;
   organizationId?: string | null;
+  filters?: SearchListingFilters;
   scope?: "public" | "organization";
   lexicalLimit?: number;
   vectorLimit?: number;
@@ -228,6 +230,7 @@ export async function hybridSearch(
       limit: vectorLimit,
       categoryId: args.categoryId,
       organizationId: args.organizationId,
+      filters: args.filters,
       scope: args.scope,
     }),
   ]);

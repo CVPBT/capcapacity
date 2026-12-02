@@ -120,6 +120,37 @@ describe("hybridSearch", () => {
     expect(result.items[1]?.vectorRank).toBeNull();
   });
 
+  it("propaga filtros estruturados para o vector search", async () => {
+    const filters = {
+      location: "Porto",
+      minCapacity: 100,
+      certifications: ["ISO 9001"],
+    };
+    const captured: VectorSearchArgs[] = [];
+
+    const result = await hybridSearch({
+      db,
+      kind: "offer",
+      query: "frio",
+      model: "model",
+      dimensions: 384,
+      limit: 10,
+      filters,
+      lexicalSearch: async () => [{ id: "a" }],
+      vectorSearchFn: async (args) => {
+        captured.push(args);
+        return vectorResult(args, ["a", "b"]);
+      },
+      queryEmbedding: embedding,
+      vectorEnabled: true,
+      hybridEnabled: true,
+    });
+
+    expect(captured).toHaveLength(1);
+    expect(captured[0]?.filters).toEqual(filters);
+    expect(result.system).toBe("hybrid");
+  });
+
   it("degrada para lexical quando o SQL vetorial falha", async () => {
     const result = await hybridSearch({
       db,

@@ -5,6 +5,8 @@ import {
   toVectorLiteral,
 } from "@/server/modules/embeddings/provider";
 import type { ListingKind } from "@/server/modules/embeddings/types";
+import { filterClause } from "./sql-filters";
+import type { SearchListingFilters } from "./types";
 
 export type VectorScope = "public" | "organization";
 
@@ -17,6 +19,7 @@ export type VectorSearchArgs = {
   limit: number;
   categoryId?: string | null;
   organizationId?: string | null;
+  filters?: SearchListingFilters;
   scope?: VectorScope;
 };
 
@@ -92,8 +95,9 @@ function vectorType(dimensions: number): Prisma.Sql {
 /**
  * Pesquisa vetorial exata (sem HNSW), apenas listagens `ACTIVE`.
  *
- * - filtros de categoria/organização ficam **dentro** do CTE, para não
- *   desperdiçar candidatos;
+ * - filtros de categoria, organização e JSONB ficam **dentro** do CTE, para
+ *   não desperdiçar candidatos e para que a fusão com o lexical compare
+ *   conjuntos que respeitam as mesmas restrições;
  * - projeção pública: nunca devolve `embedding`, contactos, metadata da
  *   organização ou notas internas;
  * - `scope="organization"` obriga a `organizationId` e filtra no SQL;
@@ -116,6 +120,7 @@ export async function vectorSearch(
   const organizationId =
     scope === "organization" ? (args.organizationId ?? null) : null;
   const categoryId = args.categoryId ?? null;
+  const filters = args.filters ?? {};
   const limit = clampLimit(args.limit);
   const literal = toVectorLiteral(args.queryEmbedding);
   const type = vectorType(dimensions);
@@ -154,6 +159,7 @@ export async function vectorSearch(
         AND listing."status" = 'ACTIVE'
         AND (${categoryId}::text IS NULL OR listing."categoryId" = ${categoryId}::text)
         AND (${organizationId}::text IS NULL OR listing."organizationId" = ${organizationId}::text)
+        ${filterClause(filters, "listing")}
     )
     SELECT *
     FROM candidates

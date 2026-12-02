@@ -10,7 +10,6 @@ import {
   buildSearchQuery,
   decodeSearchCursor,
   encodeSearchCursor,
-  hasListingFilters,
   InvalidSearchCursorError,
   normalizeListingFilters,
   resolveSort,
@@ -27,6 +26,7 @@ import {
   emptySearchFacets,
   SEARCH_DEFAULT_LIMIT,
   SEARCH_MAX_OFFSET,
+  type SearchListingFilters,
   type SearchListingsInput,
   type SearchListingsPage,
 } from "./types";
@@ -56,10 +56,12 @@ async function searchHybridPage(args: {
   rawQuery: string;
   parsedQuery: ReturnType<typeof buildSearchQuery>;
   categoryId?: string;
+  filters: SearchListingFilters;
   limit: number;
   offset: number;
 }): Promise<RepositoryPage> {
   const { db, kind, rawQuery, parsedQuery, categoryId, limit, offset } = args;
+  const { filters } = args;
   const config = getEmbeddingConfig();
   const candidateLimit = Math.min(offset + limit + 1, SEARCH_MAX_OFFSET);
 
@@ -72,6 +74,7 @@ async function searchHybridPage(args: {
       dimensions: config.dimensions,
       limit: candidateLimit,
       categoryId,
+      filters,
       scope: "public",
       lexicalLimit: Math.min(
         Math.max(candidateLimit * 4, 20),
@@ -87,6 +90,7 @@ async function searchHybridPage(args: {
           kind,
           query: parsedQuery,
           categoryId,
+          filters,
           limit: lexicalLimit,
           offset: 0,
           sort: "relevance",
@@ -100,6 +104,7 @@ async function searchHybridPage(args: {
       kind,
       query: parsedQuery,
       categoryId,
+      filters,
     }),
   ]);
 
@@ -188,11 +193,11 @@ export async function searchListings(args: {
   let page: RepositoryPage;
 
   if (hasQuery && query.hasFullText) {
-    // Com filtros explícitos, o caminho SQL lexical é a fonte de verdade: o
-    // vector search não recebe os filtros JSONB e poderia devolver itens que
-    // não os cumprem. O híbrido fica reservado à relevância sem filtros.
+    // O caminho vetorial recebe os mesmos filtros JSONB/perfil que o lexical
+    // (ver `sql-filters.ts`), para que a fusão RRF compare candidatos que
+    // cumprem as mesmas restrições. Só a ordenação por relevância é híbrida;
+    // os restantes sorts continuam a usar o SQL lexical.
     const hybridEnabled =
-      !hasListingFilters(filters) &&
       sort === "relevance" &&
       isVectorSearchEnabled() &&
       isHybridSearchEnabled();
@@ -205,6 +210,7 @@ export async function searchListings(args: {
           rawQuery,
           parsedQuery: query,
           categoryId: input.categoryId,
+          filters,
           limit,
           offset,
         });
