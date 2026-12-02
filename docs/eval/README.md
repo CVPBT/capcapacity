@@ -1,5 +1,7 @@
 # Avaliação da pesquisa (golden set)
 
+> Avaliação do sinal semântico no matching offer↔need: [matching.md](./matching.md).
+
 `golden-set.v1.json` é o conjunto canónico da variante local (PC fraco): **40 consultas**, 5 por classe (`synonym`, `typo_accent`, `code`, `number_unit`, `negation`, `intent`, `cross_lingual`, `category`).
 
 ## Estado dos julgamentos

@@ -4,11 +4,15 @@ import {
   type ProtectedContact,
   parseProtectedContact,
 } from "@/server/modules/contacts/parse";
+import { getEmbeddingConfig } from "@/server/modules/embeddings/config";
+import { loadEmbeddingVectors } from "@/server/modules/embeddings/vectors";
+import { isMatchingSemanticEnabled } from "./config";
 import {
   type MatchExplanation,
   type ScoringDefinition,
   scorePair,
 } from "./score";
+import { compareMatchRanking, cosineSimilarity } from "./semantic";
 
 type Db = PrismaClient;
 
@@ -48,6 +52,8 @@ export type MatchItem = {
   coverageScore: number;
   confidenceScore: number;
   rankingScore: number;
+  /** Desempate semântico opcional (`MATCHING_SEMANTIC_ENABLED`). */
+  semanticScore?: number | null;
   explanation: MatchExplanation;
   contact: ProtectedContact | null;
 };
@@ -308,12 +314,39 @@ export async function listMatches(args: {
     }
   }
 
-  results.sort(
-    (a, b) =>
-      b.rankingScore - a.rankingScore ||
-      b.compatibilityScore - a.compatibilityScore ||
-      b.confidenceScore - a.confidenceScore,
-  );
+  const semanticEnabled = isMatchingSemanticEnabled();
+
+  if (semanticEnabled && results.length > 1) {
+    const config = getEmbeddingConfig();
+    const [offerVectors, needVectors] = await Promise.all([
+      loadEmbeddingVectors({
+        db,
+        kind: "offer",
+        ids: [...new Set(results.map((item) => item.offerId))],
+        model: config.model,
+        dimensions: config.dimensions,
+      }),
+      loadEmbeddingVectors({
+        db,
+        kind: "need",
+        ids: [...new Set(results.map((item) => item.needId))],
+        model: config.model,
+        dimensions: config.dimensions,
+      }),
+    ]);
+
+    for (const item of results) {
+      const offerVector = offerVectors.get(item.offerId);
+      const needVector = needVectors.get(item.needId);
+
+      item.semanticScore =
+        offerVector && needVector
+          ? cosineSimilarity(offerVector, needVector)
+          : null;
+    }
+  }
+
+  results.sort((a, b) => compareMatchRanking(a, b, semanticEnabled));
 
   return results;
 }

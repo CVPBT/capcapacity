@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/server/db/client";
+import { toVectorLiteral } from "@/server/modules/embeddings/provider";
 import { listMatches } from "@/server/modules/matching/service";
 
 const db = getPrisma();
@@ -65,6 +67,47 @@ async function createPair(
   });
 
   return { offer, need };
+}
+
+async function insertEmbedding(args: {
+  kind: "offer" | "need";
+  listingId: string;
+  organizationId: string;
+  model: string;
+  dimensions: number;
+  vector: readonly number[];
+}): Promise<void> {
+  const table =
+    args.kind === "offer"
+      ? Prisma.raw('"offer_embeddings"')
+      : Prisma.raw('"need_embeddings"');
+  const foreignKey =
+    args.kind === "offer" ? Prisma.raw('"offerId"') : Prisma.raw('"needId"');
+
+  await db.$executeRaw(Prisma.sql`
+    INSERT INTO ${table} (
+      ${foreignKey},
+      "organizationId",
+      "model",
+      "modelRevision",
+      "dimensions",
+      "contentHash",
+      "embedding",
+      "createdAt",
+      "updatedAt"
+    )
+    VALUES (
+      ${args.listingId},
+      ${args.organizationId},
+      ${args.model},
+      ${"test-revision"},
+      ${args.dimensions},
+      ${"b".repeat(64)},
+      ${toVectorLiteral(args.vector)}::vector(${Prisma.raw(String(args.dimensions))}),
+      now(),
+      now()
+    )
+  `);
 }
 
 beforeAll(async () => {
@@ -287,5 +330,148 @@ describe("relevância das correspondências", () => {
     );
 
     expect(completeIndex).toBeLessThan(sparseIndex);
+  });
+
+  it("desempata scores iguais por cosine quando a flag está ligada", async () => {
+    const previous = {
+      model: process.env.EMBEDDING_MODEL,
+      dimensions: process.env.EMBEDDING_DIMENSIONS,
+      flag: process.env.MATCHING_SEMANTIC_ENABLED,
+    };
+    const model = `test-matching-semantic-${randomUUID()}`;
+    const dimensions = 384;
+
+    process.env.EMBEDDING_MODEL = model;
+    process.env.EMBEDDING_DIMENSIONS = String(dimensions);
+    process.env.MATCHING_SEMANTIC_ENABLED = "true";
+
+    try {
+      const category = await db.category.create({
+        data: {
+          name: "Categoria desempate",
+          slug: `test-${randomUUID()}`,
+          attributeDefinitions: {
+            create: [
+              {
+                name: "Capacidade",
+                key: "capacity",
+                dataType: "NUMBER",
+                isRequired: true,
+              },
+            ],
+          },
+        },
+      });
+      createdCategoryIds.push(category.id);
+
+      const ownOrg = await createOrganization("Empresa desempate", {
+        name: "",
+        email: "",
+        phone: "",
+      });
+      const closeOrg = await createOrganization("Empresa próxima", {
+        name: "",
+        email: "",
+        phone: "",
+      });
+      const farOrg = await createOrganization("Empresa distante", {
+        name: "",
+        email: "",
+        phone: "",
+      });
+
+      const offer = await db.offer.create({
+        data: {
+          organizationId: ownOrg,
+          categoryId: category.id,
+          title: "Oferta desempate",
+          attributes: { capacity: 100 },
+          status: "ACTIVE",
+        },
+      });
+      const closeNeed = await db.need.create({
+        data: {
+          organizationId: closeOrg,
+          categoryId: category.id,
+          title: "Necessidade próxima",
+          attributes: { capacity: 100 },
+          status: "ACTIVE",
+        },
+      });
+      const farNeed = await db.need.create({
+        data: {
+          organizationId: farOrg,
+          categoryId: category.id,
+          title: "Necessidade distante",
+          attributes: { capacity: 100 },
+          status: "ACTIVE",
+        },
+      });
+
+      const unit = Array.from({ length: dimensions }, (_, index) =>
+        index === 0 ? 1 : 0,
+      );
+      const orthogonal = Array.from({ length: dimensions }, (_, index) =>
+        index === 1 ? 1 : 0,
+      );
+
+      await insertEmbedding({
+        kind: "offer",
+        listingId: offer.id,
+        organizationId: ownOrg,
+        model,
+        dimensions,
+        vector: unit,
+      });
+      await insertEmbedding({
+        kind: "need",
+        listingId: closeNeed.id,
+        organizationId: closeOrg,
+        model,
+        dimensions,
+        vector: unit,
+      });
+      await insertEmbedding({
+        kind: "need",
+        listingId: farNeed.id,
+        organizationId: farOrg,
+        model,
+        dimensions,
+        vector: orthogonal,
+      });
+
+      const matches = await listMatches({
+        db,
+        organizationId: ownOrg,
+        scope: "offer",
+        offerId: offer.id,
+      });
+
+      expect(matches.map((match) => match.needId)).toEqual([
+        closeNeed.id,
+        farNeed.id,
+      ]);
+      expect(matches[0]?.rankingScore).toBe(matches[1]?.rankingScore);
+      expect(matches[0]?.semanticScore).toBeCloseTo(1);
+      expect(matches[1]?.semanticScore).toBeCloseTo(0);
+    } finally {
+      if (previous.model === undefined) {
+        delete process.env.EMBEDDING_MODEL;
+      } else {
+        process.env.EMBEDDING_MODEL = previous.model;
+      }
+
+      if (previous.dimensions === undefined) {
+        delete process.env.EMBEDDING_DIMENSIONS;
+      } else {
+        process.env.EMBEDDING_DIMENSIONS = previous.dimensions;
+      }
+
+      if (previous.flag === undefined) {
+        delete process.env.MATCHING_SEMANTIC_ENABLED;
+      } else {
+        process.env.MATCHING_SEMANTIC_ENABLED = previous.flag;
+      }
+    }
   });
 });

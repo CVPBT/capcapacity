@@ -88,6 +88,8 @@ score = Σ (peso_fator × valor_normalizado_fator) / Σ (pesos dos fatores avali
 
 Onde `valor_normalizado_fator ∈ [0,1]` e fatores **não avaliáveis** (dados em falta) **não penalizam** — afetam a **cobertura** e a **confiança** (ver §6).
 
+> **Sinal semântico (opt-in).** Desde nov/2026 existe um desempate por cosine dos embeddings (`MATCHING_SEMANTIC_ENABLED`, default `false`). Só atua entre pares com o **mesmo `rankingScore`** e nunca resgata candidatos excluídos pelos filtros obrigatórios da §3. A avaliação e o racional estão em [eval/matching.md](./eval/matching.md).
+
 ---
 
 ## 5. Etapa 3 — Explicação
