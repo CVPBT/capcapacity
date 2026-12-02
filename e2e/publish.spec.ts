@@ -59,19 +59,27 @@ async function setupCompany(
   return payload.id;
 }
 
-async function getCncCategoryId(request: APIRequestContext, origin: string) {
+async function getCategoryId(
+  request: APIRequestContext,
+  origin: string,
+  slug: string,
+) {
   const response = await request.get(
     `${origin}/api/trpc/category.list?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%7D%7D`,
   );
   expect(response.ok()).toBeTruthy();
 
   const categories = (await response.json()) as CategoryResponse;
-  const cnc = categories[0]?.result.data.json.find(
-    (category) => category.slug === "producao-cnc",
+  const category = categories[0]?.result.data.json.find(
+    (entry) => entry.slug === slug,
   );
-  expect(cnc).toBeDefined();
+  expect(category).toBeDefined();
 
-  return cnc?.id ?? "";
+  return category?.id ?? "";
+}
+
+async function getCncCategoryId(request: APIRequestContext, origin: string) {
+  return getCategoryId(request, origin, "producao-cnc");
 }
 
 async function createOffer(
@@ -138,7 +146,6 @@ test("criar oferta, arquivar com confirmação e ficar em leitura", async ({
   await page.getByLabel("Tipo de produção").fill("CNC");
   await page.getByLabel("Materiais").fill("steel, aluminium");
   await page.getByLabel("Capacidade mensal").fill("12000");
-  await page.getByLabel("Estado").selectOption("ACTIVE");
 
   await page.getByRole("button", { name: "Publicar" }).click();
 
@@ -187,10 +194,7 @@ test("editar uma publicação em pausa mostra Em pausa e guarda", async ({
   await expect(
     page.getByRole("heading", { name: "Editar oferta" }),
   ).toBeVisible();
-
-  const status = page.getByLabel("Estado");
-  await expect(status).toHaveValue("PAUSED");
-  await expect(status.locator("option:checked")).toHaveText("Em pausa");
+  await expect(page.getByText("Em pausa", { exact: true })).toBeVisible();
 
   const updatedTitle = `${title} atualizada`;
   await page.getByLabel("Título").fill(updatedTitle);
@@ -238,7 +242,62 @@ test("atributo obrigatório em falta mostra erro acessível e foca o campo", asy
   await expect(page).toHaveURL(/\/pt\/company\/offers\/new$/);
 });
 
-test("a quota mostra 3/3 e uma CTA para arquivar quando está cheia", async ({
+test("publicar Armazenagem com opções, condições e preview", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const origin = baseURL ?? "http://localhost:3000";
+  const suffix = uniqueSuffix();
+  const title = `Armazém E2E ${suffix}`;
+
+  await setupCompany(context.request, origin, suffix);
+
+  await page.goto("/pt/company/offers/new");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Categoria", { exact: true }).selectOption({
+    label: "Armazenagem",
+  });
+  await page.getByLabel("Título").fill(title);
+
+  // A unidade é sugerida quando o tipo é Paletes, sem substituir um valor já
+  // escolhido pelo utilizador.
+  await page.getByLabel("Tipo de armazenagem").selectOption("Paletes");
+  await expect(page.getByLabel("Unidade de capacidade")).toHaveValue(
+    "lugares de palete",
+  );
+
+  await page
+    .getByLabel("Tipo de armazenagem")
+    .selectOption("Temperatura controlada");
+  await page.getByLabel("Unidade de capacidade").selectOption("m²");
+  await page.getByLabel("Capacidade disponível").fill("500");
+
+  // Os campos de intervalo só existem depois de marcar temperatura controlada.
+  await expect(page.getByLabel("Temperatura mínima suportada")).toHaveCount(0);
+  await page.getByLabel("Temperatura controlada").check();
+  await page.getByLabel("Temperatura mínima suportada").fill("-18");
+  await page.getByLabel("Temperatura máxima suportada").fill("4");
+  await page.getByLabel("ISO 9001").check();
+  await page.getByLabel("Disponibilidade").selectOption("Imediata");
+
+  const preview = page
+    .locator("aside")
+    .filter({ hasText: "Pré-visualização do card" });
+  await expect(preview.getByText("Capacidade disponível")).toBeVisible();
+  await expect(preview.getByText("Temperatura mínima suportada")).toBeVisible();
+  await expect(preview.getByText("500", { exact: true })).toBeVisible();
+  await expect(preview.getByText("m²", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Publicar" }).click();
+
+  await expect(page).toHaveURL(/\/pt\/company\/offers$/);
+  await expect(
+    page.locator("main li").filter({ hasText: title }),
+  ).toBeVisible();
+});
+
+test("o limite aparece na gestão, não nos detalhes nem na escolha da publicação", async ({
   page,
   context,
   baseURL,
@@ -247,6 +306,19 @@ test("a quota mostra 3/3 e uma CTA para arquivar quando está cheia", async ({
   const suffix = uniqueSuffix();
 
   await setupCompany(context.request, origin, suffix);
+  await page.goto("/pt/company/profile");
+  const companySummary = page.locator("aside");
+  for (const label of [
+    "Ofertas ativas",
+    "Necessidades ativas",
+    "Correspondências",
+    "Membros",
+  ]) {
+    await expect(companySummary.getByText(label, { exact: true })).toHaveCount(
+      0,
+    );
+  }
+
   const categoryId = await getCncCategoryId(context.request, origin);
 
   for (let index = 1; index <= 3; index += 1) {
@@ -259,6 +331,9 @@ test("a quota mostra 3/3 e uma CTA para arquivar quando está cheia", async ({
 
   await page.goto("/pt/company/offers");
   await expect(page.getByText("3/3 publicações")).toBeVisible();
+
+  await page.goto("/pt/company/publish");
+  await expect(page.getByText("3/3 publicações")).toHaveCount(0);
 
   await page.goto("/pt/company/offers/new");
   await expect(page.getByText("3/3 publicações")).toBeVisible();

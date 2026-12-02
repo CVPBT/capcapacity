@@ -26,12 +26,28 @@ function isForeignKeyError(error: unknown): boolean {
   );
 }
 
-function rulesForDatabase(
+function jsonForDatabase(
   value: unknown,
 ): Prisma.InputJsonValue | typeof PrismaNamespace.DbNull {
   return value === null
     ? PrismaNamespace.DbNull
     : (value as Prisma.InputJsonValue);
+}
+
+function assertShowWhenKeyExists(
+  definitions: { key: string }[],
+  showWhen: { key: string } | null,
+) {
+  if (!showWhen) {
+    return;
+  }
+
+  if (!definitions.some((definition) => definition.key === showWhen.key)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "ATTRIBUTE_SHOWWHEN_KEY_NOT_FOUND",
+    });
+  }
 }
 
 export function listCategories(db: PrismaClient) {
@@ -189,7 +205,10 @@ export async function createAttributeDefinition(
 
   const category = await db.category.findUnique({
     where: { id: input.categoryId },
-    select: { id: true },
+    select: {
+      id: true,
+      attributeDefinitions: { select: { key: true } },
+    },
   });
 
   if (!category) {
@@ -198,6 +217,8 @@ export async function createAttributeDefinition(
       message: "CATEGORY_NOT_FOUND",
     });
   }
+
+  assertShowWhenKeyExists(category.attributeDefinitions, input.showWhen);
 
   const existing = await db.attributeDefinition.findUnique({
     where: {
@@ -223,7 +244,14 @@ export async function createAttributeDefinition(
         unit: input.unit,
         isRequired: input.isRequired,
         isFilterable: input.isFilterable,
-        validationRules: rulesForDatabase(input.validationRules),
+        validationRules: jsonForDatabase(input.validationRules),
+        group: input.group,
+        helpText: input.helpText,
+        placeholder: input.placeholder,
+        sortOrder: input.sortOrder,
+        showWhen: jsonForDatabase(input.showWhen),
+        offerLabel: input.offerLabel,
+        needLabel: input.needLabel,
       },
     });
   } catch (error) {
@@ -272,6 +300,13 @@ export async function updateAttributeDefinition(
     });
   }
 
+  const siblings = await db.attributeDefinition.findMany({
+    where: { categoryId: input.categoryId, id: { not: input.attributeId } },
+    select: { key: true },
+  });
+
+  assertShowWhenKeyExists(siblings, input.showWhen);
+
   try {
     return await db.attributeDefinition.update({
       where: { id: input.attributeId },
@@ -282,7 +317,14 @@ export async function updateAttributeDefinition(
         unit: input.unit,
         isRequired: input.isRequired,
         isFilterable: input.isFilterable,
-        validationRules: rulesForDatabase(input.validationRules),
+        validationRules: jsonForDatabase(input.validationRules),
+        group: input.group,
+        helpText: input.helpText,
+        placeholder: input.placeholder,
+        sortOrder: input.sortOrder,
+        showWhen: jsonForDatabase(input.showWhen),
+        offerLabel: input.offerLabel,
+        needLabel: input.needLabel,
       },
     });
   } catch (error) {

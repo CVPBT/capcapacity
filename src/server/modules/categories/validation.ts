@@ -131,19 +131,47 @@ const validationRulesSchema = validationRulesObject
     value && Object.keys(value).length > 0 ? value : null,
   );
 
+function optionalText(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((value) => (value && value.length > 0 ? value : null));
+}
+
+const showWhenValueSchema = z.union([z.string(), z.number(), z.boolean()]);
+
+// Condição de visibilidade: `{ key, equals }`, onde `equals` é um valor ou uma
+// lista de valores. A existência de `key` na categoria é validada no serviço,
+// que tem acesso às definições irmãs.
+export const showWhenSchema = z
+  .object({
+    key: z.string().trim().min(1).max(80),
+    equals: z.union([
+      showWhenValueSchema,
+      z.array(showWhenValueSchema).min(1).max(50),
+    ]),
+  })
+  .strict();
+
 const attributeBaseSchema = z.object({
   name: z.string().trim().min(2).max(120),
   key: keySchema,
   dataType: z.enum(attributeDataTypes),
-  unit: z
-    .string()
-    .trim()
-    .max(40)
-    .nullish()
-    .transform((value) => (value && value.length > 0 ? value : null)),
+  unit: optionalText(40),
   isRequired: z.boolean().default(false),
   isFilterable: z.boolean().default(false),
   validationRules: validationRulesSchema,
+  group: optionalText(60),
+  helpText: optionalText(300),
+  placeholder: optionalText(160),
+  sortOrder: z.number().int().min(-10_000).max(10_000).default(0),
+  showWhen: showWhenSchema
+    .nullish()
+    .transform((value) => (value ? value : null)),
+  offerLabel: optionalText(120),
+  needLabel: optionalText(120),
 });
 
 function refineAttributeDefinition(

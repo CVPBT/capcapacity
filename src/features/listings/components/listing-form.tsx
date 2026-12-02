@@ -10,18 +10,73 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Link, useRouter } from "@/i18n/navigation";
+import {
+  type AttributeOption,
+  attributeLabel,
+  attributeOptions,
+  isAttributeVisible,
+  sortAttributeDefinitions,
+} from "@/lib/listing-attributes";
 import { trpc } from "@/lib/trpc/react";
 import {
   isMissingAttributeValue,
   type ListingFormError,
+  pickVisibleAttributeValues,
   validateListingForm,
 } from "../validation";
+import ListingPreview from "./listing-preview";
 import { ListingQuota as ListingQuotaMeter } from "./listing-quota";
 import { ListingStatusBadge } from "./listing-status-badge";
 
 type Kind = "offer" | "need";
 type Status = "DRAFT" | "ACTIVE" | "PAUSED";
 type ServerError = "quota" | "attributes" | "generic";
+type SubmitIntent = "draft" | "publish" | "pause" | "save";
+
+// Tipo local e defensivo: os novos campos de AttributeDefinition são
+// opcionais para manter compatibilidade com categorias antigas (e com o
+// schema antes da migração).
+type AttributeDefinition = {
+  id: string;
+  key: string;
+  name: string;
+  dataType: string;
+  unit?: string | null;
+  isRequired: boolean;
+  validationRules?: unknown;
+  group?: string | null;
+  helpText?: string | null;
+  placeholder?: string | null;
+  sortOrder?: number | null;
+  showWhen?: unknown;
+  offerLabel?: string | null;
+  needLabel?: string | null;
+};
+
+type DefinitionGroup = {
+  key: string;
+  rawGroup: string;
+  definitions: AttributeDefinition[];
+};
+
+type FieldRules = {
+  min?: number;
+  max?: number;
+  step?: number;
+  minLength?: number;
+  maxLength?: number;
+};
+
+const GROUP_LABEL_KEYS: Record<string, string> = {
+  essencial: "groupEssencial",
+  capacidade: "groupCapacidade",
+  condicoes: "groupCondicoes",
+  comercial: "groupComercial",
+  atributos: "groupAttributes",
+  attributes: "groupAttributes",
+};
+
+const PALLET_CAPACITY_UNIT = "lugares de palete";
 
 export type ListingQuota = {
   used: number;
@@ -37,14 +92,71 @@ export type InitialListing = {
   attributes: unknown;
 };
 
-type AttributeDefinition = {
-  id: string;
-  key: string;
-  name: string;
-  dataType: string;
-  unit?: string | null;
-  isRequired: boolean;
-};
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readRules(value: unknown): FieldRules {
+  if (!isRecord(value)) {
+    return {};
+  }
+
+  return {
+    min: typeof value.min === "number" ? value.min : undefined,
+    max: typeof value.max === "number" ? value.max : undefined,
+    step: typeof value.step === "number" ? value.step : undefined,
+    minLength:
+      typeof value.minLength === "number" ? value.minLength : undefined,
+    maxLength:
+      typeof value.maxLength === "number" ? value.maxLength : undefined,
+  };
+}
+
+function toTextInputValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+
+  return "";
+}
+
+function toNumberInputValue(value: unknown): number | "" {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+
+    if (Number.isFinite(parsed)) return parsed;
+  }
+
+  return "";
+}
+
+function toArrayValue(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((entry) => String(entry));
+  }
+
+  if (typeof value === "string" && value.trim() !== "") {
+    return value
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+  }
+
+  return [];
+}
+
+function resolveSubmitIntent(submitter: HTMLElement | null): SubmitIntent {
+  const value = submitter instanceof HTMLButtonElement ? submitter.value : "";
+
+  if (value === "publish" || value === "pause" || value === "draft") {
+    return value;
+  }
+
+  return "save";
+}
 
 export default function ListingForm({
   kind,
@@ -67,11 +179,6 @@ export default function ListingForm({
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [status, setStatus] = useState<Status>(
-    initial?.status === "ACTIVE" || initial?.status === "PAUSED"
-      ? initial.status
-      : "DRAFT",
-  );
   const [values, setValues] =
     useState<Record<string, unknown>>(initialAttributes);
   const [objectText, setObjectText] = useState<Record<string, string>>({});
@@ -80,6 +187,7 @@ export default function ListingForm({
   const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(
     null,
   );
+  const [pendingIntent, setPendingIntent] = useState<SubmitIntent | null>(null);
   const categoryDialogRef = useRef<HTMLDialogElement>(null);
   const firstErrorIdRef = useRef<string | null>(null);
   const shouldFocusErrorRef = useRef(false);
@@ -115,6 +223,63 @@ export default function ListingForm({
     [categories, categoryId],
   );
 
+  // O schema pode ainda não expor os novos campos; o cast é seguro porque
+  // todos são opcionais e são lidos de forma defensiva.
+  const definitions = useMemo<AttributeDefinition[]>(
+    () =>
+      (selected?.attributeDefinitions ??
+        []) as unknown as AttributeDefinition[],
+    [selected],
+  );
+
+  const groups = useMemo<DefinitionGroup[]>(() => {
+    const result: DefinitionGroup[] = [];
+
+    for (const definition of sortAttributeDefinitions(definitions)) {
+      if (!isAttributeVisible(definition, values)) continue;
+
+      const rawGroup = definition.group?.trim() ?? "";
+      const key = rawGroup.toLowerCase() || "attributes";
+      const existing = result.find((group) => group.key === key);
+
+      if (existing) {
+        existing.definitions.push(definition);
+      } else {
+        result.push({ key, rawGroup, definitions: [definition] });
+      }
+    }
+
+    return result;
+  }, [definitions, values]);
+
+  const visibleDefinitions = useMemo(
+    () =>
+      sortAttributeDefinitions(definitions).filter((definition) =>
+        isAttributeVisible(definition, values),
+      ),
+    [definitions, values],
+  );
+
+  const previewAttributes = useMemo(() => {
+    const next: Record<string, unknown> = { ...values };
+
+    for (const [key, raw] of Object.entries(objectText)) {
+      if (!raw.trim()) continue;
+      try {
+        next[key] = JSON.parse(raw);
+      } catch {
+        // Mantém o último valor válido na pré-visualização.
+      }
+    }
+
+    return next;
+  }, [values, objectText]);
+
+  const status: Status =
+    initial?.status === "ACTIVE" || initial?.status === "PAUSED"
+      ? initial.status
+      : "DRAFT";
+
   const quotaFull = quota ? quota.used >= quota.limit : false;
   const listHref = kind === "offer" ? "/company/offers" : "/company/needs";
 
@@ -129,8 +294,47 @@ export default function ListingForm({
   }
 
   function setValue(key: string, value: unknown) {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => {
+      const next = { ...current, [key]: value };
+
+      // Sugestão não destrutiva para Armazenagem: quando o tipo é "Paletes",
+      // propõe a unidade correspondente se ainda não houver uma escolhida.
+      if (
+        key === "storageType" &&
+        value === "Paletes" &&
+        isMissingAttributeValue(next.capacityUnit) &&
+        definitions.some((definition) => definition.key === "capacityUnit")
+      ) {
+        next.capacityUnit = PALLET_CAPACITY_UNIT;
+      }
+
+      return next;
+    });
     clearError(`attr-${key}`);
+  }
+
+  function toggleArrayOption(key: string, option: string, checked: boolean) {
+    const current = toArrayValue(values[key]);
+    const next = checked
+      ? [...new Set([...current, option])]
+      : current.filter((entry) => entry !== option);
+
+    setValue(key, next);
+  }
+
+  function buildAttributes(): Record<string, unknown> {
+    const attributes: Record<string, unknown> = { ...values };
+
+    for (const [key, raw] of Object.entries(objectText)) {
+      if (!raw.trim()) continue;
+      try {
+        attributes[key] = JSON.parse(raw);
+      } catch {
+        attributes[key] = raw;
+      }
+    }
+
+    return attributes;
   }
 
   function formatValue(value: unknown): string {
@@ -142,8 +346,39 @@ export default function ListingForm({
     return String(value);
   }
 
-  function errorMessage(error: ListingFormError) {
-    return error === "title" ? t("titleError") : t("fieldRequired");
+  function errorMessage(error: ListingFormError): string {
+    switch (error) {
+      case "title":
+        return t("titleError");
+      case "option":
+        return t("fieldInvalidOption");
+      case "number":
+        return t("fieldNumber");
+      case "range":
+        return t("fieldOutOfRange");
+      case "length":
+        return t("fieldLength");
+      default:
+        return t("fieldRequired");
+    }
+  }
+
+  function groupLabel(group: DefinitionGroup): string {
+    const key = GROUP_LABEL_KEYS[group.key];
+
+    return key ? t(key) : group.rawGroup || t("groupAttributes");
+  }
+
+  function helpTextFor(definition: AttributeDefinition): string | null {
+    const help = definition.helpText?.trim();
+
+    if (help) return help;
+
+    if (definition.key === "capacityUnit" && values.storageType === "Paletes") {
+      return t("capacityUnitHint");
+    }
+
+    return null;
   }
 
   function hasFilledAttributes() {
@@ -200,37 +435,47 @@ export default function ListingForm({
     return "generic";
   }
 
+  function nextStatusFor(intent: SubmitIntent): Status {
+    if (intent === "publish") return "ACTIVE";
+    if (intent === "pause") return "PAUSED";
+    if (intent === "draft") return "DRAFT";
+
+    return status;
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
 
-    const attributes: Record<string, unknown> = { ...values };
+    const submitter = (event.nativeEvent as SubmitEvent)
+      .submitter as HTMLElement | null;
+    const intent = resolveSubmitIntent(submitter);
+    setPendingIntent(intent);
 
-    for (const [key, raw] of Object.entries(objectText)) {
-      if (!raw.trim()) continue;
-      try {
-        attributes[key] = JSON.parse(raw);
-      } catch {
-        attributes[key] = raw;
-      }
-    }
+    const allAttributes = buildAttributes();
+    const serializableAttributes = pickVisibleAttributeValues({
+      definitions,
+      attributes: allAttributes,
+    });
 
     const nextErrors = validateListingForm({
       categoryId,
       title,
-      attributes,
-      definitions: selected?.attributeDefinitions ?? [],
+      attributes: allAttributes,
+      definitions,
+      existingAttributes: initialAttributes,
     });
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
 
+      const visibleForFocus = sortAttributeDefinitions(definitions).filter(
+        (definition) => isAttributeVisible(definition, allAttributes),
+      );
       const fieldOrder = [
         "categoryId",
         "title",
-        ...(selected?.attributeDefinitions.map(
-          (definition) => `attr-${definition.key}`,
-        ) ?? []),
+        ...visibleForFocus.map((definition) => `attr-${definition.key}`),
       ];
       const firstInvalid = fieldOrder.find((fieldId) => nextErrors[fieldId]);
       firstErrorIdRef.current = firstInvalid ?? null;
@@ -241,12 +486,13 @@ export default function ListingForm({
 
     setErrors({});
 
+    const nextStatus = nextStatusFor(intent);
     const payload = {
       categoryId,
       title,
       description: description || undefined,
-      attributes,
-      status,
+      attributes: serializableAttributes,
+      status: nextStatus,
     };
 
     try {
@@ -265,73 +511,175 @@ export default function ListingForm({
       router.push(listHref);
       router.refresh();
     } catch (error) {
+      setPendingIntent(null);
       setServerError(resolveServerError(error));
     }
   }
 
-  function renderField(definition: AttributeDefinition) {
+  function renderAttribute(definition: AttributeDefinition) {
     const id = `attr-${definition.key}`;
     const value = values[definition.key];
     const error = errors[id];
-    const describedBy = error ? `${id}-error` : undefined;
+    const label = attributeLabel(definition, kind);
+    const rules = readRules(definition.validationRules);
+    const helpText = helpTextFor(definition);
+    const helpId = helpText ? `${id}-help` : null;
+    const errorId = error ? `${id}-error` : null;
+    const describedBy =
+      [helpId, errorId].filter(Boolean).join(" ") || undefined;
     const invalid = error ? true : undefined;
+    const wide =
+      definition.dataType === "OBJECT" ||
+      (definition.dataType === "ARRAY" &&
+        attributeOptions(definition).length > 0);
+    const requiredMark = definition.isRequired ? (
+      <span aria-hidden="true" className="text-danger">
+        *
+      </span>
+    ) : null;
+    // `required` nativo não existe para grupos de checkboxes; o texto
+    // invisível garante que o leitor de ecrã anuncia a obrigatoriedade.
+    const requiredText = definition.isRequired ? (
+      <span className="sr-only">{t("required")}</span>
+    ) : null;
 
-    switch (definition.dataType) {
-      case "BOOLEAN":
-        return (
-          <input
-            id={id}
-            type="checkbox"
-            className="size-4"
-            checked={value === true}
-            required={definition.isRequired}
-            aria-invalid={invalid}
-            aria-describedby={describedBy}
-            onChange={(event) => setValue(definition.key, event.target.checked)}
-          />
+    const help = helpText ? (
+      <p
+        id={helpId ?? undefined}
+        className="text-xs leading-relaxed text-muted-foreground"
+      >
+        {helpText}
+      </p>
+    ) : null;
+
+    const errorNode = error ? (
+      <p id={errorId ?? undefined} role="alert" className="text-sm text-danger">
+        {errorMessage(error)}
+      </p>
+    ) : null;
+
+    const wrapperClass = wide
+      ? "flex flex-col gap-2 sm:col-span-2"
+      : "flex flex-col gap-2";
+
+    if (definition.dataType === "BOOLEAN") {
+      return (
+        <div key={definition.id} className={wrapperClass}>
+          <div className="flex items-start gap-2.5">
+            <input
+              id={id}
+              type="checkbox"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              checked={value === true}
+              aria-invalid={invalid}
+              aria-describedby={describedBy}
+              onChange={(event) =>
+                setValue(definition.key, event.target.checked)
+              }
+            />
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label htmlFor={id} className="leading-snug">
+                {label}
+                {requiredMark}
+                {requiredText}
+              </Label>
+              {help}
+              {errorNode}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (definition.dataType === "ARRAY") {
+      const options = attributeOptions(definition);
+
+      if (options.length > 0) {
+        const selectedValues = toArrayValue(value);
+        const optionValues = options.map((option) => String(option));
+        const legacyValues = selectedValues.filter(
+          (entry) => !optionValues.includes(entry),
         );
-      case "NUMBER":
-      case "INTEGER":
+
         return (
+          <div key={definition.id} className={wrapperClass}>
+            <fieldset aria-describedby={describedBy}>
+              <legend className="flex items-center gap-2 text-sm leading-none font-medium text-foreground">
+                {label}
+                {requiredMark}
+                {requiredText}
+              </legend>
+              <div className="mt-2 flex flex-col gap-2">
+                {optionValues.map((option, index) => {
+                  const optionId = index === 0 ? id : `${id}-${index}`;
+                  const checked = selectedValues.includes(option);
+
+                  return (
+                    <label
+                      key={optionId}
+                      htmlFor={optionId}
+                      className="flex items-start gap-2 text-sm leading-snug"
+                    >
+                      <input
+                        id={optionId}
+                        type="checkbox"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        checked={checked}
+                        aria-invalid={invalid}
+                        aria-describedby={describedBy}
+                        onChange={(event) =>
+                          toggleArrayOption(
+                            definition.key,
+                            option,
+                            event.target.checked,
+                          )
+                        }
+                      />
+                      <span>{option}</span>
+                    </label>
+                  );
+                })}
+                {legacyValues.map((entry, index) => {
+                  const optionId = `${id}-legacy-${index}`;
+
+                  return (
+                    <label
+                      key={optionId}
+                      htmlFor={optionId}
+                      className="flex items-start gap-2 text-sm leading-snug text-muted-foreground"
+                    >
+                      <input
+                        id={optionId}
+                        type="checkbox"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        checked
+                        aria-describedby={describedBy}
+                        onChange={() =>
+                          toggleArrayOption(definition.key, entry, false)
+                        }
+                      />
+                      <span>{t("optionsLegacy", { value: entry })}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {help}
+            {errorNode}
+          </div>
+        );
+      }
+
+      return (
+        <div key={definition.id} className={wrapperClass}>
+          <Label htmlFor={id}>
+            {label}
+            {requiredMark}
+          </Label>
           <Input
             id={id}
-            type="number"
-            step={definition.dataType === "INTEGER" ? "1" : "any"}
-            value={typeof value === "number" ? String(value) : ""}
-            required={definition.isRequired}
-            aria-invalid={invalid}
-            aria-describedby={describedBy}
-            onChange={(event) =>
-              setValue(
-                definition.key,
-                event.target.value === ""
-                  ? undefined
-                  : Number(event.target.value),
-              )
-            }
-          />
-        );
-      case "DATE":
-        return (
-          <Input
-            id={id}
-            type="date"
-            value={typeof value === "string" ? value : ""}
-            required={definition.isRequired}
-            aria-invalid={invalid}
-            aria-describedby={describedBy}
-            onChange={(event) =>
-              setValue(definition.key, event.target.value || undefined)
-            }
-          />
-        );
-      case "ARRAY": {
-        const arrayValue = values[definition.key];
-        return (
-          <Input
-            id={id}
-            placeholder={t("arrayPlaceholder")}
-            value={Array.isArray(arrayValue) ? arrayValue.join(", ") : ""}
+            placeholder={definition.placeholder ?? t("arrayPlaceholder")}
+            value={toArrayValue(value).join(", ")}
             required={definition.isRequired}
             aria-invalid={invalid}
             aria-describedby={describedBy}
@@ -345,14 +693,25 @@ export default function ListingForm({
               )
             }
           />
-        );
-      }
-      case "OBJECT": {
-        const objectValue = values[definition.key];
-        return (
+          {help}
+          {errorNode}
+        </div>
+      );
+    }
+
+    if (definition.dataType === "OBJECT") {
+      const objectValue = values[definition.key];
+
+      return (
+        <div key={definition.id} className={wrapperClass}>
+          <Label htmlFor={id}>
+            {label}
+            {requiredMark}
+          </Label>
           <Textarea
             id={id}
             className="min-h-20 font-mono"
+            placeholder={definition.placeholder ?? undefined}
             value={
               objectText[definition.key] ??
               (objectValue === undefined ? "" : JSON.stringify(objectValue))
@@ -368,25 +727,151 @@ export default function ListingForm({
               clearError(id);
             }}
           />
-        );
-      }
-      default:
-        return (
+          {help}
+          {errorNode}
+        </div>
+      );
+    }
+
+    if (definition.dataType === "DATE") {
+      return (
+        <div key={definition.id} className={wrapperClass}>
+          <Label htmlFor={id}>
+            {label}
+            {requiredMark}
+          </Label>
           <Input
             id={id}
+            type="date"
             value={typeof value === "string" ? value : ""}
             required={definition.isRequired}
             aria-invalid={invalid}
             aria-describedby={describedBy}
-            onChange={(event) => setValue(definition.key, event.target.value)}
+            onChange={(event) =>
+              setValue(definition.key, event.target.value || undefined)
+            }
           />
-        );
+          {help}
+          {errorNode}
+        </div>
+      );
     }
+
+    if (definition.dataType === "NUMBER" || definition.dataType === "INTEGER") {
+      return (
+        <div key={definition.id} className={wrapperClass}>
+          <Label htmlFor={id}>
+            {label}
+            {definition.unit ? (
+              <span className="font-normal text-muted-foreground">
+                ({definition.unit})
+              </span>
+            ) : null}
+            {requiredMark}
+          </Label>
+          <Input
+            id={id}
+            type="number"
+            inputMode={
+              definition.dataType === "INTEGER" ? "numeric" : "decimal"
+            }
+            min={rules.min}
+            max={rules.max}
+            step={rules.step ?? (definition.dataType === "INTEGER" ? 1 : "any")}
+            placeholder={definition.placeholder ?? undefined}
+            value={toNumberInputValue(value)}
+            required={definition.isRequired}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
+            onChange={(event) =>
+              setValue(
+                definition.key,
+                event.target.value === ""
+                  ? undefined
+                  : Number(event.target.value),
+              )
+            }
+          />
+          {help}
+          {errorNode}
+        </div>
+      );
+    }
+
+    const options =
+      definition.dataType === "STRING" ? attributeOptions(definition) : [];
+
+    if (options.length > 0) {
+      const currentValue = toTextInputValue(value);
+      const legacy =
+        currentValue !== "" &&
+        !options.some((option) => String(option) === currentValue);
+
+      return (
+        <div key={definition.id} className={wrapperClass}>
+          <Label htmlFor={id}>
+            {label}
+            {requiredMark}
+          </Label>
+          <Select
+            id={id}
+            value={currentValue}
+            required={definition.isRequired}
+            aria-invalid={invalid}
+            aria-describedby={describedBy}
+            onChange={(event) =>
+              setValue(definition.key, event.target.value || undefined)
+            }
+          >
+            <option value="" disabled={definition.isRequired}>
+              {t("chooseOption")}
+            </option>
+            {options.map((option: AttributeOption) => {
+              const optionValue = String(option);
+
+              return (
+                <option key={optionValue} value={optionValue}>
+                  {optionValue}
+                </option>
+              );
+            })}
+            {legacy ? (
+              <option value={currentValue}>
+                {t("optionsLegacy", { value: currentValue })}
+              </option>
+            ) : null}
+          </Select>
+          {help}
+          {errorNode}
+        </div>
+      );
+    }
+
+    return (
+      <div key={definition.id} className={wrapperClass}>
+        <Label htmlFor={id}>
+          {label}
+          {requiredMark}
+        </Label>
+        <Input
+          id={id}
+          placeholder={definition.placeholder ?? undefined}
+          minLength={rules.minLength}
+          maxLength={rules.maxLength}
+          value={toTextInputValue(value)}
+          required={definition.isRequired}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+          onChange={(event) => setValue(definition.key, event.target.value)}
+        />
+        {help}
+        {errorNode}
+      </div>
+    );
   }
 
   if (initial && initial.status === "ARCHIVED") {
-    const definitions = selected?.attributeDefinitions ?? [];
-    const filledDefinitions = definitions.filter(
+    const filledDefinitions = sortAttributeDefinitions(definitions).filter(
       (definition) => !isMissingAttributeValue(values[definition.key]),
     );
 
@@ -414,7 +899,7 @@ export default function ListingForm({
               {filledDefinitions.map((definition) => (
                 <div key={definition.id} className="flex flex-col gap-0.5">
                   <dt className="text-xs text-muted-foreground">
-                    {definition.name}
+                    {attributeLabel(definition, kind)}
                   </dt>
                   <dd className="text-sm">
                     {formatValue(values[definition.key])}
@@ -436,13 +921,9 @@ export default function ListingForm({
     );
   }
 
-  const submitLabel = initial
-    ? t("saveChanges")
-    : status === "ACTIVE"
-      ? t("publish")
-      : status === "PAUSED"
-        ? t("savePaused")
-        : t("saveDraft");
+  const hasVisibleRequired = visibleDefinitions.some(
+    (definition) => definition.isRequired,
+  );
 
   return (
     <form
@@ -555,65 +1036,53 @@ export default function ListingForm({
           </div>
 
           {selected ? (
-            <fieldset className="flex flex-col gap-4 border-t border-border pt-6">
-              <legend className="text-sm font-semibold text-foreground">
-                {t("attributes")}
-              </legend>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {selected.attributeDefinitions.map((definition) => {
-                  const fieldId = `attr-${definition.key}`;
-                  const error = errors[fieldId];
-
-                  return (
-                    <div
-                      key={definition.id}
-                      className={
-                        definition.dataType === "OBJECT"
-                          ? "flex flex-col gap-2 sm:col-span-2"
-                          : "flex flex-col gap-2"
-                      }
-                    >
-                      <Label htmlFor={fieldId}>
-                        {definition.name}
-                        {definition.unit ? ` (${definition.unit})` : ""}
-                        {definition.isRequired ? (
-                          <span aria-hidden="true"> *</span>
-                        ) : null}
-                      </Label>
-                      {renderField(definition)}
-                      {error ? (
-                        <p
-                          id={`${fieldId}-error`}
-                          role="alert"
-                          className="text-sm text-danger"
-                        >
-                          {errorMessage(error)}
-                        </p>
-                      ) : null}
-                    </div>
-                  );
-                })}
+            <section
+              aria-labelledby="attributes-title"
+              className="flex flex-col gap-5 border-t border-border pt-6"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="attributes-title" className="text-sm font-semibold">
+                  {t("attributes")}
+                </h2>
+                {hasVisibleRequired ? (
+                  <p className="text-xs text-muted-foreground">
+                    {t("requiredVisible")}
+                  </p>
+                ) : null}
               </div>
-            </fieldset>
+
+              {groups.map((group, index) => {
+                const headingId = `attributes-group-${index}`;
+
+                return (
+                  <section
+                    key={group.key}
+                    aria-labelledby={headingId}
+                    className="flex flex-col gap-3"
+                  >
+                    <h3 id={headingId} className="label-tech">
+                      {groupLabel(group)}
+                    </h3>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      {group.definitions.map(renderAttribute)}
+                    </div>
+                  </section>
+                );
+              })}
+            </section>
           ) : null}
         </div>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6">
-          <div className="flex flex-col gap-2 border-t border-border pt-5 lg:border-t-0 lg:pt-0">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="status">{t("status")}</Label>
-              <ListingStatusBadge status={status} />
-            </div>
-            <Select
-              id="status"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as Status)}
-            >
-              <option value="DRAFT">{t("draft")}</option>
-              <option value="ACTIVE">{t("active")}</option>
-              <option value="PAUSED">{t("paused")}</option>
-            </Select>
-          </div>
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+          <ListingPreview
+            kind={kind}
+            title={title}
+            description={description}
+            categoryName={selected?.name ?? ""}
+            status={status}
+            attributes={previewAttributes}
+            definitions={definitions}
+          />
 
           {serverError === "quota" ? (
             <Alert
@@ -646,9 +1115,62 @@ export default function ListingForm({
           ) : null}
 
           <div className="flex flex-col gap-2 border-t border-border pt-5">
-            <Button type="submit" disabled={pending} className="w-full">
-              {pending ? t("saving") : submitLabel}
-            </Button>
+            {initial ? (
+              <>
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="save"
+                  disabled={pending}
+                  className="w-full"
+                >
+                  {pending && pendingIntent === "save"
+                    ? t("saving")
+                    : t("saveChangesAction")}
+                </Button>
+                <Button
+                  type="submit"
+                  name="intent"
+                  value={status === "ACTIVE" ? "pause" : "publish"}
+                  variant="outline"
+                  disabled={pending}
+                  className="w-full"
+                >
+                  {pending &&
+                  pendingIntent === (status === "ACTIVE" ? "pause" : "publish")
+                    ? t("saving")
+                    : status === "ACTIVE"
+                      ? t("pauseAction")
+                      : t("publishNow")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="draft"
+                  variant="outline"
+                  disabled={pending}
+                  className="w-full"
+                >
+                  {pending && pendingIntent === "draft"
+                    ? t("saving")
+                    : t("saveDraftAction")}
+                </Button>
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="publish"
+                  disabled={pending}
+                  className="w-full"
+                >
+                  {pending && pendingIntent === "publish"
+                    ? t("saving")
+                    : t("publishNow")}
+                </Button>
+              </>
+            )}
             <Link
               href={listHref}
               className={buttonVariants({

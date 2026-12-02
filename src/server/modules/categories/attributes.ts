@@ -1,3 +1,5 @@
+import { isAttributeVisible } from "@/lib/listing-attributes";
+
 export type AttributeDataType =
   | "STRING"
   | "NUMBER"
@@ -12,6 +14,13 @@ export type AttributeDefinitionInput = {
   dataType: AttributeDataType;
   isRequired: boolean;
   validationRules?: unknown;
+  group?: string | null;
+  helpText?: string | null;
+  placeholder?: string | null;
+  sortOrder?: number | null;
+  showWhen?: unknown;
+  offerLabel?: string | null;
+  needLabel?: string | null;
 };
 
 type Rules = {
@@ -54,17 +63,34 @@ function isEmpty(value: unknown): boolean {
   return value === undefined || value === null || value === "";
 }
 
+function sameValue(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 // Valida os atributos contra as definições da categoria.
 // Devolve apenas as chaves definidas (ignora desconhecidas) ou lança
 // `AttributeValidationError` com os erros por campo.
+//
+// `existingAttributes` permite preservar valores legacy que já estavam
+// guardados (por exemplo, um `storageType` antigo que deixou de estar nas
+// opções). O valor só é aceite se for exatamente o mesmo; não abre a porta a
+// novos valores inválidos.
 export function validateAttributes(
   definitions: AttributeDefinitionInput[],
   attributes: Record<string, unknown>,
+  options?: { existingAttributes?: Record<string, unknown> | null },
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   const errors: Record<string, string> = {};
+  const existing = options?.existingAttributes ?? {};
 
   for (const definition of definitions) {
+    // Campos escondidos por `showWhen` não são exigidos nem guardados: o
+    // formulário também deixa de os enviar quando a condição não se cumpre.
+    if (!isAttributeVisible(definition, attributes)) {
+      continue;
+    }
+
     const value = attributes[definition.key];
 
     if (isEmpty(value)) {
@@ -88,7 +114,11 @@ export function validateAttributes(
         if (rules.maxLength !== undefined && value.length > rules.maxLength) {
           errors[definition.key] = `Máximo de ${rules.maxLength} caracteres`;
         }
-        if (rules.options && !rules.options.includes(value)) {
+        if (
+          rules.options &&
+          !rules.options.includes(value) &&
+          !sameValue(value, existing[definition.key])
+        ) {
           errors[definition.key] = "Valor não permitido";
         }
         break;
@@ -124,7 +154,8 @@ export function validateAttributes(
         }
         if (
           rules.options &&
-          value.some((item) => !rules.options?.includes(item))
+          value.some((item) => !rules.options?.includes(item)) &&
+          !sameValue(value, existing[definition.key])
         ) {
           errors[definition.key] = "Contém valores não permitidos";
         }

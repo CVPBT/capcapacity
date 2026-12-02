@@ -26,12 +26,19 @@ function assertCanWrite(role: string) {
   assertRole(role, ["owner", "admin", "member"]);
 }
 
+function attributesRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
 function assertValidAttributes(
   definitions: Parameters<typeof validateAttributes>[0],
   attributes: Record<string, unknown>,
+  existingAttributes?: Record<string, unknown> | null,
 ) {
   try {
-    return validateAttributes(definitions, attributes);
+    return validateAttributes(definitions, attributes, { existingAttributes });
   } catch (error) {
     if (error instanceof AttributeValidationError) {
       throw new TRPCError({
@@ -134,8 +141,16 @@ export async function updateOffer(args: {
 
   const nextCategoryId = input.categoryId ?? existing.categoryId;
   const category = await getCategoryWithDefinitions(db, nextCategoryId);
+  const existingAttributes =
+    nextCategoryId === existing.categoryId
+      ? attributesRecord(existing.attributes)
+      : null;
   const attributes = input.attributes
-    ? assertValidAttributes(category.attributeDefinitions, input.attributes)
+    ? assertValidAttributes(
+        category.attributeDefinitions,
+        input.attributes,
+        existingAttributes,
+      )
     : undefined;
   const nextStatus = input.status ?? existing.status;
 

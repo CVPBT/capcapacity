@@ -192,6 +192,13 @@ model AttributeDefinition {
   isRequired      Boolean           @default(false)
   isFilterable    Boolean           @default(false)
   validationRules Json?             @db.JsonB
+  group           String?
+  helpText        String?
+  placeholder     String?
+  sortOrder       Int               @default(0)
+  showWhen        Json?             @db.JsonB
+  offerLabel      String?
+  needLabel       String?
   translations    Json?             @db.JsonB // Pós-MVP: rótulos por locale
 
   @@unique([categoryId, key])

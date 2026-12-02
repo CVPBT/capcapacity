@@ -23,6 +23,13 @@ type AttributeDefinition = {
   isRequired: boolean;
   isFilterable: boolean;
   validationRules: unknown;
+  group: string | null;
+  helpText: string | null;
+  placeholder: string | null;
+  sortOrder: number;
+  showWhen: unknown;
+  offerLabel: string | null;
+  needLabel: string | null;
 };
 
 type Category = {
@@ -344,6 +351,12 @@ function CategoryCard({ category }: { category: Category }) {
                     {attribute.isFilterable ? (
                       <Badge variant="success">{t("filterable")}</Badge>
                     ) : null}
+                    {attribute.group ? (
+                      <Badge variant="outline">{attribute.group}</Badge>
+                    ) : null}
+                    <span className="text-xs text-muted-foreground">
+                      {t("attributeFields.sortOrder")}: {attribute.sortOrder}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
@@ -380,9 +393,53 @@ function CategoryCard({ category }: { category: Category }) {
                     </Button>
                   </div>
                 </div>
+                {attribute.offerLabel ||
+                attribute.needLabel ||
+                attribute.helpText ||
+                attribute.placeholder ? (
+                  <dl className="flex flex-col gap-1 text-xs text-muted-foreground">
+                    {attribute.offerLabel ? (
+                      <div className="flex gap-1">
+                        <dt className="font-medium text-foreground">
+                          {t("attributeFields.offerLabel")}:
+                        </dt>
+                        <dd>{attribute.offerLabel}</dd>
+                      </div>
+                    ) : null}
+                    {attribute.needLabel ? (
+                      <div className="flex gap-1">
+                        <dt className="font-medium text-foreground">
+                          {t("attributeFields.needLabel")}:
+                        </dt>
+                        <dd>{attribute.needLabel}</dd>
+                      </div>
+                    ) : null}
+                    {attribute.helpText ? (
+                      <div className="flex gap-1">
+                        <dt className="font-medium text-foreground">
+                          {t("attributeFields.helpText")}:
+                        </dt>
+                        <dd>{attribute.helpText}</dd>
+                      </div>
+                    ) : null}
+                    {attribute.placeholder ? (
+                      <div className="flex gap-1">
+                        <dt className="font-medium text-foreground">
+                          {t("attributeFields.placeholder")}:
+                        </dt>
+                        <dd>{attribute.placeholder}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : null}
                 {attribute.validationRules ? (
                   <pre className="overflow-x-auto rounded-sm bg-surface-subtle p-2 text-xs text-muted-foreground">
                     {JSON.stringify(attribute.validationRules, null, 2)}
+                  </pre>
+                ) : null}
+                {attribute.showWhen ? (
+                  <pre className="overflow-x-auto rounded-sm bg-surface-subtle p-2 text-xs text-muted-foreground">
+                    {JSON.stringify(attribute.showWhen, null, 2)}
                   </pre>
                 ) : null}
                 {editingAttributeId === attribute.id ? (
@@ -440,12 +497,22 @@ function AttributeForm({
   const [isFilterable, setIsFilterable] = useState(
     attribute?.isFilterable ?? false,
   );
+  const [group, setGroup] = useState(attribute?.group ?? "");
+  const [sortOrder, setSortOrder] = useState(String(attribute?.sortOrder ?? 0));
+  const [offerLabel, setOfferLabel] = useState(attribute?.offerLabel ?? "");
+  const [needLabel, setNeedLabel] = useState(attribute?.needLabel ?? "");
+  const [helpText, setHelpText] = useState(attribute?.helpText ?? "");
+  const [placeholder, setPlaceholder] = useState(attribute?.placeholder ?? "");
   const [rulesText, setRulesText] = useState(
     attribute?.validationRules
       ? JSON.stringify(attribute.validationRules, null, 2)
       : "",
   );
+  const [showWhenText, setShowWhenText] = useState(
+    attribute?.showWhen ? JSON.stringify(attribute.showWhen, null, 2) : "",
+  );
   const [jsonError, setJsonError] = useState(false);
+  const [showWhenError, setShowWhenError] = useState(false);
 
   const create = trpc.admin.categories.createAttribute.useMutation({
     onSuccess: async () => {
@@ -464,6 +531,7 @@ function AttributeForm({
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setJsonError(false);
+    setShowWhenError(false);
 
     let validationRules: {
       min?: number;
@@ -489,6 +557,29 @@ function AttributeForm({
       }
     }
 
+    let showWhen: {
+      key: string;
+      equals: string | number | boolean | (string | number | boolean)[];
+    } | null = null;
+
+    if (showWhenText.trim() !== "") {
+      try {
+        const parsed = JSON.parse(showWhenText);
+
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          setShowWhenError(true);
+          return;
+        }
+
+        showWhen = parsed as typeof showWhen;
+      } catch {
+        setShowWhenError(true);
+        return;
+      }
+    }
+
+    const parsedSortOrder = Number.parseInt(sortOrder, 10);
+
     const data = {
       categoryId,
       name,
@@ -497,6 +588,13 @@ function AttributeForm({
       unit: unit.trim() === "" ? null : unit,
       isRequired,
       isFilterable,
+      group: group.trim() === "" ? null : group,
+      sortOrder: Number.isFinite(parsedSortOrder) ? parsedSortOrder : 0,
+      offerLabel: offerLabel.trim() === "" ? null : offerLabel,
+      needLabel: needLabel.trim() === "" ? null : needLabel,
+      helpText: helpText.trim() === "" ? null : helpText,
+      placeholder: placeholder.trim() === "" ? null : placeholder,
+      showWhen,
       validationRules,
     };
 
@@ -599,6 +697,82 @@ function AttributeForm({
         </label>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`attributeGroup-${attribute?.id ?? "new"}`}>
+            {t("attributeFields.group")}
+          </Label>
+          <Input
+            id={`attributeGroup-${attribute?.id ?? "new"}`}
+            maxLength={60}
+            value={group}
+            onChange={(event) => setGroup(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`attributeSortOrder-${attribute?.id ?? "new"}`}>
+            {t("attributeFields.sortOrder")}
+          </Label>
+          <Input
+            id={`attributeSortOrder-${attribute?.id ?? "new"}`}
+            type="number"
+            step={1}
+            value={sortOrder}
+            onChange={(event) => setSortOrder(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`attributeOfferLabel-${attribute?.id ?? "new"}`}>
+            {t("attributeFields.offerLabel")}
+          </Label>
+          <Input
+            id={`attributeOfferLabel-${attribute?.id ?? "new"}`}
+            maxLength={120}
+            value={offerLabel}
+            onChange={(event) => setOfferLabel(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`attributeNeedLabel-${attribute?.id ?? "new"}`}>
+            {t("attributeFields.needLabel")}
+          </Label>
+          <Input
+            id={`attributeNeedLabel-${attribute?.id ?? "new"}`}
+            maxLength={120}
+            value={needLabel}
+            onChange={(event) => setNeedLabel(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`attributeHelpText-${attribute?.id ?? "new"}`}>
+            {t("attributeFields.helpText")}
+          </Label>
+          <Input
+            id={`attributeHelpText-${attribute?.id ?? "new"}`}
+            maxLength={300}
+            value={helpText}
+            onChange={(event) => setHelpText(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`attributePlaceholder-${attribute?.id ?? "new"}`}>
+            {t("attributeFields.placeholder")}
+          </Label>
+          <Input
+            id={`attributePlaceholder-${attribute?.id ?? "new"}`}
+            maxLength={160}
+            value={placeholder}
+            onChange={(event) => setPlaceholder(event.target.value)}
+          />
+        </div>
+      </div>
+
       <div className="flex flex-col gap-2">
         <Label htmlFor={`attributeRules-${attribute?.id ?? "new"}`}>
           {t("attributeFields.validationRules")}
@@ -619,7 +793,27 @@ function AttributeForm({
         </p>
       </div>
 
-      {jsonError ? (
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`attributeShowWhen-${attribute?.id ?? "new"}`}>
+          {t("attributeFields.showWhen")}
+        </Label>
+        <Textarea
+          id={`attributeShowWhen-${attribute?.id ?? "new"}`}
+          className="font-mono text-xs"
+          value={showWhenText}
+          onChange={(event) => setShowWhenText(event.target.value)}
+          placeholder={'{"key": "temperatureControlled", "equals": true}'}
+          aria-describedby={`attributeShowWhenHint-${attribute?.id ?? "new"}`}
+        />
+        <p
+          id={`attributeShowWhenHint-${attribute?.id ?? "new"}`}
+          className="text-xs text-muted-foreground"
+        >
+          {t("attributeFields.showWhenHint")}
+        </p>
+      </div>
+
+      {jsonError || showWhenError ? (
         <Alert variant="danger" title={t("errors.invalidJson")} />
       ) : null}
 
