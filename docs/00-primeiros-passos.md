@@ -51,8 +51,12 @@ O `.env.example` traz o **Perfil A (PostgreSQL local em Docker)** já pronto:
 DATABASE_URL=postgresql://capcapacity:capcapacity@localhost:5433/capcapacity
 DIRECT_URL=postgresql://capcapacity:capcapacity@localhost:5433/capcapacity
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_SITE_URL=http://localhost:3001
 BETTER_AUTH_URL=http://localhost:3000
 ```
+
+O site público vive no projeto/repositório `capcapacity-site` e corre em
+`http://localhost:3001`; a app corre em `http://localhost:3000`.
 
 Falta só o segredo de autenticação. Gera um e cola em `BETTER_AUTH_SECRET`:
 
@@ -97,7 +101,7 @@ Abre:
 | URL | O que é |
 |---|---|
 | http://localhost:3000 | redireciona para `/pt` (ou `/en`) |
-| http://localhost:3000/pt | homepage pública |
+| http://localhost:3000/pt | entrada da app (redireciona para login) |
 | http://localhost:3000/api/health | health check (200 = app + BD OK, 503 = BD em baixo) |
 | http://localhost:3000/pt/sign-up | criar conta |
 
@@ -183,7 +187,7 @@ pnpm db:seed
 
 | Rota | Descrição |
 |---|---|
-| `/[locale]` | homepage pública (`pt`, `en`) |
+| `/[locale]` | entrada da app; redireciona para login ou empresa (`pt`, `en`) |
 | `/[locale]/sign-in`, `/[locale]/sign-up` | autenticação |
 | `/[locale]/onboarding` | criação da empresa após o registo |
 | `/[locale]/discover` | ofertas e necessidades de outras empresas |

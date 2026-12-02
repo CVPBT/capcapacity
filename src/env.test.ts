@@ -12,6 +12,7 @@ const base = {
   DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
   BETTER_AUTH_SECRET: secret,
   BETTER_AUTH_URL: "http://localhost:3000",
+  NEXT_PUBLIC_SITE_URL: "https://capcapacity.example",
   EMAIL_FROM: "CapCapacity <no-reply@example.com>",
   EMAIL_API_KEY: "re_test_key",
 };
@@ -89,6 +90,7 @@ describe("env — email e verificação", () => {
       DATABASE_URL: base.DATABASE_URL,
       BETTER_AUTH_SECRET: secret,
       BETTER_AUTH_URL: base.BETTER_AUTH_URL,
+      NEXT_PUBLIC_SITE_URL: base.NEXT_PUBLIC_SITE_URL,
       NODE_ENV: "production",
       EMAIL_PROVIDER: "console",
     });
@@ -110,6 +112,7 @@ const REQUIRED_KEYS = [
   "DATABASE_URL",
   "BETTER_AUTH_SECRET",
   "BETTER_AUTH_URL",
+  "NEXT_PUBLIC_SITE_URL",
 ] as const;
 
 let snapshot: NodeJS.ProcessEnv;
@@ -169,6 +172,7 @@ describe("validação de ambiente no arranque", () => {
       "postgresql://user:password@localhost:5432/capcapacity";
     process.env.BETTER_AUTH_SECRET = "x".repeat(32);
     process.env.BETTER_AUTH_URL = "https://app.example.com";
+    process.env.NEXT_PUBLIC_SITE_URL = "https://example.com";
     process.env.EMAIL_PROVIDER = "console";
 
     const { requireServerEnv } = await import("./env");

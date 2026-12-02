@@ -5,6 +5,8 @@ import { routing } from "./i18n/routing";
 
 const intlMiddleware = createMiddleware(routing);
 
+const DEFAULT_PUBLIC_SITE_URL = "http://localhost:3001";
+
 // Segmentos protegidos (sem o prefixo de locale). A descoberta, as
 // publicações e os perfis de empresa fazem parte da área reservada.
 const PROTECTED_SEGMENTS = [
@@ -42,6 +44,19 @@ export function proxy(request: NextRequest) {
 
   if (locale) {
     const segment = getSegmentAfterLocale(pathname, locale);
+
+    // Ajuda e legal são conteúdo institucional e vivem no site público.
+    if (segment === "/help" || segment.startsWith("/legal/")) {
+      const publicBase = (
+        process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_URL
+      ).replace(/\/+$/, "");
+      const target = new URL(
+        `/${locale}${segment}${request.nextUrl.search}`,
+        publicBase,
+      );
+
+      return NextResponse.redirect(target, 308);
+    }
 
     // O antigo separador “Para ti” do mercado foi substituído pela área
     // autenticada de correspondências. Redirecionar no proxy garante um 307

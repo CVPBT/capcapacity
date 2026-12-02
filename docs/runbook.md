@@ -53,7 +53,8 @@ Reverse proxy / balanceador  ──►  Contentor Next.js (1 instância)
 | `DIRECT_URL` | CLI Prisma/migrações | Ligação direta; em Supabase, porta 5432 |
 | `BETTER_AUTH_SECRET` | Better Auth | ≥32 caracteres; rotação invalida sessões |
 | `BETTER_AUTH_URL` | URL pública da app | `https://app.exemplo.pt` |
-| `NEXT_PUBLIC_APP_URL` | Links/absolute URLs | Inlined no build; **reconstruir** a imagem se mudar |
+| `NEXT_PUBLIC_APP_URL` | URL da app autenticada | Inlined no build; **reconstruir** a imagem se mudar |
+| `NEXT_PUBLIC_SITE_URL` | URL do site institucional | Inlined no build; obrigatório em produção |
 | `EMAIL_FROM` | Emails transacionais | Quando o Workstream C ligar o provider |
 | `EMAIL_PROVIDER` / `EMAIL_API_KEY` | Provider de email | Adicionar ao schema de env na integração C |
 | `SENTRY_DSN` | Error tracking opcional | Sem SDK; eventos via HTTP; não é obrigatório |
@@ -61,7 +62,7 @@ Reverse proxy / balanceador  ──►  Contentor Next.js (1 instância)
 | `APP_ENV` | `production`/`staging`/`development` | Etiqueta os eventos de erro |
 | `APP_VERSION` | Tag/commit da release | Ajuda a correlacionar logs/erros |
 
-`src/env.ts` valida `DATABASE_URL`, `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL` no arranque em produção (via `src/instrumentation.ts`). O processo falha antes de aceitar tráfego se faltar alguma. As restantes variáveis são lidas diretamente pelos módulos (`LOG_LEVEL`, `APP_ENV`, `SENTRY_DSN`, `APP_VERSION`) e devem ser adicionadas ao schema pelo Workstream C.
+`src/env.ts` valida `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL` no arranque em produção (via `src/instrumentation.ts`). O processo falha antes de aceitar tráfego se faltar alguma. As restantes variáveis são lidas diretamente pelos módulos (`LOG_LEVEL`, `APP_ENV`, `SENTRY_DSN`, `APP_VERSION`) e devem ser adicionadas ao schema pelo Workstream C.
 
 ### 3.2 Regras
 
@@ -85,6 +86,7 @@ REGISTRY="registry.example.com/capcapacity"
 docker build \
   --target runner \
   --build-arg NEXT_PUBLIC_APP_URL="https://app.exemplo.pt" \
+  --build-arg NEXT_PUBLIC_SITE_URL="https://exemplo.pt" \
   -t "$REGISTRY:$GIT_SHA" .
 
 # Migrações (stage `migrator`)

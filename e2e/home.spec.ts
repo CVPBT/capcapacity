@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-test("a raiz redireciona para um locale suportado", async ({ page }) => {
+test("a raiz da app redireciona para o login", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/(pt|en)$/);
+  await expect(page).toHaveURL(/\/(pt|en)\/sign-in$/);
 });
 
 test("serve pt e en com o atributo lang correto", async ({ page }) => {
-  await page.goto("/pt");
+  await page.goto("/pt/sign-in");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt");
 
-  await page.goto("/en");
+  await page.goto("/en/sign-in");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 

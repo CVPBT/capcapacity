@@ -2,6 +2,8 @@
 
 Plataforma B2B que liga empresas com **capacidade disponível** (produção, armazenamento, equipamentos, etc.) a empresas que **precisam dessa capacidade**.
 
+> Este repositório é a **app autenticada** (`app.capcapacity.com`). O site público — landing, ajuda e páginas legais — vive no projeto separado `capcapacity-site` (`capcapacity.com`).
+
 > **Estado atual: Sprints 0–6 concluídos; pesquisa lexical em produção e vector search em avaliação.** Autenticação, empresas/equipas, ofertas, necessidades, matching, mercado reservado a utilizadores autenticados, contactos protegidos, limites do plano gratuito, email transacional, administração/legal, preparação para produção e a revisão de UX/dados (mercado vs. correspondências, publicação e filtros server-side) estão implementados. A pesquisa híbrida (Fase 1 local) está tecnicamente validada, mas a relevância aguarda julgamentos no *golden set*; a decisão está registada no [ADR 0001](./docs/adr/0001-vector-search.md). Execução e gates em [docs/18](./docs/18-execucao-paralela.md), [docs/19](./docs/19-melhorias-ux-dados.md) e [docs/16](./docs/16-plano-de-execucao.md). O desenho está consolidado em [`docs/`](./docs/README.md).
 
 ## Stack
@@ -30,7 +32,8 @@ Plataforma B2B que liga empresas com **capacidade disponível** (produção, arm
 
 ```bash
 pnpm install          # instalar dependências
-pnpm dev              # servidor de desenvolvimento (http://localhost:3000)
+pnpm dev              # app de desenvolvimento (http://localhost:3000)
+pnpm dev:all          # app + site público (http://localhost:3000 + :3001)
 pnpm build            # build de produção (webpack; ver nota abaixo)
 pnpm build:turbo      # build com Turbopack (bloqueado por bug do next/font no Next 16.4.2)
 pnpm start            # servir o build
@@ -45,6 +48,8 @@ pnpm verify           # lint + tipos + unitários + build
 ```
 
 > O `build` usa `next build --webpack` como workaround de um bug do Turbopack com `next/font/google` no Next 16.4.2. Remover quando o Next corrigir (ver [docs/16](./docs/16-plano-de-execucao.md)).
+
+> `pnpm dev:all` assume o site público em `../capcapacity-site`. Se estiver noutro sítio, define `CAPCAPACITY_SITE_DIR=/caminho/para/capcapacity-site`.
 
 ### Base de dados
 
@@ -108,6 +113,7 @@ A app tem uma imagem de produção multi-stage (`Dockerfile`) com `output: "stan
 # Imagem da app (o URL público é inlined no build; reconstrói por ambiente)
 docker build --target runner \
   --build-arg NEXT_PUBLIC_APP_URL=https://app.exemplo.pt \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://exemplo.pt \
   -t capcapacity:local .
 
 # Imagem de migrações

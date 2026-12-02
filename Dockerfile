@@ -47,7 +47,9 @@ COPY . .
 # NEXT_PUBLIC_* é inlined no build. Reconstrói a imagem por ambiente se estes
 # valores mudarem (ver docs/runbook.md).
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3001
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN pnpm db:generate
 # Valores de build (sem ligação real): o runtime recebe os seus próprios
 # segredos e nada disto é copiado para a imagem final.

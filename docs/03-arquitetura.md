@@ -6,12 +6,12 @@
 
 ## 1. Estilo arquitetural
 
-**Monólito modular numa única aplicação Next.js**, organizada em **módulos de servidor** com responsabilidades bem definidas e fronteiras explícitas.
+**Monólito modular na aplicação Next.js autenticada**, organizada em **módulos de servidor** com responsabilidades bem definidas e fronteiras explícitas. O site público é uma aplicação Next.js separada, sem base de dados nem autenticação.
 
 **Porquê:**
 
-- Uma única aplicação e um único *deploy* — simples de operar e testar.
-- TypeScript de ponta a ponta, com contratos tRPC inferidos.
+- A app e o site público têm deploys e domínios independentes; dentro da app mantém-se um único monólito modular.
+- TypeScript de ponta a ponta na app, com contratos tRPC inferidos.
 - Fronteiras claras permitem extrair módulos no futuro **sem reescrever**.
 - Contraria a complexidade prematura de microserviços, mantendo opção de evolução.
 
@@ -47,11 +47,10 @@ project/
 ├── src/
 │   ├── app/                        # rotas (App Router)
 │   │   ├── [locale]/               # segmento de idioma (pt, en)
-│   │   │   ├── (public)/           # landing, ajuda e páginas legais
 │   │   │   ├── (auth)/             # entrar, registar, recuperar
 │   │   │   ├── (app)/              # área autenticada (mercado, empresa, matches, admin)
 │   │   │   ├── layout.tsx
-│   │   │   └── page.tsx
+│   │   │   └── page.tsx            # entrada: login ou empresa ativa
 │   │   └── api/                    # não localizado
 │   │       ├── auth/[...all]/route.ts   # handler do Better Auth
 │   │       ├── trpc/[trpc]/route.ts     # handler tRPC

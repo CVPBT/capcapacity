@@ -6,7 +6,7 @@ import { AppNav } from "@/components/shared/app-nav";
 import { Brand } from "@/components/shared/brand";
 import { Skeleton } from "@/components/ui/skeleton";
 import SignOutButton from "@/features/account/components/sign-out-button";
-import { Link } from "@/i18n/navigation";
+import { publicSiteUrl } from "@/lib/seo";
 import { requireSession } from "@/server/auth/session";
 
 type Props = {
@@ -25,8 +25,14 @@ export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
   const t = await getTranslations("Nav");
   const footer = await getTranslations("Footer");
-  const privacyHref = locale === "en" ? "/legal/privacy" : "/legal/privacidade";
-  const termsHref = locale === "en" ? "/legal/terms" : "/legal/termos";
+  const publicBase = publicSiteUrl();
+  const privacyHref = `${publicBase}/${locale}/${
+    locale === "en" ? "legal/privacy" : "legal/privacidade"
+  }`;
+  const termsHref = `${publicBase}/${locale}/${
+    locale === "en" ? "legal/terms" : "legal/termos"
+  }`;
+  const helpHref = `${publicBase}/${locale}/help`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -66,24 +72,24 @@ export default async function AppLayout({ children, params }: Props) {
         <div className="mx-auto flex max-w-[78rem] flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs text-muted-foreground sm:px-8">
           <p>CapCapacity</p>
           <nav aria-label={footer("legal")} className="flex flex-wrap gap-4">
-            <Link
+            <a
               href={privacyHref}
               className="transition-colors hover:text-foreground"
             >
               {footer("privacy")}
-            </Link>
-            <Link
+            </a>
+            <a
               href={termsHref}
               className="transition-colors hover:text-foreground"
             >
               {footer("terms")}
-            </Link>
-            <Link
-              href="/help"
+            </a>
+            <a
+              href={helpHref}
               className="transition-colors hover:text-foreground"
             >
               {footer("help")}
-            </Link>
+            </a>
           </nav>
           <p>{t("clientArea")}</p>
         </div>

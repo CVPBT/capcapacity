@@ -44,7 +44,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 
 | Rota | Página | Tipo | Acesso |
 |---|---|---|---|
-| `/` | Landing page | RSC | Público |
+| `/` | Entrada da app: login ou empresa ativa | RSC | Autenticado (redireciona) |
 | `/market` | Mercado: tabs Ofertas e Necessidades | RSC + Client | Autenticado |
 | `/offers/[id]` | Detalhe de oferta | RSC + Client | Autenticado (só `ACTIVE`) |
 | `/needs/[id]` | Detalhe de necessidade | RSC + Client | Autenticado (só `ACTIVE`) |
@@ -71,9 +71,9 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/admin` | Painel administrativo (visão geral real) | RSC | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/categories` | Catálogo editável (categorias + atributos) | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/moderation` | Moderação + auditoria | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
-| `/help` | Ajuda, FAQ e contactos | RSC + conteúdo cliente | Público (Sprint 4) |
-| `/legal/privacidade` (alias `/legal/privacy`) | Política de privacidade | RSC + conteúdo cliente | Público (Sprint 4) |
-| `/legal/termos` (alias `/legal/terms`) | Termos de utilização | RSC + conteúdo cliente | Público (Sprint 4) |
+| `/help` | Ajuda, FAQ e contactos | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
+| `/legal/privacidade` (alias `/legal/privacy`) | Política de privacidade | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
+| `/legal/termos` (alias `/legal/terms`) | Termos de utilização | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
 | `/app/search` | Pesquisa avançada | Client | Autenticado — pós-MVP |
 | `/app/notifications` | Notificações interativas / chat | Client | Futuro |
 
@@ -83,7 +83,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 
 ### 3.1 Descoberta reservada e pesquisa
 
-- **Shell institucional:** a landing, Ajuda e páginas legais são públicas. O header só apresenta o Mercado a utilizadores autenticados; o visitante vê Como funciona, Ajuda e as opções de conta.
+- **Site público separado:** landing, Ajuda e Legal vivem no projeto `capcapacity-site` (`NEXT_PUBLIC_SITE_URL`). A app não serve essas páginas; `proxy.ts` redireciona `/help` e `/legal/*` para o site público e a raiz `/` para login ou empresa ativa.
 - **Gate de sessão:** `src/proxy.ts` protege `/market`, `/offers`, `/needs` e `/companies`, além das restantes rotas da aplicação. As páginas verificam a sessão no servidor e as procedures de pesquisa, listagens e perfis usam `protectedProcedure`.
 - **Só `ACTIVE`:** o mercado, os detalhes e os perfis devolvem publicações ativas com projeção explícita. Contactos, email, telefone e `metadata` não entram nesses payloads; o contacto da contraparte só aparece em correspondências (`/matches`).
 - **Mercado vs. correspondências:** `/market` exige sessão e tem dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências também exigem sessão e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.
@@ -92,7 +92,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 - **Filtros e facetas server-side:** localização, tipo, material, capacidade mínima, certificações (qualquer uma), temperatura e disponibilidade são SQL parametrizado; “Maior capacidade” também é global. A UI usa as facetas devolvidas pelo servidor para as opções e mostra o `total`, não apenas os itens carregados. As facetas são limitadas pela categoria, mas não por `q` nem pelos restantes filtros, para as opções não desaparecerem ao combinar filtros.
 - **Mobile:** a pesquisa fica no topo; os filtros abrem num `<dialog>` nativo em bottom sheet (Esc, foco preso e devolução do foco ao botão “Filtros”). Os resultados começam imediatamente abaixo da pesquisa, sem passar pelo painel completo. `radius`/`verified` continuam a ser apenas demo e client-side.
 - **Data de publicação:** as listagens do mercado ordenam por `publishedAt`, não por `createdAt`. A data é preenchida ao publicar e preservada ao editar/pausar/arquivar.
-- **SEO:** landing, Ajuda e páginas legais podem ser indexadas. Mercado, detalhes e perfis usam `noindex`; o sitemap contém apenas páginas institucionais e `robots.ts` exclui as rotas reservadas e APIs.
+- **SEO:** o site público tem o seu próprio sitemap e robots. A app inteira fica `noindex`, e o `robots.ts` da app bloqueia tudo; não há sitemap na app.
 ### 3.2 Área `/admin` (Sprint 4)
 
 As páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada página chamam `requirePlatformAdmin` (sessão + `ADMIN_EMAILS`) no servidor; fora da allowlist devolvem 404. As procedures `admin.*` usam `platformAdminProcedure` e devolvem `FORBIDDEN`. A interface nunca é a autoridade: esconder um link não protege nada.
@@ -113,9 +113,6 @@ As páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada
 src/
 ├── app/
 │   ├── [locale]/                   # segmento de idioma (pt, en)
-│   │   ├── (public)/               # landing, legal, ajuda
-│   │   │   ├── help/
-│   │   │   └── legal/{privacidade,termos}/
 │   │   ├── (auth)/                 # entrar, registar, recuperar
 │   │   ├── (app)/                  # área autenticada (noindex): mercado, detalhes, empresas, matches, company
 │   │   │   ├── market/
@@ -124,7 +121,7 @@ src/
 │   │   │   ├── companies/[slug]/
 │   │   │   └── admin/              # admin guardado por ADMIN_EMAILS
 │   │   ├── layout.tsx              # <html lang={locale}>
-│   │   └── page.tsx
+│   │   └── page.tsx                # entrada da app: login ou empresa ativa
 │   ├── api/                        # não localizado
 │   │   ├── auth/[...all]/route.ts
 │   │   ├── trpc/[trpc]/route.ts

@@ -31,6 +31,7 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   BETTER_AUTH_URL: z.string().min(1).optional(),
   NEXT_PUBLIC_APP_URL: z.string().min(1).optional(),
+  NEXT_PUBLIC_SITE_URL: z.string().min(1).optional(),
 
   // Email transacional (D32). Em dev/test o provider por omissão é `console`;
   // em produção é `resend`.
@@ -82,6 +83,7 @@ const REQUIRED_IN_PRODUCTION = [
   "DATABASE_URL",
   "BETTER_AUTH_SECRET",
   "BETTER_AUTH_URL",
+  "NEXT_PUBLIC_SITE_URL",
 ] as const;
 
 export function resolveEmailProvider(
