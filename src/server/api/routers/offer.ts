@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AVAILABILITY_TYPES } from "@/lib/availability";
 import {
   organizationProcedure,
   protectedProcedure,
@@ -17,12 +18,19 @@ import {
 const attributesSchema = z.record(z.string(), z.unknown());
 const statusSchema = z.enum(["DRAFT", "ACTIVE", "PAUSED"]);
 
+const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 const createInput = z.object({
   categoryId: z.string().min(1),
   title: z.string().min(3).max(120),
   description: z.string().max(5000).optional(),
   attributes: attributesSchema.default({}),
   status: statusSchema.default("DRAFT"),
+  availabilityType: z.enum(AVAILABILITY_TYPES).nullable().optional(),
+  availableFrom: dateOnly.nullable().optional(),
+  availableUntil: dateOnly.nullable().optional(),
+  leadTimeDays: z.number().int().min(0).max(3650).nullable().optional(),
+  availabilityNote: z.string().max(500).nullable().optional(),
 });
 
 const updateInput = createInput.partial().extend({

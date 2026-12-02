@@ -57,6 +57,9 @@ const categories = [
         dataType: "ARRAY" as const,
         isRequired: false,
         isFilterable: true,
+        validationRules: {
+          options: ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"],
+        },
       },
       {
         name: "Quantidade mínima de encomenda",
@@ -172,20 +175,6 @@ const categories = [
           options: ["ISO 9001", "ISO 22000", "HACCP", "GDP", "IFS", "BRCGS"],
         },
       },
-      {
-        name: "Disponibilidade",
-        key: "availability",
-        dataType: "STRING" as const,
-        isRequired: false,
-        isFilterable: true,
-        group: "comercial",
-        sortOrder: 80,
-        offerLabel: "Disponibilidade",
-        needLabel: "Prazo necessário",
-        validationRules: {
-          options: ["Imediata", "2 semanas", "1 mês", "Sob consulta"],
-        },
-      },
     ],
   },
   {
@@ -200,16 +189,70 @@ const categories = [
         isRequired: true,
         isFilterable: true,
       },
-      {
-        name: "Disponibilidade",
-        key: "availability",
-        dataType: "STRING" as const,
-        isRequired: false,
-        isFilterable: true,
-      },
     ],
   },
 ];
+
+type SeedAvailabilityType =
+  | "IMMEDIATE"
+  | "LEAD_TIME"
+  | "FROM_DATE"
+  | "ON_REQUEST";
+
+function splitAvailability(attributes: Record<string, unknown>): {
+  attributes: Record<string, unknown>;
+  availability: {
+    availabilityType: SeedAvailabilityType | null;
+    leadTimeDays: number | null;
+    availabilityNote: string | null;
+  };
+} {
+  const { availability: legacyAvailability, ...rest } = attributes;
+  const value =
+    typeof legacyAvailability === "string" ? legacyAvailability.trim() : "";
+
+  if (value === "Imediata") {
+    return {
+      attributes: rest,
+      availability: {
+        availabilityType: "IMMEDIATE",
+        leadTimeDays: null,
+        availabilityNote: null,
+      },
+    };
+  }
+
+  if (value === "2 semanas" || value === "1 mês") {
+    return {
+      attributes: rest,
+      availability: {
+        availabilityType: "LEAD_TIME",
+        leadTimeDays: value === "2 semanas" ? 14 : 30,
+        availabilityNote: null,
+      },
+    };
+  }
+
+  if (value === "Sob consulta") {
+    return {
+      attributes: rest,
+      availability: {
+        availabilityType: "ON_REQUEST",
+        leadTimeDays: null,
+        availabilityNote: null,
+      },
+    };
+  }
+
+  return {
+    attributes: rest,
+    availability: {
+      availabilityType: value ? "ON_REQUEST" : null,
+      leadTimeDays: null,
+      availabilityNote: value || null,
+    },
+  };
+}
 
 type SeedCompany = {
   slug: string;
@@ -1153,6 +1196,7 @@ async function main() {
 
     const status = offer.status ?? "ACTIVE";
     const createdAt = daysAgo(offer.ageDays);
+    const { attributes, availability } = splitAvailability(offer.attributes);
 
     await prisma.offer.create({
       data: {
@@ -1161,7 +1205,8 @@ async function main() {
         categoryId,
         title: offer.title,
         description: offer.description,
-        attributes: offer.attributes as Prisma.InputJsonValue,
+        attributes: attributes as Prisma.InputJsonValue,
+        ...availability,
         status,
         createdAt,
         publishedAt: status === "ACTIVE" ? createdAt : null,
@@ -1180,6 +1225,7 @@ async function main() {
 
     const status = need.status ?? "ACTIVE";
     const createdAt = daysAgo(need.ageDays);
+    const { attributes, availability } = splitAvailability(need.attributes);
 
     await prisma.need.create({
       data: {
@@ -1188,7 +1234,8 @@ async function main() {
         categoryId,
         title: need.title,
         description: need.description,
-        attributes: need.attributes as Prisma.InputJsonValue,
+        attributes: attributes as Prisma.InputJsonValue,
+        ...availability,
         status,
         createdAt,
         publishedAt: status === "ACTIVE" ? createdAt : null,

@@ -279,7 +279,9 @@ test("publicar Armazenagem com opções, condições e preview", async ({
   await page.getByLabel("Temperatura mínima suportada").fill("-18");
   await page.getByLabel("Temperatura máxima suportada").fill("4");
   await page.getByLabel("ISO 9001").check();
-  await page.getByLabel("Disponibilidade").selectOption("Imediata");
+  await page.getByLabel("Tipo de disponibilidade").selectOption("FROM_DATE");
+  await page.getByLabel("Disponível desde").fill("2027-03-15");
+  await page.getByLabel("Disponível até (opcional)").fill("2027-06-30");
 
   const preview = page
     .locator("aside")
@@ -292,8 +294,26 @@ test("publicar Armazenagem com opções, condições e preview", async ({
   await page.getByRole("button", { name: "Publicar" }).click();
 
   await expect(page).toHaveURL(/\/pt\/company\/offers$/);
+  const publishedRow = page.locator("main li").filter({ hasText: title });
+  await expect(publishedRow).toBeVisible();
+
+  const editLink = publishedRow.getByRole("link", { name: "Editar" });
+  const editHref = await editLink.getAttribute("href");
+  const offerId = editHref?.match(/\/offers\/([^/]+)\/edit/)?.[1];
+  expect(offerId).toBeTruthy();
+
+  await editLink.click();
+  await expect(page.getByLabel("Tipo de disponibilidade")).toHaveValue(
+    "FROM_DATE",
+  );
+  await expect(page.getByLabel("Disponível desde")).toHaveValue("2027-03-15");
+  await expect(page.getByLabel("Disponível até (opcional)")).toHaveValue(
+    "2027-06-30",
+  );
+
+  await page.goto(`/pt/offers/${offerId}`);
   await expect(
-    page.locator("main li").filter({ hasText: title }),
+    page.getByText("De 15/03/2027 até 30/06/2027").first(),
   ).toBeVisible();
 });
 

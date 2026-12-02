@@ -1,5 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import {
+  type AvailabilityInput,
+  AvailabilityValidationError,
+  normalizeAvailability,
+} from "@/lib/availability";
 import { assertRole } from "@/server/api/trpc";
 import { assertListingQuota } from "@/server/modules/billing/limits";
 import {
@@ -10,7 +15,7 @@ import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service"
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
-export type CreateListingInput = {
+export type CreateListingInput = AvailabilityInput & {
   categoryId: string;
   title: string;
   description?: string;
@@ -52,6 +57,34 @@ function assertValidAttributes(
   }
 }
 
+function normalizeAvailabilityForListing(input: AvailabilityInput) {
+  try {
+    return normalizeAvailability(input);
+  } catch (error) {
+    if (error instanceof AvailabilityValidationError) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Disponibilidade inválida",
+        cause: error,
+      });
+    }
+
+    throw error;
+  }
+}
+
+const AVAILABILITY_INPUT_KEYS = [
+  "availabilityType",
+  "availableFrom",
+  "availableUntil",
+  "leadTimeDays",
+  "availabilityNote",
+] as const;
+
+function hasAvailabilityInput(input: AvailabilityInput): boolean {
+  return AVAILABILITY_INPUT_KEYS.some((key) => key in input);
+}
+
 async function getCategoryWithDefinitions(db: Db, categoryId: string) {
   const category = await db.category.findUnique({
     where: { id: categoryId },
@@ -79,6 +112,7 @@ export async function createOffer(args: {
     category.attributeDefinitions,
     input.attributes ?? {},
   );
+  const availability = normalizeAvailabilityForListing(input);
   const status = input.status ?? "DRAFT";
 
   return db.$transaction(async (tx) => {
@@ -94,6 +128,7 @@ export async function createOffer(args: {
         description: input.description,
         attributes: attributes as Prisma.InputJsonValue,
         status,
+        ...availability,
         publishedAt: status === "ACTIVE" ? new Date() : null,
       },
     });
@@ -153,6 +188,9 @@ export async function updateOffer(args: {
       )
     : undefined;
   const nextStatus = input.status ?? existing.status;
+  const availability = hasAvailabilityInput(input)
+    ? normalizeAvailabilityForListing(input)
+    : undefined;
 
   return db.$transaction(async (tx) => {
     const offer = await tx.offer.update({
@@ -163,6 +201,7 @@ export async function updateOffer(args: {
         description: input.description,
         status: input.status,
         attributes: attributes as Prisma.InputJsonValue | undefined,
+        ...availability,
         // Publicar de novo renova a data; manter ACTIVE, pausar ou arquivar
         // preserva a data de publicação original.
         publishedAt:

@@ -42,6 +42,11 @@ async function EditContent({ params }: Props) {
         description: offer.description,
         status: offer.status,
         attributes: offer.attributes,
+        availabilityType: offer.availabilityType,
+        availableFrom: offer.availableFrom,
+        availableUntil: offer.availableUntil,
+        leadTimeDays: offer.leadTimeDays,
+        availabilityNote: offer.availabilityNote,
       }}
     />
   );

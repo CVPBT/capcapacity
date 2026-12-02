@@ -1,7 +1,7 @@
 "use client";
 
 import { TRPCClientError } from "@trpc/client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -10,6 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Link, useRouter } from "@/i18n/navigation";
+import {
+  type AvailabilityInput,
+  type AvailabilityType,
+  dateOnlyValue,
+  formatAvailabilityDate,
+  validateAvailability,
+} from "@/lib/availability";
 import {
   type AttributeOption,
   attributeLabel,
@@ -90,6 +97,11 @@ export type InitialListing = {
   description: string | null;
   status: string;
   attributes: unknown;
+  availabilityType: AvailabilityType | null;
+  availableFrom: Date | string | null;
+  availableUntil: Date | string | null;
+  leadTimeDays: number | null;
+  availabilityNote: string | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -168,6 +180,7 @@ export default function ListingForm({
   quota?: ListingQuota;
 }) {
   const t = useTranslations("Listings");
+  const locale = useLocale();
   const router = useRouter();
   const { data: categories, isLoading } = trpc.category.list.useQuery();
 
@@ -182,6 +195,24 @@ export default function ListingForm({
   const [values, setValues] =
     useState<Record<string, unknown>>(initialAttributes);
   const [objectText, setObjectText] = useState<Record<string, string>>({});
+  const [availabilityType, setAvailabilityType] = useState<
+    AvailabilityType | ""
+  >(initial?.availabilityType ?? "");
+  const [availableFrom, setAvailableFrom] = useState(
+    initial?.availableFrom ? dateOnlyValue(initial.availableFrom) : "",
+  );
+  const [availableUntil, setAvailableUntil] = useState(
+    initial?.availableUntil ? dateOnlyValue(initial.availableUntil) : "",
+  );
+  const [leadTimeDays, setLeadTimeDays] = useState(
+    initial?.leadTimeDays?.toString() ?? "",
+  );
+  const [availabilityNote, setAvailabilityNote] = useState(
+    initial?.availabilityNote ?? "",
+  );
+  const [availabilityError, setAvailabilityError] = useState<string | null>(
+    null,
+  );
   const [errors, setErrors] = useState<Record<string, ListingFormError>>({});
   const [serverError, setServerError] = useState<ServerError | null>(null);
   const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(
@@ -337,6 +368,71 @@ export default function ListingForm({
     return attributes;
   }
 
+  function buildAvailabilityInput(): AvailabilityInput {
+    return {
+      availabilityType: availabilityType || null,
+      availableFrom:
+        availabilityType === "FROM_DATE" ? availableFrom || null : null,
+      availableUntil:
+        availabilityType === "FROM_DATE" ? availableUntil || null : null,
+      leadTimeDays:
+        availabilityType === "LEAD_TIME" && leadTimeDays !== ""
+          ? Number(leadTimeDays)
+          : null,
+      availabilityNote: availabilityNote.trim() || null,
+    };
+  }
+
+  function availabilitySummary(): string {
+    switch (availabilityType) {
+      case "IMMEDIATE":
+        return t("availabilityImmediate");
+      case "LEAD_TIME": {
+        const days = Number(leadTimeDays);
+
+        return Number.isFinite(days) && days >= 0
+          ? t("availabilityLeadTimeValue", { days })
+          : t("availabilityLeadTime");
+      }
+      case "FROM_DATE": {
+        const from = formatAvailabilityDate(availableFrom, locale);
+
+        if (!from) return t("availabilityFromDate");
+
+        const until = formatAvailabilityDate(availableUntil, locale);
+
+        return until
+          ? t("availabilityRangeValue", { from, until })
+          : t("availabilityFromValue", { from });
+      }
+      case "ON_REQUEST":
+        return t("availabilityOnRequest");
+      default:
+        return "";
+    }
+  }
+
+  function availabilityErrorMessage(error: string): string {
+    switch (error) {
+      case "leadTimeRequired":
+        return t("availabilityLeadTimeRequired");
+      case "leadTimeInvalid":
+        return t("availabilityLeadTimeInvalid");
+      case "fromRequired":
+        return t("availabilityFromRequired");
+      case "fromInvalid":
+        return t("availabilityFromInvalid");
+      case "untilInvalid":
+        return t("availabilityUntilInvalid");
+      case "untilBeforeFrom":
+        return t("availabilityUntilBeforeFrom");
+      case "noteTooLong":
+        return t("availabilityNoteTooLong");
+      default:
+        return t("availabilityInvalid");
+    }
+  }
+
   function formatValue(value: unknown): string {
     if (value === true) return t("yes");
     if (value === false) return t("no");
@@ -457,6 +553,16 @@ export default function ListingForm({
       definitions,
       attributes: allAttributes,
     });
+    const availability = buildAvailabilityInput();
+    const availabilityValidationError = validateAvailability(availability);
+
+    if (availabilityValidationError) {
+      setAvailabilityError(availabilityValidationError);
+      document.getElementById("availabilityType")?.focus();
+      return;
+    }
+
+    setAvailabilityError(null);
 
     const nextErrors = validateListingForm({
       categoryId,
@@ -493,6 +599,7 @@ export default function ListingForm({
       description: description || undefined,
       attributes: serializableAttributes,
       status: nextStatus,
+      ...availability,
     };
 
     try {
@@ -1035,6 +1142,146 @@ export default function ListingForm({
             </div>
           </div>
 
+          <section
+            aria-labelledby="availability-title"
+            className="flex flex-col gap-4 border-t border-border pt-6"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="availability-title" className="text-sm font-semibold">
+                {t("availabilityTitle")}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {t("availabilityHint")}
+              </p>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="availabilityType">
+                  {t("availabilityLabel")}
+                </Label>
+                <Select
+                  id="availabilityType"
+                  value={availabilityType}
+                  aria-invalid={availabilityError ? true : undefined}
+                  aria-describedby={
+                    availabilityError ? "availability-error" : undefined
+                  }
+                  onChange={(event) => {
+                    setAvailabilityType(
+                      event.target.value as AvailabilityType | "",
+                    );
+                    setAvailabilityError(null);
+                  }}
+                >
+                  <option value="">{t("availabilityNone")}</option>
+                  <option value="IMMEDIATE">
+                    {t("availabilityImmediate")}
+                  </option>
+                  <option value="LEAD_TIME">{t("availabilityLeadTime")}</option>
+                  <option value="FROM_DATE">{t("availabilityFromDate")}</option>
+                  <option value="ON_REQUEST">
+                    {t("availabilityOnRequest")}
+                  </option>
+                </Select>
+              </div>
+
+              {availabilityType === "LEAD_TIME" ? (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="leadTimeDays">
+                    {t("availabilityLeadTimeDays")}
+                  </Label>
+                  <Input
+                    id="leadTimeDays"
+                    type="number"
+                    min={0}
+                    max={3650}
+                    step={1}
+                    inputMode="numeric"
+                    value={leadTimeDays}
+                    aria-invalid={availabilityError ? true : undefined}
+                    aria-describedby={
+                      availabilityError ? "availability-error" : undefined
+                    }
+                    placeholder={t("availabilityLeadTimePlaceholder")}
+                    onChange={(event) => {
+                      setLeadTimeDays(event.target.value);
+                      setAvailabilityError(null);
+                    }}
+                  />
+                </div>
+              ) : null}
+
+              {availabilityType === "FROM_DATE" ? (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="availableFrom">
+                      {t("availabilityFrom")}
+                    </Label>
+                    <Input
+                      id="availableFrom"
+                      type="date"
+                      value={availableFrom}
+                      aria-invalid={availabilityError ? true : undefined}
+                      aria-describedby={
+                        availabilityError ? "availability-error" : undefined
+                      }
+                      onChange={(event) => {
+                        setAvailableFrom(event.target.value);
+                        setAvailabilityError(null);
+                      }}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="availableUntil">
+                      {t("availabilityUntil")}
+                    </Label>
+                    <Input
+                      id="availableUntil"
+                      type="date"
+                      min={availableFrom || undefined}
+                      value={availableUntil}
+                      aria-invalid={availabilityError ? true : undefined}
+                      aria-describedby={
+                        availabilityError ? "availability-error" : undefined
+                      }
+                      onChange={(event) => {
+                        setAvailableUntil(event.target.value);
+                        setAvailabilityError(null);
+                      }}
+                    />
+                  </div>
+                </>
+              ) : null}
+
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <Label htmlFor="availabilityNote">
+                  {t("availabilityNote")}
+                </Label>
+                <Input
+                  id="availabilityNote"
+                  maxLength={500}
+                  value={availabilityNote}
+                  placeholder={t("availabilityNotePlaceholder")}
+                  onChange={(event) => {
+                    setAvailabilityNote(event.target.value);
+                    setAvailabilityError(null);
+                  }}
+                />
+              </div>
+            </div>
+
+            {availabilityError ? (
+              <p
+                id="availability-error"
+                role="alert"
+                className="text-sm text-danger"
+              >
+                {availabilityErrorMessage(availabilityError)}
+              </p>
+            ) : null}
+          </section>
+
           {selected ? (
             <section
               aria-labelledby="attributes-title"
@@ -1080,6 +1327,7 @@ export default function ListingForm({
             description={description}
             categoryName={selected?.name ?? ""}
             status={status}
+            availabilityLabel={availabilitySummary()}
             attributes={previewAttributes}
             definitions={definitions}
           />

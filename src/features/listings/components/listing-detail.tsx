@@ -22,6 +22,10 @@ import {
 } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import {
+  type AvailabilityType,
+  formatAvailabilityDate,
+} from "@/lib/availability";
 import { DEMO_MODE } from "@/lib/demo";
 
 type AttributeDefinition = {
@@ -37,6 +41,11 @@ export type ListingDetailData = {
   title: string;
   description: string | null;
   attributes: unknown;
+  availabilityType: AvailabilityType | null;
+  availableFrom: string | Date | null;
+  availableUntil: string | Date | null;
+  leadTimeDays: number | null;
+  availabilityNote: string | null;
   createdAt: string | Date;
   category: {
     name: string;
@@ -75,6 +84,7 @@ export default function ListingDetail({
   locale,
 }: Props) {
   const t = useTranslations("Public");
+  const availabilityT = useTranslations("Listings");
   const { data: session } = authClient.useSession();
   const isAuthenticated = Boolean(session?.user);
   const attributes = asRecord(listing.attributes);
@@ -96,6 +106,34 @@ export default function ListingDetail({
     locale === "pt" ? "pt-PT" : "en-GB",
     { dateStyle: "long" },
   ).format(new Date(listing.createdAt));
+
+  const availabilityLabel = (() => {
+    switch (listing.availabilityType) {
+      case "IMMEDIATE":
+        return availabilityT("availabilityImmediate");
+      case "LEAD_TIME":
+        return listing.leadTimeDays !== null
+          ? availabilityT("availabilityLeadTimeValue", {
+              days: listing.leadTimeDays,
+            })
+          : availabilityT("availabilityLeadTime");
+      case "FROM_DATE": {
+        const from = formatAvailabilityDate(listing.availableFrom, locale);
+
+        if (!from) return null;
+
+        const until = formatAvailabilityDate(listing.availableUntil, locale);
+
+        return until
+          ? availabilityT("availabilityRangeValue", { from, until })
+          : availabilityT("availabilityFromValue", { from });
+      }
+      case "ON_REQUEST":
+        return availabilityT("availabilityOnRequest");
+      default:
+        return null;
+    }
+  })();
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,6 +163,12 @@ export default function ListingDetail({
                 <CalendarDays aria-hidden="true" className="size-3.5" />
                 {t("publishedOn", { date: published })}
               </span>
+              {availabilityLabel ? (
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <CalendarDays aria-hidden="true" className="size-3.5" />
+                  {availabilityLabel}
+                </span>
+              ) : null}
             </div>
 
             <h1 className="mt-5 max-w-[24ch] text-h1">{listing.title}</h1>

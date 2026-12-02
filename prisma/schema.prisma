@@ -212,6 +212,13 @@ enum OfferStatus {
   ARCHIVED
 }
 
+enum AvailabilityType {
+  IMMEDIATE
+  LEAD_TIME
+  FROM_DATE
+  ON_REQUEST
+}
+
 model Offer {
   id             String      @id @default(uuid())
   organizationId String
@@ -222,6 +229,11 @@ model Offer {
   description    String?
   attributes     Json        @default("{}") @db.JsonB
   status         OfferStatus @default(DRAFT)
+  availabilityType AvailabilityType?
+  availableFrom    DateTime? @db.Date
+  availableUntil   DateTime? @db.Date
+  leadTimeDays     Int?
+  availabilityNote String?
   publishedAt    DateTime?   @db.Timestamptz(3)
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
@@ -233,6 +245,7 @@ model Offer {
   @@index([status])
   @@index([status, categoryId, createdAt(sort: Desc), id], map: "offers_status_category_createdAt_idx")
   @@index([status, publishedAt(sort: Desc), id])
+  @@index([attributes(ops: JsonbPathOps)], type: Gin, map: "offers_attributes_gin_idx")
   @@map("offers")
 }
 
@@ -253,6 +266,11 @@ model Need {
   description    String?
   attributes     Json        @default("{}") @db.JsonB
   status         NeedStatus  @default(DRAFT)
+  availabilityType AvailabilityType?
+  availableFrom    DateTime? @db.Date
+  availableUntil   DateTime? @db.Date
+  leadTimeDays     Int?
+  availabilityNote String?
   publishedAt    DateTime?   @db.Timestamptz(3)
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
@@ -264,6 +282,7 @@ model Need {
   @@index([status])
   @@index([status, categoryId, createdAt(sort: Desc), id], map: "needs_status_category_createdAt_idx")
   @@index([status, publishedAt(sort: Desc), id])
+  @@index([attributes(ops: JsonbPathOps)], type: Gin, map: "needs_attributes_gin_idx")
   @@map("needs")
 }
 

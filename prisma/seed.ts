@@ -49,6 +49,9 @@ const catalog = [
         dataType: "ARRAY" as const,
         isRequired: false,
         isFilterable: true,
+        validationRules: {
+          options: ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"],
+        },
       },
       {
         name: "Quantidade mínima de encomenda",
@@ -164,20 +167,6 @@ const catalog = [
           options: ["ISO 9001", "ISO 22000", "HACCP", "GDP", "IFS", "BRCGS"],
         },
       },
-      {
-        name: "Disponibilidade",
-        key: "availability",
-        dataType: "STRING" as const,
-        isRequired: false,
-        isFilterable: true,
-        group: "comercial",
-        sortOrder: 80,
-        offerLabel: "Disponibilidade",
-        needLabel: "Prazo necessário",
-        validationRules: {
-          options: ["Imediata", "2 semanas", "1 mês", "Sob consulta"],
-        },
-      },
     ],
   },
   {
@@ -190,13 +179,6 @@ const catalog = [
         key: "equipmentType",
         dataType: "STRING" as const,
         isRequired: true,
-        isFilterable: true,
-      },
-      {
-        name: "Disponibilidade",
-        key: "availability",
-        dataType: "STRING" as const,
-        isRequired: false,
         isFilterable: true,
       },
     ],

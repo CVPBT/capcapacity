@@ -30,6 +30,7 @@ type Props = {
   description: string;
   categoryName: string | null;
   status: string;
+  availabilityLabel?: string;
   attributes: Record<string, unknown>;
   definitions: ListingPreviewAttribute[];
 };
@@ -40,6 +41,7 @@ export default function ListingPreview({
   description,
   categoryName,
   status,
+  availabilityLabel,
   attributes,
   definitions,
 }: Props) {
@@ -71,6 +73,15 @@ export default function ListingPreview({
             {kind === "offer" ? t("offers") : t("needs")}
           </Badge>
         </div>
+
+        {availabilityLabel ? (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {t("availabilityLabel")}:
+            </span>{" "}
+            {availabilityLabel}
+          </p>
+        ) : null}
 
         <div className="flex flex-col gap-1.5">
           <h3 className="text-h3 leading-snug break-words">
