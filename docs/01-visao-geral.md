@@ -82,7 +82,7 @@ Uma plataforma que:
 
 ### 6.1 Atores
 
-- **Visitante** — não autenticado; consulta conteúdo público (landing, ofertas/empresas públicas).
+- **Visitante** — não autenticado; consulta a landing page e as páginas institucionais, mas não o mercado nem os dados de empresas.
 - **Utilizador** — autenticado; pertence a uma ou mais empresas.
 - **Empresa (organização)** — entidade organização; contexto de isolamento de dados (*tenant*).
 - **Administrador da plataforma** — gere categorias, atributos, moderação e suporte.

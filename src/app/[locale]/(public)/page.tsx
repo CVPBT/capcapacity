@@ -54,15 +54,15 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/offers" className={buttonVariants({ size: "lg" })}>
-                {t("browseOffers")}
+              <Link href="/sign-up" className={buttonVariants({ size: "lg" })}>
+                {t("createCompanyAccount")}
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
               <Link
-                href="/needs"
+                href="/#how-it-works"
                 className={buttonVariants({ variant: "outline", size: "lg" })}
               >
-                {t("browseNeeds")}
+                {t("howItWorksCta")}
               </Link>
             </div>
 
@@ -127,13 +127,6 @@ export default async function HomePage() {
               <p className="mt-3 max-w-[42ch] text-muted-foreground">
                 {t("categoriesBody")}
               </p>
-              <Link
-                href="/offers"
-                className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {t("categoriesCta")}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
             </div>
 
             <ul className="border-t border-border-strong">
@@ -196,16 +189,6 @@ export default async function HomePage() {
               <p className="max-w-[46ch] text-muted-foreground">
                 {t("supplyBody")}
               </p>
-              <Link
-                href="/sign-up"
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "mt-3 w-fit",
-                })}
-              >
-                {t("supplyCta")}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
             </article>
 
             <article className="flex flex-col gap-5 bg-primary p-7 text-primary-foreground sm:p-10">
@@ -216,13 +199,6 @@ export default async function HomePage() {
               <p className="max-w-[46ch] text-primary-muted">
                 {t("demandBody")}
               </p>
-              <Link
-                href="/offers"
-                className="mt-3 inline-flex h-10 w-fit items-center justify-center gap-2 rounded-md bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle"
-              >
-                {t("demandCta")}
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
             </article>
           </div>
         </div>
@@ -241,16 +217,11 @@ export default async function HomePage() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/sign-up"
+              href="/market"
               className="inline-flex h-11 items-center justify-center rounded-md bg-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle"
             >
-              {t("ctaPrimary")}
-            </Link>
-            <Link
-              href="/offers"
-              className="inline-flex h-11 items-center justify-center rounded-md border border-background/40 px-5 text-sm font-medium text-background transition-colors hover:bg-background/10"
-            >
-              {t("ctaSecondary")}
+              {t("openMarket")}
+              <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </div>
         </div>

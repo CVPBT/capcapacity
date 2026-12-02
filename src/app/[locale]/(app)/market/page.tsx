@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import MarketTabs from "@/features/market/components/market-tabs";
 import { Link } from "@/i18n/navigation";
-import { publicPageMetadata } from "@/lib/seo";
+import { noIndexMetadata } from "@/lib/seo";
 import { auth } from "@/server/auth";
 
 type Props = {
@@ -21,12 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
 
-  return publicPageMetadata({
-    locale,
-    path: "/market",
-    title: t("marketTitle"),
-    description: t("marketDescription"),
-  });
+  return noIndexMetadata(t("marketTitle"));
 }
 
 export default async function MarketPage({ params, searchParams }: Props) {
@@ -58,6 +53,11 @@ async function MarketContent({ params, searchParams }: Props) {
     redirect(`/${locale}/sign-in?next=${encodeURIComponent("/matches")}`);
   }
 
+  if (!isAuthenticated) {
+    const next = tab ? `/market?tab=${encodeURIComponent(tab)}` : "/market";
+    redirect(`/${locale}/sign-in?next=${encodeURIComponent(next)}`);
+  }
+
   if (isAuthenticated && !session?.session.activeOrganizationId) {
     const organizations = await auth.api.listOrganizations({
       headers: await headers(),
@@ -71,63 +71,56 @@ async function MarketContent({ params, searchParams }: Props) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[78rem] px-5 pt-9 pb-16 sm:px-8 sm:pt-12">
-      <div className="flex flex-col gap-8">
-        <PageHeader
-          eyebrow={t("eyebrow")}
-          title={t("title")}
-          description={t("subtitle")}
-          className="gap-y-5 pb-6"
-          actions={
-            <>
-              {isAuthenticated ? (
-                <Link
-                  href="/matches"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                  })}
-                >
-                  {nav("matches")}
-                </Link>
-              ) : null}
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("subtitle")}
+        className="gap-y-5 pb-6"
+        actions={
+          <>
+            {isAuthenticated ? (
               <Link
-                href={isAuthenticated ? "/company/publish" : "/sign-up"}
-                className={buttonVariants({ size: "sm" })}
+                href="/matches"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                })}
               >
-                {isAuthenticated ? t("publishCta") : t("publishCtaGuest")}
+                {nav("matches")}
               </Link>
-            </>
-          }
-        />
+            ) : null}
+            <Link
+              href={isAuthenticated ? "/company/publish" : "/sign-up"}
+              className={buttonVariants({ size: "sm" })}
+            >
+              {isAuthenticated ? t("publishCta") : t("publishCtaGuest")}
+            </Link>
+          </>
+        }
+      />
 
-        <MarketTabs />
-      </div>
-    </main>
+      <MarketTabs />
+    </div>
   );
 }
 
 function MarketSkeleton() {
   return (
-    <main
-      className="mx-auto w-full max-w-[78rem] px-5 pt-9 pb-16 sm:px-8 sm:pt-12"
-      aria-hidden="true"
-    >
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-4 w-96 max-w-full" />
-        </div>
-        <Skeleton className="h-10 w-80" />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-48 w-full" />
+    <div className="flex flex-col gap-8" aria-hidden="true">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-    </main>
+      <Skeleton className="h-10 w-80" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-48 w-full" />
+    </div>
   );
 }

@@ -166,16 +166,15 @@ O administrador da plataforma é distinto dos papéis de empresa. No MVP é defi
 - Ocultar campos na interface **não é** autorização — é apenas conveniência.
 - As procedures públicas continuam a nunca devolver `metadata`, email, telefone ou nome de contacto.
 
-### 9.1 Projeção pública da descoberta (D30)
+### 9.1 Descoberta reservada
 
-O mercado, os detalhes e o perfil de empresa são públicos **só de leitura**. A autorização não desaparece: muda de “exigir sessão” para “projetar apenas campos públicos e só `ACTIVE`”.
+O mercado, os detalhes de publicações e os perfis de empresa exigem sessão. A landing, Ajuda e páginas legais continuam públicas.
 
-- Procedures públicas: `offer.listPublic`, `offer.byId`, `need.listPublic`, `need.byId`, `company.bySlug`, `search.listings` (e `category.*`).
-- Todas filtram `status = 'ACTIVE'`; `DRAFT`, `PAUSED` e `ARCHIVED` não aparecem no mercado, na pesquisa nem no sitemap.
+- `offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug` e `search.listings` usam `protectedProcedure`; `category.*` permanece público.
+- As leituras do mercado filtram `status = 'ACTIVE'`; `DRAFT`, `PAUSED` e `ARCHIVED` não aparecem no mercado nem na pesquisa.
 - O `select` do Prisma é explícito: id, título, descrição, atributos, categoria, nome/slug da organização e localização do perfil. **Nunca** `metadata`, email, telefone, NIF ou notas internas.
-- A pesquisa pública é cross-tenant por desenho; a projeção é o controlo. O `organizationId` só é obrigatório em queries privadas/matching.
-- Teste de regressão: `src/server/modules/search/search.integration.test.ts` cria uma organização com contactos em `metadata`, chama as procedures públicas sem sessão e verifica que o payload não contém email, telefone, nome de contacto nem a chave `metadata`.
-- “Para ti” e as correspondências continuam a exigir sessão e organização ativa; o contacto só é incluído para o par calculado.
+- A pesquisa autenticada é cross-tenant por desenho; os dados de contacto só são incluídos no par calculado por `match.list`, que exige sessão e organização ativa.
+- Teste de regressão: `src/server/modules/search/search.integration.test.ts` verifica `UNAUTHORIZED` sem sessão e confirma que a leitura autenticada não inclui email, telefone, nome de contacto ou `metadata`.
 
 ---
 

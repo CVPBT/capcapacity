@@ -7,7 +7,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
@@ -15,13 +14,9 @@ import { Badge } from "@/components/ui/badge";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { DEMO_MODE } from "@/lib/demo";
-import {
-  noIndexMetadata,
-  publicPageMetadata,
-  truncateDescription,
-} from "@/lib/seo";
+import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
-import { auth } from "@/server/auth";
+import { requireSession } from "@/server/auth/session";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -33,42 +28,24 @@ const loadCompany = cache(async (slug: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
-  const company = await loadCompany(slug);
-
-  if (!company) {
-    return noIndexMetadata(t("companyNotFound"));
-  }
-
-  return publicPageMetadata({
-    locale,
-    path: `/companies/${company.slug}`,
-    title: company.name,
-    description: truncateDescription(
-      company.profile?.description,
-      t("companyFallbackDescription"),
-    ),
-    type: "website",
-  });
+  return noIndexMetadata(t("privateCompanyTitle"));
 }
 
 export default function CompanyPage({ params }: Props) {
   return (
-    <main className="mx-auto w-full max-w-[64rem] px-5 py-8 sm:px-8 sm:py-12">
-      <Suspense
-        fallback={
-          <div className="h-40 animate-pulse rounded-md bg-surface-subtle" />
-        }
-      >
+    <div className="mx-auto w-full max-w-[64rem]">
+      <Suspense fallback={<CompanySkeleton />}>
         <CompanyContent params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
 async function CompanyContent({ params }: Props) {
-  const { slug } = await params;
+  const { locale, slug } = await params;
+  await requireSession(locale, `/companies/${slug}`);
   const t = await getTranslations("Public");
   const company = await loadCompany(slug);
 
@@ -76,11 +53,7 @@ async function CompanyContent({ params }: Props) {
     notFound();
   }
 
-  const session = await auth.api.getSession({ headers: await headers() });
-  const isAuthenticated = Boolean(session?.user);
-  const contactHref = isAuthenticated
-    ? `/matches?company=${company.slug}`
-    : `/sign-in?next=${encodeURIComponent(`/companies/${company.slug}`)}`;
+  const contactHref = `/matches?company=${company.slug}`;
 
   return (
     <div className="flex flex-col gap-8">
@@ -142,20 +115,16 @@ async function CompanyContent({ params }: Props) {
               aria-hidden="true"
               className="size-4 text-muted-foreground"
             />
-            <p className="text-sm font-semibold">
-              {isAuthenticated
-                ? t("contactLockedTitle")
-                : t("contactGuestTitle")}
-            </p>
+            <p className="text-sm font-semibold">{t("contactLockedTitle")}</p>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {isAuthenticated ? t("contactLockedBody") : t("contactGuestBody")}
+            {t("contactLockedBody")}
           </p>
           <Link
             href={contactHref}
             className="mt-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
           >
-            {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
+            {t("contactLockedCta")}
             <ArrowUpRight aria-hidden="true" className="size-3.5" />
           </Link>
         </div>
@@ -241,5 +210,14 @@ async function CompanyContent({ params }: Props) {
         </section>
       </div>
     </div>
+  );
+}
+
+function CompanySkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-40 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none"
+    />
   );
 }

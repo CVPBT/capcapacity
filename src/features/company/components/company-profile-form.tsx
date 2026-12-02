@@ -3,13 +3,10 @@
 import {
   BadgeCheck,
   Building2,
-  FileText,
   LockKeyhole,
   Mail,
-  Radar,
   Save,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
@@ -37,14 +34,6 @@ type CompanyProfile = {
     location: string | null;
   } | null;
   metadata: Record<string, unknown>;
-  memberCount: number;
-};
-
-type Stats = {
-  activeOffers: number;
-  activeNeeds: number;
-  matches: number;
-  members: number;
 };
 
 const certificationOptions = ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"];
@@ -66,10 +55,8 @@ function readArray(metadata: Record<string, unknown>, key: string): string[] {
 
 export default function CompanyProfileForm({
   initial,
-  stats,
 }: {
   initial: CompanyProfile;
-  stats: Stats;
 }) {
   const t = useTranslations("Company");
   const teamT = useTranslations("Team");
@@ -171,10 +158,6 @@ export default function CompanyProfileForm({
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <span aria-hidden="true" className="h-px w-8 bg-accent" />
-            <p className="label-tech">{t("eyebrow")}</p>
-          </div>
           <h2 className="max-w-[24ch] text-h1 text-balance">
             {t("editTitle")}
           </h2>
@@ -471,30 +454,6 @@ export default function CompanyProfileForm({
               </p>
             </div>
           </section>
-
-          <section className="grid grid-cols-2 gap-3">
-            <Stat
-              icon={FileText}
-              label={t("statsOffers")}
-              value={stats.activeOffers}
-            />
-            <Stat
-              icon={Building2}
-              label={t("statsNeeds")}
-              value={stats.activeNeeds}
-            />
-            <Stat
-              icon={Radar}
-              label={t("statsMatches")}
-              value={stats.matches}
-              highlight
-            />
-            <Stat
-              icon={Users}
-              label={t("statsMembers")}
-              value={stats.members}
-            />
-          </section>
         </aside>
       </div>
     </div>
@@ -527,50 +486,5 @@ function Section({
       </div>
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </section>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  highlight = false,
-}: {
-  icon: typeof FileText;
-  label: string;
-  value: number;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={
-        highlight
-          ? "flex flex-col gap-2 rounded-lg border border-accent bg-accent p-3.5 text-accent-foreground"
-          : "flex flex-col gap-2 rounded-lg border border-border bg-surface p-3.5"
-      }
-    >
-      <Icon
-        aria-hidden="true"
-        className={
-          highlight
-            ? "size-4 text-accent-foreground"
-            : "size-4 text-muted-foreground"
-        }
-      />
-      <div>
-        <p className="font-heading text-xl leading-none font-semibold tabular-nums">
-          {value}
-        </p>
-        <p
-          className={
-            highlight
-              ? "mt-1 text-xs text-accent-foreground"
-              : "mt-1 text-xs text-muted-foreground"
-          }
-        >
-          {label}
-        </p>
-      </div>
-    </div>
   );
 }

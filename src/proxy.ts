@@ -5,15 +5,18 @@ import { routing } from "./i18n/routing";
 
 const intlMiddleware = createMiddleware(routing);
 
-// Segmentos protegidos (sem o prefixo de locale), do route group `(app)`.
-// `market`, `offers`, `needs` e `companies` são públicos (D30); as
-// correspondências vivem em `/matches` e exigem sessão.
+// Segmentos protegidos (sem o prefixo de locale). A descoberta, as
+// publicações e os perfis de empresa fazem parte da área reservada.
 const PROTECTED_SEGMENTS = [
   "app",
   "account",
   "onboarding",
   "team",
   "company",
+  "market",
+  "offers",
+  "needs",
+  "companies",
   "accept-invitation",
   "admin",
   "matches",

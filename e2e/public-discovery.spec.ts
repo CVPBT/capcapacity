@@ -98,7 +98,7 @@ async function createPublishedListing(
   return { id: payload[0]?.result?.data?.json?.id };
 }
 
-test("um visitante vê o mercado e o detalhe sem sessão", async ({
+test("um visitante não acede ao mercado nem ao detalhe sem sessão", async ({
   browser,
   baseURL,
 }) => {
@@ -108,7 +108,7 @@ test("um visitante vê o mercado e o detalhe sem sessão", async ({
   const publisher = await browser.newContext();
 
   try {
-    await createPublishedListing(publisher.request, origin, {
+    const listing = await createPublishedListing(publisher.request, origin, {
       suffix,
       title,
       status: "ACTIVE",
@@ -119,63 +119,58 @@ test("um visitante vê o mercado e o detalhe sem sessão", async ({
     const page = await visitor.newPage();
 
     await page.goto("/pt/market?tab=offers");
-    await expect(
-      page.getByRole("heading", { name: "Mercado de capacidade" }),
-    ).toBeVisible();
-    await expect(
-      page.locator("header").getByRole("link", { name: "Entrar", exact: true }),
-    ).toBeVisible();
-
-    const listingLink = page.getByRole("link", { name: title, exact: true });
-    await expect(listingLink).toBeVisible();
-    await listingLink.click();
-
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Entrar para ver o contacto" }),
-    ).toBeVisible();
-
-    await visitor.close();
-  } finally {
-    await publisher.close();
-  }
-});
-
-test("o CTA de contacto leva o visitante ao sign-in", async ({
-  browser,
-  baseURL,
-}) => {
-  const origin = baseURL ?? "http://localhost:3001";
-  const suffix = String(Date.now());
-  const title = `Oferta contacto E2E ${suffix}`;
-  const publisher = await browser.newContext();
-
-  try {
-    const listing = await createPublishedListing(publisher.request, origin, {
-      suffix,
-      title,
-      status: "ACTIVE",
-    });
-
-    const visitor = await browser.newContext();
-    const page = await visitor.newPage();
+    await expect(page).toHaveURL(
+      /\/pt\/sign-in\?next=%2Fmarket%3Ftab%3Doffers$/,
+    );
+    await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 
     await page.goto(`/pt/offers/${listing.id}`);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await page
-      .getByRole("link", { name: "Entrar para ver o contacto" })
-      .click();
     await expect(page).toHaveURL(
       new RegExp(`/pt/sign-in\\?next=%2Foffers%2F${listing.id}$`),
     );
 
     await visitor.close();
+
+    const memberPage = await publisher.newPage();
+    await memberPage.goto("/pt/market?tab=offers");
+    await expect(
+      memberPage.getByRole("heading", { name: "Mercado de capacidade" }),
+    ).toBeVisible();
+    const listingLink = memberPage.getByRole("link", {
+      name: title,
+      exact: true,
+    });
+    await expect(listingLink).toBeVisible();
+    await listingLink.click();
+    await expect(
+      memberPage.getByRole("heading", { name: title }),
+    ).toBeVisible();
   } finally {
     await publisher.close();
   }
 });
 
-test("uma oferta DRAFT não aparece na pesquisa pública", async ({
+test("a pesquisa do mercado rejeita pedidos sem sessão", async ({
+  browser,
+  baseURL,
+}) => {
+  const origin = baseURL ?? "http://localhost:3001";
+  const visitor = await browser.newContext();
+  const input = encodeURIComponent(
+    JSON.stringify({ 0: { json: { kind: "offer", q: "torneamento" } } }),
+  );
+
+  try {
+    const response = await visitor.request.get(
+      `${origin}/api/trpc/search.listings?batch=1&input=${input}`,
+    );
+    expect(response.status()).toBe(401);
+  } finally {
+    await visitor.close();
+  }
+});
+
+test("uma oferta DRAFT não aparece no mercado autenticado", async ({
   browser,
   baseURL,
 }) => {
@@ -192,16 +187,13 @@ test("uma oferta DRAFT não aparece na pesquisa pública", async ({
       status: "DRAFT",
     });
 
-    const visitor = await browser.newContext();
-    const page = await visitor.newPage();
+    const page = await publisher.newPage();
 
     await page.goto(`/pt/market?tab=offers&q=${encodeURIComponent(nonce)}`);
     await expect(page.getByText("Sem resultados para mostrar")).toBeVisible();
     await expect(
       page.getByRole("link", { name: title, exact: true }),
     ).toHaveCount(0);
-
-    await visitor.close();
   } finally {
     await publisher.close();
   }

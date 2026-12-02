@@ -37,7 +37,6 @@ async function signUpAndCreateOrganization(
   );
   expect(organization.ok()).toBeTruthy();
   const organizationPayload = (await organization.json()) as { id: string };
-
   const setActive = await request.post(
     `${origin}/api/auth/organization/set-active`,
     {
@@ -94,7 +93,7 @@ async function createOffer(
   return payload[0]?.result?.data?.json?.id as string;
 }
 
-test("o CTA do detalhe leva o visitante ao sign-in com next", async ({
+test("o detalhe de uma oferta encaminha o visitante para o sign-in", async ({
   browser,
   baseURL,
 }) => {
@@ -116,11 +115,6 @@ test("o CTA do detalhe leva o visitante ao sign-in com next", async ({
     const page = await visitor.newPage();
 
     await page.goto(`/pt/offers/${offerId}`);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await page
-      .getByRole("link", { name: "Entrar para ver o contacto" })
-      .click();
-
     await expect(page).toHaveURL(
       new RegExp(`/pt/sign-in\\?next=%2Foffers%2F${offerId}$`),
     );
@@ -197,47 +191,68 @@ test("sem sessão, /matches redireciona para o sign-in", async ({
 });
 
 test("o mercado tem dois tabs, histórico e teclado", async ({
-  page,
+  browser,
   baseURL,
 }) => {
   const origin = baseURL ?? "http://localhost:3001";
+  const member = await browser.newContext();
 
-  await page.goto(`${origin}/pt/market`);
-  await expect(
-    page.getByRole("heading", { name: "Mercado de capacidade" }),
-  ).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Para ti" })).toHaveCount(0);
+  try {
+    await signUpAndCreateOrganization(
+      member.request,
+      origin,
+      "E2E Market Member",
+      `market-${Date.now()}`,
+    );
+    const page = await member.newPage();
 
-  const offers = page.getByRole("tab", { name: "Ofertas" });
-  const needs = page.getByRole("tab", { name: "Necessidades" });
+    await page.goto(`${origin}/pt/market`);
+    await expect(
+      page.getByRole("heading", { name: "Mercado de capacidade" }),
+    ).toBeVisible();
 
-  await expect(offers).toHaveAttribute("aria-selected", "true");
+    const header = page.locator("header");
+    await expect(
+      header.getByRole("link", { name: "Mercado", exact: true }),
+    ).toBeVisible();
+    await expect(
+      header.getByRole("link", { name: "Como funciona", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Para ti" })).toHaveCount(0);
 
-  await needs.click();
-  await expect(page).toHaveURL(/\/pt\/market\?tab=needs$/);
-  await expect(needs).toHaveAttribute("aria-selected", "true");
+    const offers = page.getByRole("tab", { name: "Ofertas" });
+    const needs = page.getByRole("tab", { name: "Necessidades" });
 
-  await offers.click();
-  await expect(page).toHaveURL(/\/pt\/market\?tab=offers$/);
+    await expect(offers).toHaveAttribute("aria-selected", "true");
 
-  await page.goBack();
-  await expect(page).toHaveURL(/\/pt\/market\?tab=needs$/);
-  await expect(needs).toHaveAttribute("aria-selected", "true");
+    await needs.click();
+    await expect(page).toHaveURL(/\/pt\/market\?tab=needs$/);
+    await expect(needs).toHaveAttribute("aria-selected", "true");
 
-  await page.goBack();
-  await expect(page).toHaveURL(/\/pt\/market$/);
-  await expect(offers).toHaveAttribute("aria-selected", "true");
+    await offers.click();
+    await expect(page).toHaveURL(/\/pt\/market\?tab=offers$/);
 
-  await offers.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(needs).toBeFocused();
-  await expect(needs).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveURL(/\/pt\/market\?tab=needs$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/pt\/market\?tab=needs$/);
+    await expect(needs).toHaveAttribute("aria-selected", "true");
 
-  await page.keyboard.press("Home");
-  await expect(offers).toBeFocused();
-  await expect(offers).toHaveAttribute("aria-selected", "true");
-  await expect(page).toHaveURL(/\/pt\/market\?tab=offers$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/pt\/market$/);
+    await expect(offers).toHaveAttribute("aria-selected", "true");
+
+    await offers.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(needs).toBeFocused();
+    await expect(needs).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/\/pt\/market\?tab=needs$/);
+
+    await page.keyboard.press("Home");
+    await expect(offers).toBeFocused();
+    await expect(offers).toHaveAttribute("aria-selected", "true");
+    await expect(page).toHaveURL(/\/pt\/market\?tab=offers$/);
+  } finally {
+    await member.close();
+  }
 });
 
 test("?tab=forYou legado encaminha para as correspondências", async ({
@@ -252,7 +267,7 @@ test("?tab=forYou legado encaminha para as correspondências", async ({
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 });
 
-test("o CTA da empresa encaminha para matches ou sign-in", async ({
+test("os perfis de empresa exigem sessão e encaminham para matches", async ({
   browser,
   baseURL,
 }) => {
@@ -271,12 +286,12 @@ test("o CTA da empresa encaminha para matches ou sign-in", async ({
 
     const visitorPage = await visitor.newPage();
     await visitorPage.goto(`/pt/companies/${slug}`);
-    await visitorPage
-      .getByRole("link", { name: "Entrar para ver o contacto" })
-      .click();
     await expect(visitorPage).toHaveURL(
       new RegExp(`/pt/sign-in\\?next=%2Fcompanies%2F${slug}$`),
     );
+    await expect(
+      visitorPage.getByRole("heading", { name: "Entrar" }),
+    ).toBeVisible();
 
     const memberPage = await publisher.newPage();
     await memberPage.goto(`/pt/companies/${slug}`);

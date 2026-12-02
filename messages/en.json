@@ -1,18 +1,23 @@
 {
   "Metadata": {
     "title": "CapCapacity — B2B Capacity Sharing Platform",
-    "description": "Connects companies that have available capacity with companies that need it.",
+    "description": "A B2B platform connecting companies with available industrial capacity to companies that need to produce, store or operate.",
     "marketTitle": "Capacity market",
-    "marketDescription": "Browse capacity offers and needs across companies. Active listings only, with search that handles accents, synonyms and typos.",
+    "marketDescription": "A members-only area for registered businesses to view industrial capacity offers and needs.",
+    "privateListingTitle": "Capacity listing",
+    "privateCompanyTitle": "Company profile",
     "offerNotFound": "Offer not found",
     "needNotFound": "Need not found",
     "companyNotFound": "Company not found",
-    "companyFallbackDescription": "Public profile of this company on CapCapacity: active capacity offers and needs."
+    "companyFallbackDescription": "Company profile on CapCapacity, with active offers and needs for signed-in users."
   },
   "HomePage": {
-    "eyebrow": "B2B industrial market",
-    "title": "Industrial capacity, in circulation.",
-    "subtitle": "Connects spare capacity at one company with the production another company needs.",
+    "eyebrow": "B2B platform for industrial businesses",
+    "title": "Match industrial capacity with demand.",
+    "subtitle": "CapCapacity brings together companies with available machines, space or equipment and those that need to produce, store or operate.",
+    "createCompanyAccount": "Create an account",
+    "howItWorksCta": "How it works",
+    "openMarket": "Enter the market",
     "browseOffers": "Explore offers",
     "browseNeeds": "View needs",
     "metricCompaniesValue": "120+",
@@ -26,7 +31,7 @@
     "signIn": "Sign in",
     "signUp": "Sign up",
     "boardTitle": "Capacity flow",
-    "boardStatus": "Market open",
+    "boardStatus": "For registered businesses",
     "boardSupplyLabel": "Has capacity",
     "boardSupply1": "CNC production",
     "boardSupply1Meta": "Milling and turning",
@@ -50,16 +55,16 @@
     "demandCta": "Find capacity",
     "imageAlt": "Operator at a CNC machining centre in an industrial workshop.",
     "imageCaption": "CNC machining centre. Photo: Elma Verhouden / Wikimedia Commons, public domain.",
-    "howTitle": "From spare capacity to agreement",
-    "howBody": "Three steps, no middlemen. The platform organises supply and demand; negotiation stays between companies.",
-    "step1Title": "Publish",
-    "step1Body": "Describe the capacity, materials, quantity and available period.",
+    "howTitle": "From spare capacity to a match",
+    "howBody": "CapCapacity organises offers and needs, then identifies compatible opportunities. Market access is reserved for account holders.",
+    "step1Title": "Describe",
+    "step1Body": "Publish an offer or a need with the relevant technical details.",
     "step2Title": "Compare",
-    "step2Body": "Filter by category and review the technical attributes of each offer.",
+    "step2Body": "The platform compares the details and explains the factors behind each match.",
     "step3Title": "Connect",
-    "step3Body": "Contact the company and close the agreement directly, on your terms.",
-    "categoriesTitle": "What moves through the platform",
-    "categoriesBody": "Production capacity and industrial resources that already exist, waiting to be used.",
+    "step3Body": "Contact details are shared when a match exists; companies negotiate directly.",
+    "categoriesTitle": "Resources ready to be shared",
+    "categoriesBody": "We organise production capacity and industrial resources by category and technical attributes.",
     "cat1Name": "CNC production",
     "cat1Body": "Milling and turning for small and medium batches, with materials and certifications listed.",
     "cat2Name": "Storage",
@@ -67,10 +72,10 @@
     "cat3Name": "Equipment",
     "cat3Body": "Industrial machines and equipment available for rent, with availability and terms.",
     "categoriesCta": "View all offers",
-    "ctaTitle": "Capacity that sits idle at one company is exactly what another company needs.",
-    "ctaBody": "Start by exploring the market or publish your capacity in a few minutes.",
+    "ctaTitle": "Unused capacity can become the production another company needs.",
+    "ctaBody": "Create an account to enter the market, publish capacity and find compatible opportunities.",
     "ctaPrimary": "Create account",
-    "ctaSecondary": "View offers"
+    "ctaSecondary": "Enter the market"
   },
   "LocaleSwitcher": {
     "label": "Language",
@@ -87,6 +92,7 @@
     "signUp": "Sign up",
     "mainNav": "Main navigation",
     "howItWorks": "How it works",
+    "help": "Help",
     "language": "Language",
     "menu": "Menu",
     "skipToContent": "Skip to content",
@@ -106,22 +112,6 @@
     "needs": "Needs",
     "publishCta": "Publish offer",
     "publishCtaGuest": "Publish offer"
-  },
-  "AuthLayout": {
-    "eyebrow": "B2B industrial capacity platform",
-    "title": "Capacity that sits idle at one company is exactly what another company needs.",
-    "benefit1Title": "Explained matches",
-    "benefit1Body": "See compatibility, coverage and the factors behind every result.",
-    "benefit2Title": "Direct contact",
-    "benefit2Body": "Talk directly to the company, with no middlemen.",
-    "benefit3Title": "Verified companies",
-    "benefit3Body": "Profiles and listings with structured information and objective criteria.",
-    "statCompaniesValue": "120+",
-    "statCompanies": "Companies",
-    "statOffersValue": "340",
-    "statOffers": "Active offers",
-    "statMatchesValue": "2,400",
-    "statMatches": "Matches"
   },
   "SignUp": {
     "stepAccount": "Account",
@@ -201,12 +191,9 @@
     "verifiedNotice": "Email confirmed. You can sign in now."
   },
   "Account": {
-    "eyebrow": "Account",
     "title": "Account settings",
-    "subtitle": "Manage your personal data, account security and privacy options.",
     "profile": {
       "title": "Profile",
-      "description": "The name and email associated with your account.",
       "name": "Name",
       "email": "Email",
       "emailReadOnly": "Your sign-in email cannot be changed here.",
@@ -218,7 +205,6 @@
     },
     "email": {
       "title": "Email",
-      "description": "Verify your email to protect the account and receive notifications.",
       "verified": "Verified",
       "unverified": "Unverified",
       "verifiedBody": "Your email is verified.",
@@ -230,7 +216,6 @@
     },
     "password": {
       "title": "Password",
-      "description": "Change your password and sign out of other devices.",
       "current": "Current password",
       "new": "New password",
       "confirm": "Confirm new password",
@@ -242,7 +227,6 @@
     },
     "sessions": {
       "title": "Sessions",
-      "description": "Devices signed in to your account.",
       "current": "Current session",
       "device": "Device",
       "thisDevice": "This device",
@@ -256,12 +240,10 @@
       "error": "Could not load or revoke sessions."
     },
     "language": {
-      "title": "Language",
-      "description": "Interface language."
+      "title": "Language"
     },
     "privacy": {
       "title": "Privacy and data",
-      "description": "Export your data or permanently delete the account.",
       "exportTitle": "Export my data",
       "exportBody": "Download a JSON file with the personal data, listings and access records associated with your account.",
       "export": "Download data",
@@ -285,7 +267,7 @@
     "goToAccount": "Go to company"
   },
   "Team": {
-    "title": "Team",
+    "title": "Manage team",
     "members": "Members",
     "invitations": "Pending invitations",
     "invite": "Invite",
@@ -339,7 +321,6 @@
     "archived": "Archived",
     "publish": "Publish",
     "publishCta": "Publish",
-    "publishEyebrow": "Listings",
     "publishTitle": "What do you want to publish?",
     "publishSubtitle": "Choose the type of listing. You can create, edit, pause or archive at any time.",
     "publishOfferTitle": "I have available capacity",
@@ -373,7 +354,31 @@
     "categoryChangeBody": "The attributes you filled in will be cleared. All other data stays.",
     "categoryChangeConfirm": "Change category",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "preview": "Preview",
+    "previewTitle": "Card preview",
+    "previewUntitled": "Untitled",
+    "previewNoDescription": "No description yet.",
+    "previewEmpty": "Fill in the attributes to see the card.",
+    "previewNote": "Preview of the public card. It is not the final listing yet.",
+    "publishNow": "Publish",
+    "saveDraftAction": "Save draft",
+    "saveChangesAction": "Save changes",
+    "pauseAction": "Pause",
+    "groupAttributes": "Attributes",
+    "groupEssencial": "Essentials",
+    "groupCapacidade": "Capacity",
+    "groupCondicoes": "Conditions",
+    "groupComercial": "Commercial",
+    "optionsLegacy": "“{value}” (legacy value)",
+    "capacityUnitHint": "Use “pallet places” when the type is Pallets.",
+    "requiredVisible": "Fields marked with * are required.",
+    "chooseOption": "Choose an option",
+    "fieldInvalidOption": "Choose one of the available options.",
+    "fieldNumber": "Enter a valid number.",
+    "fieldOutOfRange": "The value is outside the allowed range.",
+    "fieldLength": "The text length is not allowed.",
+    "attributeEmpty": "This category has no attributes yet. You can publish with just a title and description."
   },
   "Public": {
     "offers": "Offers",
@@ -477,6 +482,7 @@
   },
   "Footer": {
     "tagline": "B2B platform for sharing industrial capacity.",
+    "platform": "Platform",
     "market": "Market",
     "account": "Account",
     "rights": "All rights reserved.",
@@ -487,7 +493,6 @@
     "help": "Help"
   },
   "Company": {
-    "eyebrow": "Company",
     "title": "Company",
     "navLabel": "Company navigation",
     "profile": "Company details",
@@ -495,7 +500,7 @@
     "offers": "Offers",
     "needs": "Needs",
     "publish": "Publish",
-    "editTitle": "Company details",
+    "editTitle": "Edit company profile",
     "subtitle": "Complete your company profile to improve trust and matches.",
     "identityTitle": "Company identity",
     "identityBody": "Information used to present the company and improve matches.",
@@ -558,35 +563,18 @@
     "activateErrorBody": "Refresh the page or sign in again.",
     "overview": "Overview",
     "dashboard": {
-      "eyebrow": "Overview",
       "subtitle": "Track your listings, matches and the state of your company profile.",
       "editProfile": "Edit profile",
       "kpiOffers": "Active offers",
-      "kpiOffersHint": "Published capacity",
       "kpiNeeds": "Active needs",
-      "kpiNeedsHint": "Capacity sought",
       "kpiMatches": "Matches",
-      "kpiMatchesHint": "Calculated from your listings",
       "kpiMembers": "Members",
-      "kpiMembersHint": "Company team",
       "recentMatches": "Recent matches",
-      "recentMatchesBody": "The best opportunities for your company.",
-      "matchesNote": "Updated whenever the market or your listings change.",
       "viewAll": "View all",
       "noMatches": "No matches yet. Publish an offer or a need to get started.",
-      "openMatch": "Open match",
       "profileTitle": "Company profile",
-      "profileBody": "A complete profile improves trust and the quality of matches.",
       "completeness": "Completeness",
-      "completeProfile": "Complete profile",
-      "quickActions": "Quick actions",
-      "newOffer": "New offer",
-      "newNeed": "New need",
-      "inviteTeam": "Invite a colleague",
-      "yourOffers": "Your offers",
-      "yourNeeds": "Your needs",
-      "noOffers": "You haven't published any offers yet.",
-      "noNeeds": "You haven't published any needs yet."
+      "completeProfile": "Complete profile"
     }
   },
   "Discover": {
@@ -643,8 +631,7 @@
       "unknown": "Unconfirmed"
     },
     "contactTitle": "Contact",
-    "location": "Location",
-    "browseMarket": "Browse market"
+    "location": "Location"
   },
   "Admin": {
     "metaTitle": "Administration — CapCapacity",
@@ -723,7 +710,19 @@
         "isFilterable": "Filterable",
         "validationRules": "Validation rules (JSON, optional)",
         "validationRulesPlaceholder": "{\"min\": 1, \"max\": 100000}",
-        "validationRulesHint": "Supported keys: min, max, minLength, maxLength, options. options only for STRING/ARRAY; min/max only for NUMBER/INTEGER; minLength/maxLength only for STRING."
+        "validationRulesHint": "Supported keys: min, max, minLength, maxLength, options. options only for STRING/ARRAY; min/max only for NUMBER/INTEGER; minLength/maxLength only for STRING.",
+        "group": "Group",
+        "groupHint": "Groups fields in the form (e.g. essencial, capacidade, condicoes, comercial). Empty falls back to “Attributes”.",
+        "sortOrder": "Order",
+        "sortOrderHint": "Order within the category. Lower values appear first.",
+        "offerLabel": "Offer label",
+        "needLabel": "Need label",
+        "labelHint": "Optional. Replaces the name in the form depending on the listing kind.",
+        "helpText": "Help text",
+        "placeholder": "Placeholder",
+        "showWhen": "Visibility conditions (JSON, optional)",
+        "showWhenPlaceholder": "{\"key\": \"temperatureControlled\", \"equals\": true}",
+        "showWhenHint": "Shape: {\"key\": \"...\", \"equals\": value or list}. The key must exist in the same category; when the condition is not met, the field is hidden, not validated and not submitted."
       },
       "dataTypes": {
         "STRING": "Text",
@@ -826,7 +825,7 @@
         },
         "public": {
           "title": "Listings and contacts",
-          "body": "Active listings may be publicly visible. Professional contacts are only shared with members of companies that have a match. We never expose protected contacts on public pages."
+          "body": "Active listings and company profiles are visible only to signed-in users. Professional contacts are shared only with members of companies that have a match."
         },
         "retention": {
           "title": "How long we keep data",

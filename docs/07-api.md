@@ -36,7 +36,7 @@ src/server/api/
 
 | Builder | Requer | Usa para |
 |---|---|---|
-| `publicProcedure` | — | catálogo público, listagens públicas |
+| `publicProcedure` | — | catálogo de categorias e outros dados institucionais sem conta |
 | `protectedProcedure` | sessão válida | dados do próprio utilizador |
 | `organizationProcedure` | sessão + organização ativa + associação | ofertas, necessidades, matching, faturação |
 | `adminProcedure` | sessão + papel de administrador da plataforma | catálogo e moderação |
@@ -56,7 +56,7 @@ type Context = {
 
 > `activeOrganizationId` e `membership` são resolvidos no servidor a partir da sessão do Better Auth. O cliente **não** escolhe a organização em cada pedido. O `locale` vem da rota/`Accept-Language` e serve para emails e formatação.
 
-> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need`, `search` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`) e não persiste resultados; o contacto da contraparte é devolvido com cada par, sem desbloqueio nem quota. As leituras públicas (`offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug`, `search.listings`) usam `publicProcedure` e só devolvem `ACTIVE`.
+> **Implementado:** `src/server/api/trpc.ts` (contexto e procedures), routers `me`, `organization`, `company`, `category`, `offer`, `need`, `search` e `match`; handler em `/api/trpc/[trpc]` e caller para RSC em `src/server/api/caller.ts`. O matching é calculado sob pedido (`match.list`) e não persiste resultados; o contacto da contraparte é devolvido com cada par, sem desbloqueio nem quota. As leituras do mercado (`offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug`, `search.listings`) exigem sessão (`protectedProcedure`) e só devolvem publicações `ACTIVE`. O catálogo de categorias continua público.
 
 ---
 
@@ -200,7 +200,7 @@ output: {
 |---|---|---|
 | `category.list` | query | Listar categorias |
 | `category.attributes` | query | Definições de atributos de uma categoria |
-| `company.bySlug` | query | Perfil público de uma organização (só ofertas/necessidades `ACTIVE`) |
+| `company.bySlug` | query | Perfil de uma organização (sessão obrigatória; só ofertas/necessidades `ACTIVE`) |
 | `offer.listPublic` | query | Listar ofertas públicas (`ACTIVE`, filtro de categoria + cursor) |
 | `offer.byId` | query | Detalhe público de uma oferta (`ACTIVE`) |
 | `need.listPublic` | query | Listar necessidades públicas (`ACTIVE`, filtro de categoria + cursor) |

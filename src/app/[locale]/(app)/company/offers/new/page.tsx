@@ -15,7 +15,7 @@ export default async function NewOfferPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t("offers")} title={t("newOffer")} titleAs="h2" />
+      <PageHeader title={t("newOffer")} titleAs="h2" />
       <ListingForm
         kind="offer"
         quota={{ used, limit: FREE_PLAN_LIMITS.listingsPerKind }}

@@ -9,11 +9,12 @@ export async function getSession() {
 }
 
 // Exige sessão; redireciona para o login mantendo o locale.
-export async function requireSession(locale: string) {
+export async function requireSession(locale: string, next?: string) {
   const session = await getSession();
 
   if (!session) {
-    redirect(`/${locale}/sign-in`);
+    const query = next ? `?next=${encodeURIComponent(next)}` : "";
+    redirect(`/${locale}/sign-in${query}`);
   }
 
   return session;

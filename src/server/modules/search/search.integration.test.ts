@@ -29,6 +29,22 @@ function context(): Context {
   };
 }
 
+function authenticatedContext(): Context {
+  return {
+    ...context(),
+    session: {
+      session: { id: "search-test-session", activeOrganizationId: null },
+      user: {
+        id: "search-test-user",
+        email: "search-test@example.com",
+        name: "Search test",
+        emailVerified: true,
+        locale: "pt",
+      },
+    } as unknown as Context["session"],
+  };
+}
+
 async function createOffer(input: {
   key: string;
   title: string;
@@ -327,7 +343,7 @@ describe("pesquisa lexical", () => {
   });
 
   it("rejeita um cursor inválido com BAD_REQUEST", async () => {
-    const caller = appRouter.createCaller(context());
+    const caller = appRouter.createCaller(authenticatedContext());
 
     await expect(
       caller.search.listings({
@@ -339,9 +355,32 @@ describe("pesquisa lexical", () => {
   });
 });
 
-describe("leitura pública sem sessão", () => {
-  it("expõe listagens e detalhes sem contactos nem metadata", async () => {
+describe("leitura reservada a utilizadores autenticados", () => {
+  it("rejeita pesquisa, listagens e perfis sem sessão", async () => {
     const caller = appRouter.createCaller(context());
+
+    await expect(
+      caller.search.listings({ kind: "offer", q: "frigorifico" }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.offer.listPublic({ limit: 20 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(caller.offer.byId({ id: ids.frio1 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(caller.need.listPublic({ limit: 20 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(
+      caller.need.byId({ id: ids.needActive }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(
+      caller.company.bySlug({ slug: `search-a-${suffix}` }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("permite a consulta autenticada sem contactos nem metadata", async () => {
+    const caller = appRouter.createCaller(authenticatedContext());
 
     const search = await caller.search.listings({
       kind: "offer",

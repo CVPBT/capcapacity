@@ -44,13 +44,17 @@ test("o footer público liga a legal e ajuda", async ({ page, baseURL }) => {
   const origin = baseURL ?? "http://localhost:3000";
 
   await page.goto(`${origin}/pt/legal/privacidade`);
-  await page.getByRole("link", { name: "Termos", exact: true }).click();
+  const footerLegal = page.getByRole("navigation", { name: "Legal" });
+  await footerLegal.getByRole("link", { name: "Termos", exact: true }).click();
   await expect(page).toHaveURL(`${origin}/pt/legal/termos`);
   await expect(
     page.getByRole("heading", { level: 1, name: "Termos de utilização" }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Ajuda", exact: true }).click();
+  const footerPlatform = page.getByRole("navigation", { name: "Plataforma" });
+  await footerPlatform
+    .getByRole("link", { name: "Ajuda", exact: true })
+    .click();
   await expect(page).toHaveURL(`${origin}/pt/help`);
 });
 

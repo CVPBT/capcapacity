@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { publicProcedure, router } from "@/server/api/trpc";
+import { protectedProcedure, router } from "@/server/api/trpc";
 import { searchListings } from "@/server/modules/search/service";
 import {
   SEARCH_DEFAULT_LIMIT,
@@ -9,7 +9,7 @@ import {
 } from "@/server/modules/search/types";
 
 /**
- * Pesquisa pública no catálogo `ACTIVE`.
+ * Pesquisa autenticada no catálogo `ACTIVE`.
  *
  * `q` é livre (até 120 caracteres); a normalização, sinónimos e ranking são
  * responsabilidade do módulo `search`. `cursor` é opaco e devolvido pelo
@@ -18,7 +18,7 @@ import {
 const filterText = z.string().trim().min(1).max(120);
 
 export const searchRouter = router({
-  listings: publicProcedure
+  listings: protectedProcedure
     .input(
       z.object({
         kind: z.enum(SEARCH_KINDS),

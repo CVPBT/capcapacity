@@ -53,12 +53,12 @@ Fontes: **Archivo** (display/títulos) + **IBM Plex Sans** (UI/texto), via `next
 | Página | Mudança |
 |---|---|
 | **Home** | Hero editorial com imagem B&W, diagrama de fluxo simplificado, sem métricas inventadas, categorias em lista, CTA em faixa escura |
-| **Mercado** | Header auth-aware; toolbar com pesquisa/contagem/ordenação; filtros em painel técnico (desktop) e sheet (mobile); resultados em **linhas de catálogo**, não grelha de cartões |
+| **Mercado** | Área reservada a utilizadores autenticados; toolbar com pesquisa/contagem/ordenação; filtros em painel técnico (desktop) e sheet (mobile); resultados em **linhas de catálogo**, não grelha de cartões |
 | **Detalhe** | Atributos em ficha técnica (`dl` com divisórias), contacto no painel lateral e CTA mobile; empresa e similares com hierarquia mais calma |
 | **Correspondências** | Resumo em faixa única, filtro como toolbar, cada match é um **relatório**: título/empresa, medidas, contacto lateral, fatores em `<details>` e ações discretas |
 | **Publicar** | Painel de operação numerado (01/02), quota com barra e CTA, sem dois cartões de marketing |
 | **Empresa** | Dashboard, listas de ofertas/necessidades, perfil e equipa com menos cartões e mais linhas/estados |
-| **Auth / admin / legal** | Layout de autenticação com imagem e benefícios, admin com tabelas/painéis mais legíveis, footer escuro |
+| **Auth / admin / legal** | Formulários de autenticação centrados e sem painel lateral; admin com tabelas/painéis mais legíveis, footer escuro |
 
 ## 5. Regras para novas páginas
 

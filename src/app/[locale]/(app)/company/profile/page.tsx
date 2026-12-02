@@ -38,7 +38,6 @@ function ProfileSkeleton() {
       </div>
       <div className="flex flex-col gap-4">
         <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-36 w-full" />
       </div>
     </div>
   );
@@ -62,22 +61,6 @@ async function CompanyProfile({ params }: Props) {
 
   const caller = await createCaller();
   const profile = await caller.organization.profile();
-  const [offers, needs, matches] = await Promise.all([
-    caller.offer.listMine(),
-    caller.need.listMine(),
-    caller.match.list({ scope: "all" }),
-  ]);
 
-  return (
-    <CompanyProfileForm
-      initial={profile}
-      stats={{
-        activeOffers: offers.filter((offer) => offer.status === "ACTIVE")
-          .length,
-        activeNeeds: needs.filter((need) => need.status === "ACTIVE").length,
-        matches: matches.length,
-        members: profile.memberCount,
-      }}
-    />
-  );
+  return <CompanyProfileForm initial={profile} />;
 }

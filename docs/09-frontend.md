@@ -45,10 +45,10 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | Rota | Página | Tipo | Acesso |
 |---|---|---|---|
 | `/` | Landing page | RSC | Público |
-| `/market` | Mercado: tabs Ofertas e Necessidades | RSC + Client | **Público** (só leitura) |
-| `/offers/[id]` | Detalhe de oferta | RSC + Client | **Público** (só `ACTIVE`) |
-| `/needs/[id]` | Detalhe de necessidade | RSC + Client | **Público** (só `ACTIVE`) |
-| `/companies/[slug]` | Perfil público de empresa | RSC | **Público** (só conteúdo `ACTIVE`) |
+| `/market` | Mercado: tabs Ofertas e Necessidades | RSC + Client | Autenticado |
+| `/offers/[id]` | Detalhe de oferta | RSC + Client | Autenticado (só `ACTIVE`) |
+| `/needs/[id]` | Detalhe de necessidade | RSC + Client | Autenticado (só `ACTIVE`) |
+| `/companies/[slug]` | Perfil de empresa | RSC | Autenticado (só conteúdo `ACTIVE`) |
 | `/sign-up` | Registo | RSC + form cliente | Público |
 | `/sign-in` | Login | RSC + form cliente | Público |
 | `/forgot-password` | Recuperação de palavra-passe | RSC + form cliente | Público |
@@ -81,17 +81,18 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 
 > **Nota:** uma página pode ser RSC e conter um form cliente; a regra é não sobrepor controlo na **mesma região** do DOM.
 
-### 3.1 Descoberta pública e pesquisa (D30 implementado)
+### 3.1 Descoberta reservada e pesquisa
 
-- **Shell separado:** o route group `(public)` tem header com Mercado e Como funciona + Entrar/Registar; a área `(app)` continua autenticada e `noindex`. `src/proxy.ts` protege `/account`, `/company`, `/matches`, `/onboarding`, `/accept-invitation`, etc., mas não o mercado.
-- **Só `ACTIVE`:** o mercado, os detalhes e o perfil de empresa usam procedures públicas com projeção explícita. Contactos, email, telefone e `metadata` nunca entram no payload público; as correspondências (`/matches`) pedem sessão e incluem o contacto da contraparte.
-- **Mercado vs. correspondências:** `/market` é público e tem só dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências vivem em `/matches`, na área autenticada, e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.
-- **CTAs de contacto:** no detalhe, uma sessão leva a `/matches?listing=...` e um visitante a `/sign-in?next=/offers/{id}` (ou `/needs/{id}`); no perfil de empresa, uma sessão leva a `/matches?company={slug}` e um visitante a `/sign-in?next=/companies/{slug}`. O destino é sanitizado por `safeNextPath`.
+- **Shell institucional:** a landing, Ajuda e páginas legais são públicas. O header só apresenta o Mercado a utilizadores autenticados; o visitante vê Como funciona, Ajuda e as opções de conta.
+- **Gate de sessão:** `src/proxy.ts` protege `/market`, `/offers`, `/needs` e `/companies`, além das restantes rotas da aplicação. As páginas verificam a sessão no servidor e as procedures de pesquisa, listagens e perfis usam `protectedProcedure`.
+- **Só `ACTIVE`:** o mercado, os detalhes e os perfis devolvem publicações ativas com projeção explícita. Contactos, email, telefone e `metadata` não entram nesses payloads; o contacto da contraparte só aparece em correspondências (`/matches`).
+- **Mercado vs. correspondências:** `/market` exige sessão e tem dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências também exigem sessão e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.
+- **CTAs de contacto:** os detalhes e perfis exigem sessão e encaminham para `/matches?listing=...` ou `/matches?company={slug}`. Os visitantes são enviados para `/sign-in` com o destino original preservado.
 - **Pesquisa no servidor:** `search.listings({ kind, q, categoryId, …filtros, cursor, limit, sort })` corre FTS pt-PT + `unaccent` + `pg_trgm` sobre todo o catálogo `ACTIVE`. A UI faz debounce de 300 ms, guarda `q`, `category`, `sort` e os restantes filtros no URL (back/forward e links partilhados) e usa “Carregar mais” (cursor opaco, até 200 resultados).
 - **Filtros e facetas server-side:** localização, tipo, material, capacidade mínima, certificações (qualquer uma), temperatura e disponibilidade são SQL parametrizado; “Maior capacidade” também é global. A UI usa as facetas devolvidas pelo servidor para as opções e mostra o `total`, não apenas os itens carregados. As facetas são limitadas pela categoria, mas não por `q` nem pelos restantes filtros, para as opções não desaparecerem ao combinar filtros.
 - **Mobile:** a pesquisa fica no topo; os filtros abrem num `<dialog>` nativo em bottom sheet (Esc, foco preso e devolução do foco ao botão “Filtros”). Os resultados começam imediatamente abaixo da pesquisa, sem passar pelo painel completo. `radius`/`verified` continuam a ser apenas demo e client-side.
-- **Data de publicação:** as listagens públicas ordenam por `publishedAt`, não por `createdAt`. A data é preenchida ao publicar e preservada ao editar/pausar/arquivar.
-- **SEO:** `generateMetadata` por publicação/empresa com canonical e alternates pt/en, Open Graph; `src/app/sitemap.ts` lista apenas conteúdo `ACTIVE` nos dois locales; `src/app/robots.ts` exclui APIs e área autenticada.
+- **Data de publicação:** as listagens do mercado ordenam por `publishedAt`, não por `createdAt`. A data é preenchida ao publicar e preservada ao editar/pausar/arquivar.
+- **SEO:** landing, Ajuda e páginas legais podem ser indexadas. Mercado, detalhes e perfis usam `noindex`; o sitemap contém apenas páginas institucionais e `robots.ts` exclui as rotas reservadas e APIs.
 ### 3.2 Área `/admin` (Sprint 4)
 
 As páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada página chamam `requirePlatformAdmin` (sessão + `ADMIN_EMAILS`) no servidor; fora da allowlist devolvem 404. As procedures `admin.*` usam `platformAdminProcedure` e devolvem `FORBIDDEN`. A interface nunca é a autoridade: esconder um link não protege nada.
@@ -112,15 +113,15 @@ As páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada
 src/
 ├── app/
 │   ├── [locale]/                   # segmento de idioma (pt, en)
-│   │   ├── (public)/               # landing, mercado, detalhes, empresas, legal, ajuda
+│   │   ├── (public)/               # landing, legal, ajuda
+│   │   │   ├── help/
+│   │   │   └── legal/{privacidade,termos}/
+│   │   ├── (auth)/                 # entrar, registar, recuperar
+│   │   ├── (app)/                  # área autenticada (noindex): mercado, detalhes, empresas, matches, company
 │   │   │   ├── market/
 │   │   │   ├── offers/[id]/
 │   │   │   ├── needs/[id]/
 │   │   │   ├── companies/[slug]/
-│   │   │   ├── help/
-│   │   │   └── legal/{privacidade,termos}/
-│   │   ├── (auth)/                 # entrar, registar, recuperar
-│   │   ├── (app)/                  # área autenticada (noindex): matches, company, admin
 │   │   │   └── admin/              # admin guardado por ADMIN_EMAILS
 │   │   ├── layout.tsx              # <html lang={locale}>
 │   │   └── page.tsx

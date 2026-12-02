@@ -14,7 +14,7 @@ export default async function EditNeedPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow={t("needs")} title={t("editNeed")} titleAs="h2" />
+      <PageHeader title={t("editNeed")} titleAs="h2" />
       <Suspense fallback={<Skeleton className="h-72 w-full rounded-lg" />}>
         <EditContent params={params} />
       </Suspense>

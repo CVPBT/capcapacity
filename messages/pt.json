@@ -1,18 +1,23 @@
 {
   "Metadata": {
     "title": "CapCapacity — Plataforma B2B de Partilha de Capacidade",
-    "description": "Liga empresas com capacidade disponível a empresas que precisam dessa capacidade.",
+    "description": "Plataforma B2B que liga empresas com capacidade industrial disponível a empresas que precisam de produzir, armazenar ou operar.",
     "marketTitle": "Mercado de capacidade",
-    "marketDescription": "Explora ofertas e necessidades de capacidade entre empresas. Só publicações ativas, com pesquisa por acentos, sinónimos e gralhas.",
+    "marketDescription": "Área reservada a empresas registadas para consultar ofertas e necessidades de capacidade industrial.",
+    "privateListingTitle": "Publicação de capacidade",
+    "privateCompanyTitle": "Perfil de empresa",
     "offerNotFound": "Oferta não encontrada",
     "needNotFound": "Necessidade não encontrada",
     "companyNotFound": "Empresa não encontrada",
-    "companyFallbackDescription": "Perfil público desta empresa na CapCapacity: ofertas e necessidades de capacidade ativas."
+    "companyFallbackDescription": "Perfil desta empresa na CapCapacity, com ofertas e necessidades ativas para utilizadores autenticados."
   },
   "HomePage": {
-    "eyebrow": "Mercado industrial B2B",
-    "title": "Capacidade industrial, em circulação.",
-    "subtitle": "Liga a capacidade que sobra numa empresa à produção que falta noutra.",
+    "eyebrow": "Plataforma B2B para empresas industriais",
+    "title": "Ligamos capacidade livre a quem precisa dela.",
+    "subtitle": "A CapCapacity aproxima empresas com máquinas, espaço ou equipamento disponível das que precisam de produzir, armazenar ou operar.",
+    "createCompanyAccount": "Criar conta",
+    "howItWorksCta": "Como funciona",
+    "openMarket": "Aceder ao mercado",
     "browseOffers": "Explorar ofertas",
     "browseNeeds": "Ver necessidades",
     "metricCompaniesValue": "120+",
@@ -26,7 +31,7 @@
     "signIn": "Entrar",
     "signUp": "Criar conta",
     "boardTitle": "Fluxo de capacidade",
-    "boardStatus": "Mercado aberto",
+    "boardStatus": "Acesso reservado a empresas",
     "boardSupplyLabel": "Tem capacidade",
     "boardSupply1": "Produção CNC",
     "boardSupply1Meta": "Fresagem e torneamento",
@@ -50,16 +55,16 @@
     "demandCta": "Procurar capacidade",
     "imageAlt": "Operador junto a um centro de maquinagem CNC numa oficina industrial.",
     "imageCaption": "Centro de maquinagem CNC. Fotografia: Elma Verhouden / Wikimedia Commons, domínio público.",
-    "howTitle": "Da capacidade livre ao acordo",
-    "howBody": "Três passos, sem intermediários. A plataforma organiza a oferta e a procura; a negociação fica entre as empresas.",
-    "step1Title": "Publica",
-    "step1Body": "Descreve a capacidade, os materiais, a quantidade e o período disponível.",
+    "howTitle": "Da capacidade livre à correspondência",
+    "howBody": "A CapCapacity organiza ofertas e necessidades e identifica compatibilidades. O mercado está reservado a utilizadores com conta.",
+    "step1Title": "Descreve",
+    "step1Body": "Publica uma oferta de capacidade ou uma necessidade com os dados técnicos relevantes.",
     "step2Title": "Compara",
-    "step2Body": "Filtra por categoria e analisa os atributos técnicos de cada oferta.",
-    "step3Title": "Liga",
-    "step3Body": "Contacta a empresa e fecha o acordo diretamente, com as tuas condições.",
-    "categoriesTitle": "O que circula na plataforma",
-    "categoriesBody": "Capacidade produtiva e recursos industriais que já existem, à espera de serem usados.",
+    "step2Body": "A plataforma compara os dados e mostra os fatores que sustentam cada correspondência.",
+    "step3Title": "Contacta",
+    "step3Body": "Os contactos são partilhados quando existe uma correspondência; a negociação é direta.",
+    "categoriesTitle": "Recursos que podem ser partilhados",
+    "categoriesBody": "Organizamos capacidade produtiva e recursos industriais por categoria e atributos técnicos.",
     "cat1Name": "Produção CNC",
     "cat1Body": "Fresagem e torneamento para lotes pequenos e médios, com materiais e certificações indicados.",
     "cat2Name": "Armazenagem",
@@ -67,10 +72,10 @@
     "cat3Name": "Equipamento",
     "cat3Body": "Máquinas e equipamento industrial disponíveis para aluguer, com disponibilidade e condições.",
     "categoriesCta": "Ver todas as ofertas",
-    "ctaTitle": "A capacidade que sobra numa empresa é a que falta na outra.",
-    "ctaBody": "Começa por explorar o mercado ou publica a tua capacidade em poucos minutos.",
+    "ctaTitle": "A capacidade que sobra pode ser a produção que falta.",
+    "ctaBody": "Cria uma conta para aceder ao mercado, publicar capacidade e encontrar correspondências.",
     "ctaPrimary": "Criar conta",
-    "ctaSecondary": "Ver ofertas"
+    "ctaSecondary": "Aceder ao mercado"
   },
   "LocaleSwitcher": {
     "label": "Idioma",
@@ -87,6 +92,7 @@
     "signUp": "Criar conta",
     "mainNav": "Navegação principal",
     "howItWorks": "Como funciona",
+    "help": "Ajuda",
     "language": "Idioma",
     "menu": "Menu",
     "skipToContent": "Saltar para o conteúdo",
@@ -106,22 +112,6 @@
     "needs": "Necessidades",
     "publishCta": "Publicar oferta",
     "publishCtaGuest": "Publicar oferta"
-  },
-  "AuthLayout": {
-    "eyebrow": "Plataforma B2B de capacidade industrial",
-    "title": "A capacidade que sobra numa empresa é a que falta na outra.",
-    "benefit1Title": "Correspondências explicadas",
-    "benefit1Body": "Vê compatibilidade, cobertura e os fatores que explicam cada resultado.",
-    "benefit2Title": "Contacto direto",
-    "benefit2Body": "Fala diretamente com a empresa, sem intermediários.",
-    "benefit3Title": "Empresas verificadas",
-    "benefit3Body": "Perfis e publicações com informação estruturada e critérios objetivos.",
-    "statCompaniesValue": "120+",
-    "statCompanies": "Empresas",
-    "statOffersValue": "340",
-    "statOffers": "Ofertas ativas",
-    "statMatchesValue": "2.400",
-    "statMatches": "Correspondências"
   },
   "SignUp": {
     "stepAccount": "Conta",
@@ -201,12 +191,9 @@
     "verifiedNotice": "Email confirmado. Já podes entrar."
   },
   "Account": {
-    "eyebrow": "Conta",
     "title": "Definições da conta",
-    "subtitle": "Gere os teus dados pessoais, a segurança da conta e as opções de privacidade.",
     "profile": {
       "title": "Perfil",
-      "description": "O nome e o email associados à tua conta.",
       "name": "Nome",
       "email": "Email",
       "emailReadOnly": "O email de acesso não pode ser alterado aqui.",
@@ -218,7 +205,6 @@
     },
     "email": {
       "title": "Email",
-      "description": "Confirma o teu email para proteger a conta e receber notificações.",
       "verified": "Confirmado",
       "unverified": "Por confirmar",
       "verifiedBody": "O teu email está confirmado.",
@@ -230,7 +216,6 @@
     },
     "password": {
       "title": "Palavra-passe",
-      "description": "Altera a palavra-passe e termina as sessões nos outros dispositivos.",
       "current": "Palavra-passe atual",
       "new": "Nova palavra-passe",
       "confirm": "Confirmar nova palavra-passe",
@@ -242,7 +227,6 @@
     },
     "sessions": {
       "title": "Sessões",
-      "description": "Dispositivos com sessão iniciada na tua conta.",
       "current": "Sessão atual",
       "device": "Dispositivo",
       "thisDevice": "Este dispositivo",
@@ -256,12 +240,10 @@
       "error": "Não foi possível carregar ou terminar sessões."
     },
     "language": {
-      "title": "Idioma",
-      "description": "Idioma da interface."
+      "title": "Idioma"
     },
     "privacy": {
       "title": "Privacidade e dados",
-      "description": "Exporta os teus dados ou elimina definitivamente a conta.",
       "exportTitle": "Exportar os meus dados",
       "exportBody": "Descarrega um ficheiro JSON com os dados pessoais, publicações e acessos associados à tua conta.",
       "export": "Descarregar dados",
@@ -285,7 +267,7 @@
     "goToAccount": "Ir para a empresa"
   },
   "Team": {
-    "title": "Equipa",
+    "title": "Gerir equipa",
     "members": "Membros",
     "invitations": "Convites pendentes",
     "invite": "Convidar",
@@ -339,7 +321,6 @@
     "archived": "Arquivado",
     "publish": "Publicar",
     "publishCta": "Publicar",
-    "publishEyebrow": "Publicações",
     "publishTitle": "O que queres publicar?",
     "publishSubtitle": "Escolhe o tipo de publicação. Podes criar, editar, pausar ou arquivar em qualquer momento.",
     "publishOfferTitle": "Tenho capacidade disponível",
@@ -373,7 +354,31 @@
     "categoryChangeBody": "Os atributos preenchidos vão ser apagados. Os restantes dados mantêm-se.",
     "categoryChangeConfirm": "Mudar de categoria",
     "yes": "Sim",
-    "no": "Não"
+    "no": "Não",
+    "preview": "Pré-visualização",
+    "previewTitle": "Pré-visualização do card",
+    "previewUntitled": "Título por preencher",
+    "previewNoDescription": "Sem descrição por enquanto.",
+    "previewEmpty": "Preenche os atributos para veres o card.",
+    "previewNote": "Pré-visualização do card público. Ainda não é a publicação final.",
+    "publishNow": "Publicar",
+    "saveDraftAction": "Guardar rascunho",
+    "saveChangesAction": "Guardar alterações",
+    "pauseAction": "Pausar",
+    "groupAttributes": "Atributos",
+    "groupEssencial": "Essencial",
+    "groupCapacidade": "Capacidade",
+    "groupCondicoes": "Condições",
+    "groupComercial": "Comercial",
+    "optionsLegacy": "«{value}» (valor antigo)",
+    "capacityUnitHint": "Usa «lugares de palete» quando o tipo for Paletes.",
+    "requiredVisible": "Os campos marcados com * são obrigatórios.",
+    "chooseOption": "Escolhe uma opção",
+    "fieldInvalidOption": "Escolhe uma das opções disponíveis.",
+    "fieldNumber": "Indica um número válido.",
+    "fieldOutOfRange": "O valor está fora do intervalo permitido.",
+    "fieldLength": "O texto não tem o comprimento permitido.",
+    "attributeEmpty": "Esta categoria ainda não tem atributos definidos. Podes publicar só com título e descrição."
   },
   "Public": {
     "offers": "Ofertas",
@@ -477,6 +482,7 @@
   },
   "Footer": {
     "tagline": "Plataforma B2B para partilha de capacidade industrial.",
+    "platform": "Plataforma",
     "market": "Mercado",
     "account": "Conta",
     "rights": "Todos os direitos reservados.",
@@ -487,7 +493,6 @@
     "help": "Ajuda"
   },
   "Company": {
-    "eyebrow": "Empresa",
     "title": "Empresa",
     "navLabel": "Navegação da empresa",
     "profile": "Dados da empresa",
@@ -495,7 +500,7 @@
     "offers": "Ofertas",
     "needs": "Necessidades",
     "publish": "Publicar",
-    "editTitle": "Dados da empresa",
+    "editTitle": "Editar perfil da empresa",
     "subtitle": "Completa o perfil da empresa para melhorar a confiança e as correspondências.",
     "identityTitle": "Identidade da empresa",
     "identityBody": "Informação usada para apresentar a empresa e melhorar as correspondências.",
@@ -558,35 +563,18 @@
     "activateErrorBody": "Atualiza a página ou volta a iniciar sessão.",
     "overview": "Visão geral",
     "dashboard": {
-      "eyebrow": "Visão geral",
       "subtitle": "Acompanha as tuas publicações, correspondências e o estado do perfil da empresa.",
       "editProfile": "Editar perfil",
       "kpiOffers": "Ofertas ativas",
-      "kpiOffersHint": "Capacidade publicada",
       "kpiNeeds": "Necessidades ativas",
-      "kpiNeedsHint": "Capacidade procurada",
       "kpiMatches": "Correspondências",
-      "kpiMatchesHint": "Calculadas a partir das publicações",
       "kpiMembers": "Membros",
-      "kpiMembersHint": "Equipa da empresa",
       "recentMatches": "Correspondências recentes",
-      "recentMatchesBody": "As melhores oportunidades para a tua empresa.",
-      "matchesNote": "Atualizadas sempre que o mercado ou as tuas publicações mudam.",
       "viewAll": "Ver todas",
       "noMatches": "Ainda não há correspondências. Publica uma oferta ou necessidade para começar.",
-      "openMatch": "Abrir correspondência",
       "profileTitle": "Perfil da empresa",
-      "profileBody": "Um perfil completo melhora a confiança e a qualidade das correspondências.",
       "completeness": "Completude",
-      "completeProfile": "Completar perfil",
-      "quickActions": "Ações rápidas",
-      "newOffer": "Nova oferta",
-      "newNeed": "Nova necessidade",
-      "inviteTeam": "Convidar colega",
-      "yourOffers": "As tuas ofertas",
-      "yourNeeds": "As tuas necessidades",
-      "noOffers": "Ainda não publicaste ofertas.",
-      "noNeeds": "Ainda não publicaste necessidades."
+      "completeProfile": "Completar perfil"
     }
   },
   "Discover": {
@@ -643,8 +631,7 @@
       "unknown": "Por confirmar"
     },
     "contactTitle": "Contacto",
-    "location": "Localização",
-    "browseMarket": "Ver mercado"
+    "location": "Localização"
   },
   "Admin": {
     "metaTitle": "Administração — CapCapacity",
@@ -723,7 +710,19 @@
         "isFilterable": "Filtrável",
         "validationRules": "Regras de validação (JSON, opcional)",
         "validationRulesPlaceholder": "{\"min\": 1, \"max\": 100000}",
-        "validationRulesHint": "Chaves suportadas: min, max, minLength, maxLength, options. options só para STRING/ARRAY; min/max só para NUMBER/INTEGER; minLength/maxLength só para STRING."
+        "validationRulesHint": "Chaves suportadas: min, max, minLength, maxLength, options. options só para STRING/ARRAY; min/max só para NUMBER/INTEGER; minLength/maxLength só para STRING.",
+        "group": "Grupo",
+        "groupHint": "Agrupa os campos no formulário (ex.: essencial, capacidade, condicoes, comercial). Vazio cai em «Atributos».",
+        "sortOrder": "Ordem",
+        "sortOrderHint": "Ordem dentro da categoria. Valores menores aparecem primeiro.",
+        "offerLabel": "Label de oferta",
+        "needLabel": "Label de necessidade",
+        "labelHint": "Opcional. Substitui o nome no formulário conforme o tipo de publicação.",
+        "helpText": "Texto de ajuda",
+        "placeholder": "Placeholder",
+        "showWhen": "Condições de visibilidade (JSON, opcional)",
+        "showWhenPlaceholder": "{\"key\": \"temperatureControlled\", \"equals\": true}",
+        "showWhenHint": "Formato: {\"key\": \"...\", \"equals\": valor ou lista}. A chave tem de existir na mesma categoria; quando a condição não se cumpre, o campo fica escondido, não é validado nem enviado."
       },
       "dataTypes": {
         "STRING": "Texto",
@@ -826,7 +825,7 @@
         },
         "public": {
           "title": "Publicações e contactos",
-          "body": "As publicações ativas podem ser visíveis publicamente. Os contactos profissionais só são partilhados com membros de empresas que tenham uma correspondência. Nunca expomos contactos protegidos em páginas públicas."
+          "body": "As publicações ativas e os perfis de empresa são visíveis apenas a utilizadores autenticados. Os contactos profissionais só são partilhados com membros de empresas que tenham uma correspondência."
         },
         "retention": {
           "title": "Durante quanto tempo conservamos",

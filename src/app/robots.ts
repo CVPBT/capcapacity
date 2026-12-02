@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/seo";
 
 /**
- * Rotas privadas fora do índice. O mercado, detalhes e perfis de empresa são
- * públicos; a área autenticada e as APIs não são.
+ * A área de descoberta, os detalhes e os perfis de empresa exigem sessão e
+ * ficam fora do índice.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -17,7 +17,12 @@ export default function robots(): MetadataRoute.Robots {
         "/*/admin",
         "/*/app",
         "/*/company",
+        "/*/companies",
         "/*/forgot-password",
+        "/*/market",
+        "/*/matches",
+        "/*/needs",
+        "/*/offers",
         "/*/onboarding",
         "/*/reset-password",
         "/*/sign-in",

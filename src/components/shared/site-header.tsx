@@ -29,11 +29,11 @@ function SiteHeader() {
           aria-label={t("mainNav")}
           className="hidden items-center gap-7 lg:flex"
         >
-          <Link href="/market" className={navLink}>
-            {t("market")}
-          </Link>
           <Link href="/#how-it-works" className={navLink}>
             {t("howItWorks")}
+          </Link>
+          <Link href="/help" className={navLink}>
+            {t("help")}
           </Link>
         </nav>
 
@@ -46,12 +46,20 @@ function SiteHeader() {
 }
 
 async function HeaderActions() {
-  const t = await getTranslations("Nav");
-  const session = await getSession();
+  const [t, session] = await Promise.all([
+    getTranslations("Nav"),
+    getSession(),
+  ]);
   const authenticated = Boolean(session?.user);
 
   return (
     <div className="flex items-center gap-2">
+      {authenticated ? (
+        <Link href="/market" className={`hidden lg:inline-flex ${navLink}`}>
+          {t("market")}
+        </Link>
+      ) : null}
+
       <div className="hidden sm:block">
         <Suspense fallback={<LocaleSwitcherFallback />}>
           <LocaleSwitcher />
@@ -118,11 +126,16 @@ async function HeaderActions() {
 
         <div className="absolute top-[calc(100%+0.5rem)] right-0 z-40 w-[min(19rem,calc(100vw-2.5rem))] rounded-lg border border-border bg-surface p-2 shadow-md">
           <nav aria-label={t("mainNav")} className="flex flex-col">
-            <Link href="/market" className={menuLink}>
-              {t("market")}
-            </Link>
+            {authenticated ? (
+              <Link href="/market" className={menuLink}>
+                {t("market")}
+              </Link>
+            ) : null}
             <Link href="/#how-it-works" className={menuLink}>
               {t("howItWorks")}
+            </Link>
+            <Link href="/help" className={menuLink}>
+              {t("help")}
             </Link>
             {authenticated ? (
               <>

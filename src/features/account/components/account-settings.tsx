@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Download,
-  KeyRound,
-  Monitor,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import LocaleSwitcher from "@/components/locale-switcher";
@@ -44,37 +38,22 @@ type SessionItem = {
 
 function Section({
   id,
-  icon: Icon,
   title,
-  description,
   children,
 }: {
   id: string;
-  icon: typeof UserRound;
   title: string;
-  description: string;
   children: React.ReactNode;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className="grid scroll-mt-24 gap-5 border-t border-border py-8 first:border-t-0 first:pt-0 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12"
+      className="grid scroll-mt-24 gap-4 border-t border-border py-6 first:border-t-0 first:pt-0 lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-8"
     >
-      <div className="flex flex-col gap-2">
-        <h2
-          id={`${id}-title`}
-          className="flex items-center gap-2.5 text-h3 text-foreground"
-        >
-          <span className="grid size-7 shrink-0 place-items-center rounded-sm border border-border bg-surface text-primary">
-            <Icon aria-hidden="true" className="size-3.5" />
-          </span>
-          {title}
-        </h2>
-        <p className="max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
-      </div>
+      <h2 id={`${id}-title`} className="text-sm font-semibold text-foreground">
+        {title}
+      </h2>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -104,74 +83,44 @@ export default function AccountSettings({
   ];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
       <nav
         aria-label={t("title")}
-        className="-mx-5 flex gap-1 overflow-x-auto border-b border-border px-5 pb-3 sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
+        className="-mx-5 flex min-w-0 gap-1 overflow-x-auto border-b border-border px-5 pb-3 sm:mx-0 sm:px-0 lg:sticky lg:top-6 lg:flex-col lg:items-stretch lg:overflow-visible lg:border-r lg:border-b-0 lg:pb-0 lg:pr-4 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
       >
         {sections.map((section) => (
           <a
             key={section.id}
             href={`#${section.id}`}
-            className="shrink-0 rounded-sm px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground"
+            className="flex min-h-10 shrink-0 items-center rounded-sm px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 lg:w-full"
           >
             {section.label}
           </a>
         ))}
       </nav>
 
-      <div className="flex flex-col">
-        <Section
-          id="profile"
-          icon={UserRound}
-          title={t("profile.title")}
-          description={t("profile.description")}
-        >
+      <div className="flex min-w-0 flex-col">
+        <Section id="profile" title={t("profile.title")}>
           <ProfileForm user={user} />
         </Section>
 
-        <Section
-          id="email"
-          icon={ShieldCheck}
-          title={t("email.title")}
-          description={t("email.description")}
-        >
+        <Section id="email" title={t("email.title")}>
           <EmailSection user={user} />
         </Section>
 
-        <Section
-          id="password"
-          icon={KeyRound}
-          title={t("password.title")}
-          description={t("password.description")}
-        >
+        <Section id="password" title={t("password.title")}>
           <PasswordForm organizationId={organization?.id ?? null} />
         </Section>
 
-        <Section
-          id="sessions"
-          icon={Monitor}
-          title={t("sessions.title")}
-          description={t("sessions.description")}
-        >
+        <Section id="sessions" title={t("sessions.title")}>
           <SessionsSection currentSessionId={currentSessionId} />
         </Section>
 
-        <Section
-          id="language"
-          icon={UserRound}
-          title={t("language.title")}
-          description={t("language.description")}
-        >
+        <Section id="language" title={t("language.title")}>
           <LocaleSwitcher className="max-w-48" />
         </Section>
 
-        <Section
-          id="privacy"
-          icon={Download}
-          title={t("privacy.title")}
-          description={t("privacy.description")}
-        >
+        <Section id="privacy" title={t("privacy.title")}>
           <PrivacySection
             user={user}
             organization={organization}

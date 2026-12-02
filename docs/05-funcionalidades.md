@@ -161,7 +161,7 @@
 - **Descrição:** embeddings + `pgvector` (Fase 1, condicional à avaliação; ver [17](./17-pesquisa-vector-search.md#15-rollout-faseado)).
 
 ### F-DISC-05 · Correspondências dedicadas · `MVP`
-- **Descrição:** `/matches` é a área autenticada de correspondências. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` (sessão) ou sign-in. Deep links `?listing=offer:{id}`, `?listing=need:{id}` e `?company={slug}` filtram a lista, mostram um chip de filtro ativo e podem ser limpos.
+- **Descrição:** `/market` é reservado a utilizadores autenticados e tem apenas Ofertas e Necessidades; `/matches` mostra correspondências da empresa. `?tab=forYou` redireciona para `/matches` (sessão) ou sign-in. Deep links `?listing=offer:{id}`, `?listing=need:{id}` e `?company={slug}` filtram a lista, mostram um chip de filtro ativo e podem ser limpos.
 - **Detalhe:** [09 §3.1](./09-frontend.md#31-descoberta-pública-e-pesquisa-d30-implementado) e [07 §6.5](./07-api.md#65-matching).
 
 ---

@@ -14,8 +14,7 @@ type Props = {
   params: Promise<{ locale: string }>;
 };
 
-// A área autenticada não deve ser indexada (o mercado público está fora deste
-// route group).
+// A área autenticada não deve ser indexada.
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };

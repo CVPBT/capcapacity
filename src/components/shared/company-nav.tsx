@@ -20,7 +20,7 @@ function CompanyNav() {
   return (
     <nav
       aria-label={t("navLabel")}
-      className="flex items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:sticky lg:top-6 lg:flex-col lg:items-stretch lg:overflow-visible lg:border-r lg:border-b-0 lg:pr-4"
     >
       {items.map((item) => {
         const active =
@@ -34,10 +34,10 @@ function CompanyNav() {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative shrink-0 px-3 py-2.5 text-sm font-medium transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:content-[''] hover:text-foreground hover:after:scale-x-100 focus-visible:text-foreground focus-visible:after:scale-x-100",
+              "relative flex min-h-10 shrink-0 items-center rounded-sm px-3 text-sm font-medium transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:content-[''] hover:bg-surface-subtle hover:text-foreground hover:after:scale-x-100 focus-visible:text-foreground focus-visible:after:scale-x-100 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 lg:w-full lg:border-l-2 lg:border-r-0 lg:after:hidden",
               active
-                ? "text-foreground after:scale-x-100"
-                : "text-muted-foreground",
+                ? "border-primary text-foreground after:scale-x-100 lg:bg-surface-subtle"
+                : "border-transparent text-muted-foreground",
             )}
           >
             {t(item.key)}

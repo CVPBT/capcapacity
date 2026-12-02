@@ -6,12 +6,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ListingDetail, {
   type ListingDetailData,
 } from "@/features/listings/components/listing-detail";
-import {
-  noIndexMetadata,
-  publicPageMetadata,
-  truncateDescription,
-} from "@/lib/seo";
+import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
+import { requireSession } from "@/server/auth/session";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
@@ -23,29 +20,12 @@ const loadNeed = cache(async (id: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, id } = await params;
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Metadata" });
-  const need = await loadNeed(id);
-
-  if (!need) {
-    return noIndexMetadata(t("needNotFound"));
-  }
-
-  const description = truncateDescription(
-    need.description,
-    t("marketDescription"),
-  );
-
-  return publicPageMetadata({
-    locale,
-    path: `/needs/${need.id}`,
-    title: need.title,
-    description,
-    type: "article",
-  });
+  return noIndexMetadata(t("privateListingTitle"));
 }
 
-export default async function NeedDetailPage({ params }: Props) {
+export default function NeedDetailPage({ params }: Props) {
   return (
     <Suspense fallback={<DetailSkeleton />}>
       <NeedContent params={params} />
@@ -55,6 +35,7 @@ export default async function NeedDetailPage({ params }: Props) {
 
 async function NeedContent({ params }: Props) {
   const { locale, id } = await params;
+  await requireSession(locale, `/needs/${id}`);
   const caller = await createCaller();
   const need = await loadNeed(id);
 
@@ -81,35 +62,28 @@ async function NeedContent({ params }: Props) {
     }));
 
   return (
-    <main className="mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 sm:py-12">
-      <ListingDetail
-        kind="need"
-        listing={need as unknown as ListingDetailData}
-        similar={similar}
-        locale={locale}
-      />
-    </main>
+    <ListingDetail
+      kind="need"
+      listing={need as unknown as ListingDetailData}
+      similar={similar}
+      locale={locale}
+    />
   );
 }
 
 function DetailSkeleton() {
   return (
-    <main
-      className="mx-auto w-full max-w-[78rem] px-5 py-8 sm:px-8 sm:py-12"
-      aria-hidden="true"
-    >
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-4 w-24" />
-        <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="flex flex-col gap-4">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-12 w-2/3" />
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-56 w-full" />
-          </div>
-          <Skeleton className="h-64 w-full" />
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      <Skeleton className="h-4 w-24" />
+      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-12 w-2/3" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-56 w-full" />
         </div>
+        <Skeleton className="h-64 w-full" />
       </div>
-    </main>
+    </div>
   );
 }

@@ -14,16 +14,9 @@ export default async function AccountPage({ params }: Props) {
   const t = await getTranslations("Account");
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2 border-b border-border pb-6">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="h-px w-8 bg-accent" />
-          <p className="label-tech">{t("eyebrow")}</p>
-        </div>
+    <div className="flex flex-col gap-6">
+      <header className="border-b border-border pb-4">
         <h1 className="max-w-[22ch] text-h1 text-balance">{t("title")}</h1>
-        <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-          {t("subtitle")}
-        </p>
       </header>
 
       <Suspense fallback={<AccountSkeleton />}>

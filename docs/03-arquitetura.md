@@ -47,10 +47,9 @@ project/
 ├── src/
 │   ├── app/                        # rotas (App Router)
 │   │   ├── [locale]/               # segmento de idioma (pt, en)
-│   │   │   ├── (public)/           # landing, empresas e ofertas públicas
+│   │   │   ├── (public)/           # landing, ajuda e páginas legais
 │   │   │   ├── (auth)/             # entrar, registar, recuperar
-│   │   │   ├── (app)/              # área autenticada
-│   │   │   ├── (admin)/            # área administrativa
+│   │   │   ├── (app)/              # área autenticada (mercado, empresa, matches, admin)
 │   │   │   ├── layout.tsx
 │   │   │   └── page.tsx
 │   │   └── api/                    # não localizado

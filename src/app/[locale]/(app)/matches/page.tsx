@@ -3,11 +3,9 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
-import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import DiscoverMatches from "@/features/matching/components/discover-matches";
-import { Link } from "@/i18n/navigation";
 import { auth } from "@/server/auth";
 
 type Props = {
@@ -24,14 +22,6 @@ export default async function MatchesPage({ params }: Props) {
         eyebrow={t("eyebrow")}
         title={t("title")}
         description={t("subtitle")}
-        actions={
-          <Link
-            href="/market?tab=offers"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            {t("browseMarket")}
-          </Link>
-        }
       />
 
       <Suspense fallback={<MatchesSkeleton />}>

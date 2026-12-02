@@ -44,7 +44,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 
 | ID | Decisão | Proposta por omissão | Bloqueia |
 |---|---|---|---|
-| D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Público só de leitura** (mercado, detalhe, empresa); contactos e correspondências (`/matches`) exigem sessão | Sprint 2 |
+| D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Exigem sessão** (mercado, detalhe, empresa); a landing e as páginas institucionais são públicas | Sprint 2; revisto em 2026-11-26 |
 | D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades não arquivadas**; contactos partilhados nas correspondências | Sprint 1 |
 | D32 | Fornecedor de email transacional | **Resend** (fallback: Postmark/SES); em dev continua o log | Sprint 3 |
 | D33 | Alojamento e runtime de produção | **Contentor Node + PostgreSQL gerido** (Fly/Railway/Render); decidir até ao Sprint 5 | Sprint 5 |
@@ -61,7 +61,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 |---|---|---|---|---|---|
 | **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — | ✅ |
 | **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 | ✅ |
-| **2** | Descoberta pública | Mercado e detalhe acessíveis sem login; SEO básico | 2–3 dias | Sprint 1, D30 | ✅ WS A |
+| **2** | Descoberta | Mercado e detalhe; o acesso público decidido no WS A foi revisto em 2026-11-26 | 2–3 dias | Sprint 1, D30 | ✅ WS A |
 | **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | ✅ WS C |
 | **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | ✅ WS D |
 | **5** | Preparação para produção | Deploy reproduzível, observabilidade, CI completo | 4–6 dias | Sprints 1–4, D33 | ✅ WS E |
