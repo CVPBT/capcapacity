@@ -43,9 +43,36 @@ function toLinearSrgb([L, C, H]) {
   ];
 }
 
+function hexToLinearSrgb(value, name) {
+  const hex = value.slice(1);
+  const expanded =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : hex;
+  const match = expanded.match(/^([0-9a-f]{6})$/i);
+
+  if (!match) {
+    throw new Error(`--${name} não é um hex simples: ${value}`);
+  }
+
+  return [0, 2, 4].map((index) => {
+    const channel = Number.parseInt(match[1].slice(index, index + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+}
+
 function luminance(name) {
-  const [r, g, b] = toLinearSrgb(parseOklch(resolve(name), name));
-  const clamp = (value) => Math.min(1, Math.max(0, value));
+  const value = resolve(name);
+  const [r, g, b] = value.startsWith("#")
+    ? hexToLinearSrgb(value, name)
+    : toLinearSrgb(parseOklch(value, name));
+  const clamp = (channel) => Math.min(1, Math.max(0, channel));
+
   return 0.2126 * clamp(r) + 0.7152 * clamp(g) + 0.0722 * clamp(b);
 }
 
