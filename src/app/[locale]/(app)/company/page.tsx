@@ -202,7 +202,7 @@ async function DashboardContent({ params }: Props) {
             className="h-1.5 overflow-hidden rounded-sm bg-border"
           >
             <span
-              className="block h-full bg-success"
+              className="block h-full bg-primary"
               style={{ width: `${completeness}%` }}
             />
           </div>
