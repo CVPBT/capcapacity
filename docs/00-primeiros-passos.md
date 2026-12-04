@@ -19,6 +19,7 @@ Portas livres no teu computador:
 
 - **3000** — servidor Next.js (muda facilmente, ver §5)
 - **5433** — PostgreSQL do Docker Compose
+- **1025** / **1080** — MailDev SMTP/UI (opcional, perfil `mail`)
 
 Se não tiveres `pnpm`:
 
@@ -107,7 +108,27 @@ Abre:
 
 Depois de criar conta: onboarding → área da empresa → descobrir ofertas/necessidades.
 
-Emails (verificação, reset de password) **não saem** em desenvolvimento: são impressos no terminal do `pnpm dev` com o prefixo `[email]`. Copia a ligação de lá se precisares.
+Emails (verificação, reset de password, convites) **não saem** por omissão em desenvolvimento: são impressos no terminal do `pnpm dev` com o prefixo `[email]`. Para os ver numa caixa de correio local, usa o MailDev:
+
+```bash
+docker compose --profile mail up -d
+```
+
+No `.env`, ativa o provider SMTP e, se quiseres testar o bloqueio de login, a verificação:
+
+```dotenv
+EMAIL_PROVIDER=smtp
+EMAIL_SMTP_HOST=localhost
+EMAIL_SMTP_PORT=1025
+EMAIL_SMTP_SECURE=false
+REQUIRE_EMAIL_VERIFICATION=true
+```
+
+Abre <http://localhost:1080> e cria conta ou pede recuperação. As mensagens aparecem no MailDev; os links de verificação e reset funcionam localmente. Para inspecionar rapidamente os três templates:
+
+```bash
+pnpm email:test --to demo@capcapacity.pt
+```
 
 ### Correr noutra porta
 

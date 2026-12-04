@@ -47,7 +47,7 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - Rota: `src/app/api/auth/[...all]/route.ts` (`toNextJsHandler`).
 - Cliente: `src/lib/auth-client.ts` (`inferAdditionalFields` + `organizationClient`).
 - Sessão: `src/server/auth/session.ts` (`getSession`, `requireSession`).
-- Emails: `src/server/platform/email/` — provider `console` em dev/test (regista a ligação) e `resend` em produção (HTTP `fetch`, sem SDK). Timeout de 5 s, uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem destinatário, segredo nem token.
+- Emails: `src/server/platform/email/` — provider `console` por omissão em dev/test, `smtp` para MailDev/SMTP local e `resend` em produção (HTTP `fetch`, sem SDK). Timeout de 5 s, uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem destinatário, segredo nem token.
 - Templates localizados em `pt`/`en` para verificação, recuperação e convite; o locale vem de `user.locale` (ou, no convite, da conta convidada, com fallback para quem convida e depois `pt`).
 - `requireEmailVerification` é ligado por omissão em produção e desligado em dev/test; `REQUIRE_EMAIL_VERIFICATION=true|false` sobrepõe-se. O login mostra uma mensagem clara e permite reenviar a confirmação sem revelar se o email existe.
 - `trustedOrigins` inclui as portas locais (`3000`–`3002`) fora de produção.
