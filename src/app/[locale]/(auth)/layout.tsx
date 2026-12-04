@@ -23,8 +23,8 @@ export default async function AuthLayout({ children }: Props) {
       >
         {nav("skipToContent")}
       </a>
-      <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[4.5rem] max-w-[82rem] items-center justify-between gap-4 px-5 sm:px-8">
           <Brand />
           <Suspense
             fallback={
@@ -43,7 +43,7 @@ export default async function AuthLayout({ children }: Props) {
         id="auth-main"
         className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-5 py-10 sm:px-8 sm:py-14"
       >
-        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 sm:p-8">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-panel sm:p-8">
           {children}
         </div>
       </main>

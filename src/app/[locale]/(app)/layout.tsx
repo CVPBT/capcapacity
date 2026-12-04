@@ -26,19 +26,21 @@ export default async function AppLayout({ children, params }: Props) {
   const t = await getTranslations("Nav");
   const footer = await getTranslations("Footer");
   const publicBase = publicSiteUrl();
+  const contactHref = `${publicBase}/${locale}/${
+    locale === "en" ? "contact" : "contacto"
+  }`;
   const privacyHref = `${publicBase}/${locale}/${
     locale === "en" ? "legal/privacy" : "legal/privacidade"
   }`;
   const termsHref = `${publicBase}/${locale}/${
     locale === "en" ? "legal/terms" : "legal/termos"
   }`;
-  const helpHref = `${publicBase}/${locale}/help`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-[78rem] px-5 sm:px-8">
-          <div className="flex h-16 items-center gap-4">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
+        <div className="mx-auto max-w-[82rem] px-5 sm:px-8">
+          <div className="flex h-[4.5rem] items-center gap-4">
             <Brand />
 
             <div className="hidden flex-1 lg:block">
@@ -64,34 +66,49 @@ export default async function AppLayout({ children, params }: Props) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[78rem] flex-1 px-5 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto w-full max-w-[82rem] flex-1 px-5 py-8 sm:px-8 sm:py-10">
         {children}
       </main>
 
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-[78rem] flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs text-muted-foreground sm:px-8">
-          <p>CapCapacity</p>
-          <nav aria-label={footer("legal")} className="flex flex-wrap gap-4">
+      <footer className="on-inverse border-t-2 border-primary bg-footer text-footer-foreground">
+        <div className="mx-auto flex max-w-[82rem] flex-col gap-8 px-5 py-10 sm:px-8 md:flex-row md:items-start md:justify-between">
+          <div className="flex max-w-sm flex-col gap-3">
+            <Brand inverse />
+            <p className="text-sm leading-relaxed text-footer-muted">
+              {footer("tagline")}
+            </p>
+          </div>
+
+          <nav
+            aria-label={footer("legal")}
+            className="flex flex-wrap gap-x-8 gap-y-3 text-sm text-footer-muted"
+          >
+            <a
+              href={contactHref}
+              className="transition-colors hover:text-footer-foreground"
+            >
+              {footer("contact")}
+            </a>
             <a
               href={privacyHref}
-              className="transition-colors hover:text-foreground"
+              className="transition-colors hover:text-footer-foreground"
             >
               {footer("privacy")}
             </a>
             <a
               href={termsHref}
-              className="transition-colors hover:text-foreground"
+              className="transition-colors hover:text-footer-foreground"
             >
               {footer("terms")}
             </a>
-            <a
-              href={helpHref}
-              className="transition-colors hover:text-foreground"
-            >
-              {footer("help")}
-            </a>
           </nav>
-          <p>{t("clientArea")}</p>
+        </div>
+
+        <div className="border-t border-footer-border">
+          <div className="mx-auto flex max-w-[82rem] flex-col gap-1 px-5 py-5 text-xs text-footer-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <p>© CapCapacity</p>
+            <p>{t("clientArea")}</p>
+          </div>
         </div>
       </footer>
     </div>
