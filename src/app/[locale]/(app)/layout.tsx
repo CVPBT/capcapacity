@@ -23,7 +23,6 @@ export const metadata: Metadata = {
 // (Partial Prerendering), em vez de tornar toda a rota dinâmica.
 export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
-  const t = await getTranslations("Nav");
   const footer = await getTranslations("Footer");
   const publicBase = publicSiteUrl();
   const privacyHref = `${publicBase}/${locale}/${
@@ -32,11 +31,10 @@ export default async function AppLayout({ children, params }: Props) {
   const termsHref = `${publicBase}/${locale}/${
     locale === "en" ? "legal/terms" : "legal/termos"
   }`;
-  const helpHref = `${publicBase}/${locale}/help`;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="border-b border-border bg-surface">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
         <div className="mx-auto max-w-[78rem] px-5 sm:px-8">
           <div className="flex h-16 items-center gap-4">
             <Brand />
@@ -68,30 +66,39 @@ export default async function AppLayout({ children, params }: Props) {
         {children}
       </main>
 
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-[78rem] flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs text-muted-foreground sm:px-8">
-          <p>CapCapacity</p>
-          <nav aria-label={footer("legal")} className="flex flex-wrap gap-4">
-            <a
-              href={privacyHref}
-              className="transition-colors hover:text-foreground"
+      <footer className="border-t-2 border-primary bg-footer text-footer-foreground">
+        <div className="mx-auto max-w-[78rem] px-5 py-10 sm:px-8">
+          <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
+            <div className="max-w-sm space-y-3">
+              <Brand inverse />
+              <p className="text-sm leading-relaxed text-footer-muted">
+                {footer("tagline")}
+              </p>
+            </div>
+
+            <nav
+              aria-label={footer("legal")}
+              className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-footer-muted"
             >
-              {footer("privacy")}
-            </a>
-            <a
-              href={termsHref}
-              className="transition-colors hover:text-foreground"
-            >
-              {footer("terms")}
-            </a>
-            <a
-              href={helpHref}
-              className="transition-colors hover:text-foreground"
-            >
-              {footer("help")}
-            </a>
-          </nav>
-          <p>{t("clientArea")}</p>
+              <a
+                href={privacyHref}
+                className="transition-colors hover:text-footer-foreground"
+              >
+                {footer("privacy")}
+              </a>
+              <a
+                href={termsHref}
+                className="transition-colors hover:text-footer-foreground"
+              >
+                {footer("terms")}
+              </a>
+            </nav>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-footer-border pt-5 text-xs text-footer-muted">
+            <p>© CapCapacity. {footer("rights")}</p>
+            <p>{footer("builtFor")}</p>
+          </div>
         </div>
       </footer>
     </div>
