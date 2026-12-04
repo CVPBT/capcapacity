@@ -22,13 +22,20 @@ function resolve(name, depth = 0) {
   return reference ? resolve(reference[1], depth + 1) : value;
 }
 
-function parseOklch(value, name) {
-  const match = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
-  if (!match) throw new Error(`--${name} não é um oklch simples: ${value}`);
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
+function toLinear(channel) {
+  return channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
-function toLinearSrgb([L, C, H]) {
+function parseOklch(value) {
+  const match = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, L, C, H] = match.map(Number);
   const h = (H * Math.PI) / 180;
   const a = C * Math.cos(h);
   const b = C * Math.sin(h);
@@ -43,8 +50,55 @@ function toLinearSrgb([L, C, H]) {
   ];
 }
 
+function parseHex(value) {
+  const match = value.match(/^#([0-9a-f]{6}|[0-9a-f]{3})$/i);
+
+  if (!match) {
+    return null;
+  }
+
+  const hex =
+    match[1].length === 3
+      ? match[1]
+          .split("")
+          .map((char) => char + char)
+          .join("")
+      : match[1];
+
+  return [0, 2, 4].map(
+    (index) => parseInt(hex.slice(index, index + 2), 16) / 255,
+  );
+}
+
+function parseRgb(value) {
+  const match = value.match(
+    /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[/,]\s*[\d.]+)?\s*\)$/i,
+  );
+
+  if (!match) {
+    return null;
+  }
+
+  return [Number(match[1]), Number(match[2]), Number(match[3])].map(
+    (channel) => channel / 255,
+  );
+}
+
+function parseColor(value, name) {
+  const oklch = parseOklch(value);
+  if (oklch) return oklch;
+
+  const hex = parseHex(value);
+  if (hex) return hex.map(toLinear);
+
+  const rgb = parseRgb(value);
+  if (rgb) return rgb.map(toLinear);
+
+  throw new Error(`--${name} não é uma cor simples: ${value}`);
+}
+
 function luminance(name) {
-  const [r, g, b] = toLinearSrgb(parseOklch(resolve(name), name));
+  const [r, g, b] = parseColor(resolve(name), name);
   const clamp = (value) => Math.min(1, Math.max(0, value));
   return 0.2126 * clamp(r) + 0.7152 * clamp(g) + 0.0722 * clamp(b);
 }

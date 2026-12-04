@@ -1,10 +1,14 @@
 # 14 — Fundação visual
 
+> **Atualização 2026-12-04:** a app alinhou o design system com o site público
+> redesenhado: **navy/azul/ciano**, escala tipográfica maior, `label-tech` em
+> mono e shell de 82rem. Ver [20 — Redesign visual](./20-redesign-visual.md).
+> A fonte de verdade continua a ser `src/app/globals.css`; a tabela de cores
+> abaixo descreve a fundação histórica.
+
 > **Atualização 2026-11-25:** o redesign visual mudou os primitivos de
 > aço/azul/verde para **névoa/grafite/teal/âmbar**, aumentou a escala de
 > display e alterou o footer para grafite. Ver [20 — Redesign visual](./20-redesign-visual.md).
-> A fonte de verdade continua a ser `src/app/globals.css`; a tabela de cores
-> abaixo descreve a versão anterior.
 
 > Tokens, tipografia, ritmo e estados da interface. A fonte de verdade é
 > `src/app/globals.css`; este documento explica as decisões e as regras de uso.
