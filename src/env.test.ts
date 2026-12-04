@@ -54,10 +54,37 @@ describe("env — email e verificação", () => {
     expect(isEmailVerificationRequired(env)).toBe(true);
   });
 
+  it("aceita EMAIL_PROVIDER smtp para MailDev local", () => {
+    const env = parseEnv({
+      ...base,
+      NODE_ENV: "development",
+      EMAIL_PROVIDER: "smtp",
+      EMAIL_SMTP_HOST: "localhost",
+      EMAIL_SMTP_PORT: "1025",
+      EMAIL_SMTP_SECURE: "false",
+    });
+
+    expect(resolveEmailProvider(env)).toBe("smtp");
+    expect(env.EMAIL_SMTP_PORT).toBe(1025);
+    expect(env.EMAIL_SMTP_SECURE).toBe(false);
+  });
+
   it("rejeita EMAIL_PROVIDER desconhecido", () => {
     expect(() =>
-      parseEnv({ ...base, NODE_ENV: "production", EMAIL_PROVIDER: "smtp" }),
+      parseEnv({ ...base, NODE_ENV: "production", EMAIL_PROVIDER: "mailgun" }),
     ).toThrow(/EMAIL_PROVIDER/);
+  });
+
+  it("produção com SMTP exige host e remetente", () => {
+    const env = parseEnv({
+      ...base,
+      NODE_ENV: "production",
+      EMAIL_PROVIDER: "smtp",
+      EMAIL_SMTP_HOST: "smtp.example.com",
+      EMAIL_FROM: undefined,
+    });
+
+    expect(() => requireServerEnv(env)).toThrow(/EMAIL_FROM/);
   });
 
   it("rejeita EMAIL_FROM inválido", () => {

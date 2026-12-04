@@ -21,5 +21,15 @@ services:
       timeout: 5s
       retries: 10
 
+  maildev:
+    # UI em http://localhost:1080; SMTP em localhost:1025.
+    # Opt-in: `docker compose --profile mail up -d`.
+    image: maildev/maildev:2.2.1
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "1080:1080"
+      - "1025:1025"
+
 volumes:
   db_data:
