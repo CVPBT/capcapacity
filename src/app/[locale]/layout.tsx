@@ -1,4 +1,9 @@
-import { Barlow_Condensed, Source_Sans_3 } from "next/font/google";
+import type { Viewport } from "next";
+import {
+  Barlow_Condensed,
+  IBM_Plex_Mono,
+  Source_Sans_3,
+} from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -20,9 +25,21 @@ const body = Source_Sans_3({
   display: "swap",
 });
 
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono-brand",
+  display: "swap",
+});
+
 type Props = {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c1d33",
+  colorScheme: "light",
 };
 
 export function generateStaticParams() {
@@ -54,7 +71,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html
       lang={locale}
-      className={`${display.variable} ${body.variable}`}
+      className={`${display.variable} ${body.variable} ${mono.variable}`}
       data-scroll-behavior="smooth"
     >
       <body className="min-h-dvh bg-background text-foreground antialiased">

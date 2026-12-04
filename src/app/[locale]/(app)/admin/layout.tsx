@@ -32,7 +32,7 @@ export default async function AdminLayout({ children, params }: Props) {
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="h-px w-8 bg-accent" />
-              <p className="label-tech">{t("eyebrow")}</p>
+              <p className="label-tech text-accent-strong">{t("eyebrow")}</p>
             </div>
             <h1 className="max-w-[22ch] text-h1 text-balance">{t("title")}</h1>
           </div>
