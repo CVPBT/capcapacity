@@ -99,21 +99,21 @@ function renderEmail(input: {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(subject)}</title>
   </head>
-  <body style="margin:0;padding:24px;background:#f4f5f7;color:#1a1a1a;font-family:Arial,Helvetica,sans-serif;">
-    <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e4e8;border-radius:12px;padding:32px;">
-      <p style="margin:0 0 24px;font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#4b5563;">CapCapacity</p>
-      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#111827;">${escapeHtml(heading)}</h1>
+  <body style="margin:0;padding:24px;background:#f4f8fc;color:#0c1d33;font-family:Arial,Helvetica,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #d8e4f0;border-radius:12px;padding:32px;">
+      <p style="margin:0 0 24px;font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#526a80;">CapCapacity</p>
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0c1d33;">${escapeHtml(heading)}</h1>
       <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(greetingText)}</p>
       <p style="margin:0 0 24px;font-size:15px;line-height:1.6;">${escapeHtml(body)}</p>
       <p style="margin:0 0 24px;">
-        <a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#14532d;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">${escapeHtml(cta)}</a>
+        <a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0f5fae;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;">${escapeHtml(cta)}</a>
       </p>
-      <p style="margin:0 0 20px;font-size:12px;line-height:1.6;color:#6b7280;">
+      <p style="margin:0 0 20px;font-size:12px;line-height:1.6;color:#526a80;">
         ${escapeHtml(fallback)}<br />
         <span style="word-break:break-all;">${escapeHtml(url)}</span>
       </p>
-      <p style="margin:0;font-size:12px;line-height:1.6;color:#6b7280;">${escapeHtml(note)}</p>
-      <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#6b7280;">— ${escapeHtml(signOff)}</p>
+      <p style="margin:0;font-size:12px;line-height:1.6;color:#526a80;">${escapeHtml(note)}</p>
+      <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#526a80;">— ${escapeHtml(signOff)}</p>
     </div>
   </body>
 </html>`;

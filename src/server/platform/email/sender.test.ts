@@ -160,6 +160,87 @@ describe("sendEmail — provider Resend", () => {
   });
 });
 
+const smtpConfig: EmailConfig = {
+  provider: "smtp",
+  from: "CapCapacity <no-reply@capcapacity.local>",
+  smtpHost: "localhost",
+  smtpPort: 1025,
+  smtpSecure: false,
+  nodeEnv: "test",
+};
+
+describe("sendEmail — provider SMTP (MailDev)", () => {
+  it("envia pelo transporte injetado", async () => {
+    const smtpSend = vi.fn(async () => "message_123");
+    const send = createEmailSender(smtpConfig, deps(vi.fn(), { smtpSend }));
+
+    await expect(send(message)).resolves.toEqual({
+      ok: true,
+      provider: "smtp",
+      id: "message_123",
+    });
+    expect(smtpSend).toHaveBeenCalledWith(message);
+  });
+
+  it("repete uma falha transitória de ligação", async () => {
+    let attempts = 0;
+    const smtpSend = vi.fn(async () => {
+      attempts += 1;
+
+      if (attempts === 1) {
+        throw Object.assign(new Error("connect failed"), {
+          code: "ECONNECTION",
+        });
+      }
+
+      return "message_ok";
+    });
+    const sleep = vi.fn(async () => undefined);
+    const send = createEmailSender(
+      smtpConfig,
+      deps(vi.fn(), { smtpSend, sleep }),
+    );
+
+    await expect(send(message)).resolves.toMatchObject({ ok: true });
+    expect(smtpSend).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("não repete erros permanentes", async () => {
+    const smtpSend = vi.fn(async () => {
+      throw Object.assign(new Error("auth failed"), { code: "EAUTH" });
+    });
+    const sleep = vi.fn(async () => undefined);
+    const send = createEmailSender(
+      smtpConfig,
+      deps(vi.fn(), { smtpSend, sleep }),
+    );
+
+    await expect(send(message)).resolves.toEqual({
+      ok: false,
+      provider: "smtp",
+      error: "EAUTH",
+    });
+    expect(smtpSend).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
+  it("logs de produção não expõem destinatário", async () => {
+    const smtpSend = vi.fn(async () => "message_123");
+    const logger = loggerSpy();
+    const send = createEmailSender(
+      { ...smtpConfig, nodeEnv: "production" },
+      deps(vi.fn(), { smtpSend, logger }),
+    );
+
+    await send(message);
+
+    const logged = logger.info.mock.calls.flat().join("\n");
+    expect(logged).not.toContain("ana@example.com");
+    expect(logged).toContain("<redacted>");
+  });
+});
+
 describe("sendEmail — provider console", () => {
   it("em dev regista o corpo (incluindo a ligação)", async () => {
     const fetchImpl = vi.fn(async () => response({}));

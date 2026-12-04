@@ -8,6 +8,11 @@ export function getEmailConfig(): EmailConfig {
     provider: resolveEmailProvider(env),
     from: env.EMAIL_FROM ?? "no-reply@capcapacity.local",
     apiKey: env.EMAIL_API_KEY,
+    smtpHost: env.EMAIL_SMTP_HOST,
+    smtpPort: env.EMAIL_SMTP_PORT,
+    smtpSecure: env.EMAIL_SMTP_SECURE,
+    smtpUser: env.EMAIL_SMTP_USER,
+    smtpPassword: env.EMAIL_SMTP_PASSWORD,
     nodeEnv: env.NODE_ENV,
   };
 }

@@ -1,4 +1,4 @@
-export type EmailProvider = "console" | "resend";
+export type EmailProvider = "console" | "resend" | "smtp";
 
 export type EmailMessage = {
   to: string;
@@ -15,6 +15,12 @@ export type EmailConfig = {
   provider: EmailProvider;
   from: string;
   apiKey?: string;
+  /** SMTP local (MailDev) ou servidor SMTP próprio. */
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpSecure?: boolean;
+  smtpUser?: string;
+  smtpPassword?: string;
   nodeEnv: "development" | "test" | "production";
   /** Tempo máximo por tentativa (omitido = 5 s). */
   timeoutMs?: number;
@@ -27,8 +33,12 @@ export type EmailLogger = {
   error: (message: string) => void;
 };
 
+export type SmtpSend = (message: EmailMessage) => Promise<string | undefined>;
+
 export type EmailSenderDeps = {
   fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
   logger?: EmailLogger;
+  /** Injetado nos testes; por omissão usa nodemailer. */
+  smtpSend?: SmtpSend;
 };

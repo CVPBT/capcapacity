@@ -217,7 +217,7 @@
 
 ### F-NOTIF-01 · Emails essenciais · `MVP`
 - **Descrição:** verificação de email, recuperação de palavra-passe, convite de membro (Better Auth + abstração de email), **no locale do destinatário**.
-- **Requisitos:** provider `console` em dev/test e `resend` via HTTP em produção; sem SDK; falhas do fornecedor não bloqueiam o fluxo de autenticação.
+- **Requisitos:** provider `console` em dev/test, `smtp` para MailDev/SMTP local e `resend` via HTTP em produção; falhas do fornecedor não bloqueiam o fluxo de autenticação.
 
 ### F-NOTIF-02 · Preferências e alertas · `Pós-MVP`
 - **Descrição:** alertas de novas correspondências.

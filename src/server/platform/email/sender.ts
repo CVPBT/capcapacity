@@ -1,8 +1,10 @@
+import { createSmtpSender } from "./smtp";
 import type {
   EmailConfig,
   EmailDeliveryResult,
   EmailMessage,
   EmailSenderDeps,
+  SmtpSend,
 } from "./types";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
@@ -128,6 +130,61 @@ async function deliverWithResend(
   throw lastError ?? new EmailProviderError("falha desconhecida", false);
 }
 
+const TRANSIENT_SMTP_CODES = new Set([
+  "ECONNECTION",
+  "ECONNRESET",
+  "EDNS",
+  "ETIMEDOUT",
+  "ESOCKET",
+]);
+
+function smtpErrorCode(error: unknown): string {
+  if (error && typeof error === "object" && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+
+    if (typeof code === "string" && code.length > 0) {
+      return code;
+    }
+  }
+
+  if (error instanceof Error && error.name) {
+    return error.name;
+  }
+
+  return "smtp-error";
+}
+
+async function deliverWithSmtp(
+  message: EmailMessage,
+  smtpSend: SmtpSend,
+  sleep: NonNullable<EmailSenderDeps["sleep"]>,
+  maxAttempts: number,
+): Promise<string | undefined> {
+  let lastError: EmailProviderError | null = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await smtpSend(message);
+    } catch (error) {
+      const code = smtpErrorCode(error);
+      const providerError = new EmailProviderError(
+        code,
+        TRANSIENT_SMTP_CODES.has(code),
+      );
+
+      lastError = providerError;
+
+      if (!providerError.retryable || attempt >= maxAttempts) {
+        throw providerError;
+      }
+
+      await sleep(RETRY_BACKOFF_MS * 2 ** (attempt - 1));
+    }
+  }
+
+  throw lastError ?? new EmailProviderError("falha desconhecida", false);
+}
+
 function deliverWithConsole(
   config: EmailConfig,
   message: EmailMessage,
@@ -171,6 +228,25 @@ export function createEmailSender(
         return { ok: true, provider: "console" };
       }
 
+      const recipient =
+        config.nodeEnv === "production" ? "<redacted>" : message.to;
+
+      if (config.provider === "smtp") {
+        const smtpSend = deps.smtpSend ?? createSmtpSender(config);
+        const id = await deliverWithSmtp(
+          message,
+          smtpSend,
+          resolvedDeps.sleep,
+          maxAttempts,
+        );
+
+        logger.info(
+          `[email] sent provider=smtp to=${recipient} subject="${sanitizeForLog(message.subject)}"${id ? ` id=${id}` : ""}`,
+        );
+
+        return { ok: true, provider: "smtp", ...(id ? { id } : {}) };
+      }
+
       const id = await deliverWithResend(
         config,
         message,
@@ -179,8 +255,6 @@ export function createEmailSender(
         maxAttempts,
       );
 
-      const recipient =
-        config.nodeEnv === "production" ? "<redacted>" : message.to;
       logger.info(
         `[email] sent provider=resend to=${recipient} subject="${sanitizeForLog(message.subject)}"${id ? ` id=${id}` : ""}`,
       );

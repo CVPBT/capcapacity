@@ -55,14 +55,17 @@ Reverse proxy / balanceador  ──►  Contentor Next.js (1 instância)
 | `BETTER_AUTH_URL` | URL pública da app | `https://app.exemplo.pt` |
 | `NEXT_PUBLIC_APP_URL` | URL da app autenticada | Inlined no build; **reconstruir** a imagem se mudar |
 | `NEXT_PUBLIC_SITE_URL` | URL do site institucional | Inlined no build; obrigatório em produção |
-| `EMAIL_FROM` | Emails transacionais | Quando o Workstream C ligar o provider |
-| `EMAIL_PROVIDER` / `EMAIL_API_KEY` | Provider de email | Adicionar ao schema de env na integração C |
+| `EMAIL_FROM` | Emails transacionais | Obrigatório com `resend`/`smtp` |
+| `EMAIL_PROVIDER` | Provider de email | `console`, `resend` ou `smtp`; em produção o default é `resend` |
+| `EMAIL_API_KEY` | Chave do Resend | Obrigatória quando `EMAIL_PROVIDER=resend` |
+| `EMAIL_SMTP_HOST` / `EMAIL_SMTP_PORT` | Servidor SMTP | Ex.: MailDev local `localhost:1025`; exige host/from em produção |
+| `EMAIL_SMTP_SECURE` / `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` | Autenticação SMTP | Opcionais; `SECURE=false` no MailDev |
 | `SENTRY_DSN` | Error tracking opcional | Sem SDK; eventos via HTTP; não é obrigatório |
 | `LOG_LEVEL` | `debug`/`info`/`warn`/`error` | Default `info`; não usar `debug` em produção |
 | `APP_ENV` | `production`/`staging`/`development` | Etiqueta os eventos de erro |
 | `APP_VERSION` | Tag/commit da release | Ajuda a correlacionar logs/erros |
 
-`src/env.ts` valida `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL` no arranque em produção (via `src/instrumentation.ts`). O processo falha antes de aceitar tráfego se faltar alguma. As restantes variáveis são lidas diretamente pelos módulos (`LOG_LEVEL`, `APP_ENV`, `SENTRY_DSN`, `APP_VERSION`) e devem ser adicionadas ao schema pelo Workstream C.
+`src/env.ts` valida `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` e `NEXT_PUBLIC_SITE_URL` no arranque em produção (via `src/instrumentation.ts`), além das credenciais do provider de email ativo. O processo falha antes de aceitar tráfego se faltar alguma. As restantes variáveis são lidas diretamente pelos módulos (`LOG_LEVEL`, `APP_ENV`, `SENTRY_DSN`, `APP_VERSION`).
 
 ### 3.2 Regras
 
