@@ -71,7 +71,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/admin` | Painel administrativo (visão geral real) | RSC | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/categories` | Catálogo editável (categorias + atributos) | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/moderation` | Moderação + auditoria | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
-| `/help` | Ajuda, FAQ e contactos | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
+| `/contacto` (EN `/contact`) | Contactos do site público | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
 | `/legal/privacidade` (alias `/legal/privacy`) | Política de privacidade | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
 | `/legal/termos` (alias `/legal/terms`) | Termos de utilização | Site público | Externo (`NEXT_PUBLIC_SITE_URL`) |
 | `/app/search` | Pesquisa avançada | Client | Autenticado — pós-MVP |
@@ -83,7 +83,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 
 ### 3.1 Descoberta reservada e pesquisa
 
-- **Site público separado:** landing, Ajuda e Legal vivem no projeto `capcapacity-site` (`NEXT_PUBLIC_SITE_URL`). A app não serve essas páginas; `proxy.ts` redireciona `/help` e `/legal/*` para o site público e a raiz `/` para login ou empresa ativa.
+- **Site público separado:** landing, Contacto e Legal vivem no projeto `capcapacity-site` (`NEXT_PUBLIC_SITE_URL`). A app não serve essas páginas; `proxy.ts` redireciona `/help` (legado) para `/contacto` ou `/contact`, e `/legal/*` para o site público; a raiz `/` vai para login ou empresa ativa.
 - **Gate de sessão:** `src/proxy.ts` protege `/market`, `/offers`, `/needs` e `/companies`, além das restantes rotas da aplicação. As páginas verificam a sessão no servidor e as procedures de pesquisa, listagens e perfis usam `protectedProcedure`.
 - **Só `ACTIVE`:** o mercado, os detalhes e os perfis devolvem publicações ativas com projeção explícita. Contactos, email, telefone e `metadata` não entram nesses payloads; o contacto da contraparte só aparece em correspondências (`/matches`).
 - **Mercado vs. correspondências:** `/market` exige sessão e tem dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências também exigem sessão e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.

@@ -203,7 +203,7 @@
 - **Critério:** SEO/descoberta vs. privacidade dos dados e simplicidade de autorização.
 - **Quando:** Sprint 2 do [plano de execução](./16-plano-de-execucao.md). **Impacto:** alto.
 - **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. As correspondências passaram para `/matches` (route group `(app)`, protegido no `proxy.ts`), assim como publicar e ver contactos. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` ou sign-in. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
-- **Revisão (2026-11-26):** o mercado, detalhes de publicações e perfis de empresa passam a exigir sessão. O visitante continua a poder consultar a landing, Ajuda e páginas legais. O proxy, as páginas e as procedures verificam o acesso; as rotas reservadas ficam fora do sitemap e usam `noindex`.
+- **Revisão (2026-11-26):** o mercado, detalhes de publicações e perfis de empresa passam a exigir sessão. O visitante continua a poder consultar a landing, Contacto e páginas legais. O proxy, as páginas e as procedures verificam o acesso; as rotas reservadas ficam fora do sitemap e usam `noindex`.
 
 ### D31. Contactos e limites do plano gratuito
 - **Contexto:** os contactos são partilhados com empresas que tenham uma correspondência; não há quota nem registo de desbloqueios.

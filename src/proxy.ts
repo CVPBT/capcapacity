@@ -45,13 +45,24 @@ export function proxy(request: NextRequest) {
   if (locale) {
     const segment = getSegmentAfterLocale(pathname, locale);
 
-    // Ajuda e legal são conteúdo institucional e vivem no site público.
-    if (segment === "/help" || segment.startsWith("/legal/")) {
+    // Contacto e legal são conteúdo institucional e vivem no site público.
+    // A antiga rota `/help` foi retirada do site; redireciona para contacto.
+    if (
+      segment === "/help" ||
+      segment.startsWith("/help/") ||
+      segment.startsWith("/legal/")
+    ) {
       const publicBase = (
         process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_URL
       ).replace(/\/+$/, "");
+      const publicSegment =
+        segment === "/help" || segment.startsWith("/help/")
+          ? locale === "en"
+            ? "/contact"
+            : "/contacto"
+          : segment;
       const target = new URL(
-        `/${locale}${segment}${request.nextUrl.search}`,
+        `/${locale}${publicSegment}${request.nextUrl.search}`,
         publicBase,
       );
 

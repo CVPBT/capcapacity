@@ -168,7 +168,7 @@ O administrador da plataforma é distinto dos papéis de empresa. No MVP é defi
 
 ### 9.1 Descoberta reservada
 
-O mercado, os detalhes de publicações e os perfis de empresa exigem sessão. A landing, Ajuda e páginas legais continuam públicas.
+O mercado, os detalhes de publicações e os perfis de empresa exigem sessão. A landing, Contacto e páginas legais continuam públicas.
 
 - `offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug` e `search.listings` usam `protectedProcedure`; `category.*` permanece público.
 - As leituras do mercado filtram `status = 'ACTIVE'`; `DRAFT`, `PAUSED` e `ARCHIVED` não aparecem no mercado nem na pesquisa.
@@ -265,7 +265,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 
 ### 13.5 Páginas legais e suporte
 
-- `/legal/privacidade`, `/legal/termos` e `/help` são públicas, em `pt` e `en`, e estão ligadas no footer público (`src/components/shared/site-footer.tsx`).
+- `/legal/privacidade`, `/legal/termos` e `/contacto` (`/contact` em `en`) são públicas e estão ligadas no footer público (`src/components/shared/site-footer.tsx`). A antiga `/help` é redirecionada para contacto.
 - O conteúdo é renderizado a partir de `messages/{pt,en}.json` (sem `dangerouslySetInnerHTML`) e cobre dados, finalidades, retenção, direitos, subcontratantes, cookies, contas, publicações, contactos, uso aceitável, moderação, responsabilidade e lei aplicável.
 - Contactos publicados: `apoio@capcapacity.pt` (geral) e `privacidade@capcapacity.pt` (privacidade). Confirmar a caixa de correio real antes de produção.
 
@@ -284,7 +284,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 - [ ] Testes de isolamento entre organizações existem e passam.
 - [x] Administração da plataforma exige allowlist no servidor; procedures devolvem 403 e a UI 404.
 - [x] Exportação e eliminação de conta revistas e documentadas; exportação inclui ações de moderação.
-- [x] Páginas legais e de ajuda publicadas em `pt`/`en` e ligadas no footer.
+- [x] Páginas legais e de contacto publicadas em `pt`/`en` e ligadas no footer.
 - [x] Sem segredos no repositório; `.env.example` sem valores reais.
 - [x] Logs estruturados sem contactos/tokens; redação testada.
 - [x] Cabeçalhos de segurança (CSP/HSTS/nosniff/frame-ancestors/permissions) e `x-powered-by` desativado.
