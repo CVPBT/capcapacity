@@ -20,8 +20,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Shell estática; a parte que depende da sessão é transmitida em streaming
-// (Partial Prerendering), em vez de tornar toda a rota dinâmica.
+// A área autenticada exige sessão antes de renderizar. A rota é bloqueante
+// para que o redirect para o login aconteça antes de qualquer conteúdo.
+export const instant = false;
+
 export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
   await requireSession(locale);
