@@ -62,7 +62,7 @@ export default async function AppLayout({ children, params }: Props) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[78rem] flex-1 px-5 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto w-full max-w-[78rem] flex-1 px-5 py-8 pb-16 sm:px-8 sm:py-10 sm:pb-20">
         {children}
       </main>
 
