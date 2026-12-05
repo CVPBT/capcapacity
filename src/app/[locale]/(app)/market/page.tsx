@@ -71,7 +71,7 @@ async function MarketContent({ params, searchParams }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 pb-16 sm:pb-20">
       <PageHeader
         eyebrow={t("eyebrow")}
         title={t("title")}

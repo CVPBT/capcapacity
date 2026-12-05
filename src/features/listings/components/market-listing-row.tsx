@@ -47,8 +47,8 @@ export function MarketListingRow({
   const org = item.organization;
 
   return (
-    <li className="group border-b border-border">
-      <div className="grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-10 lg:py-7">
+    <li className="group rounded-xl border border-border bg-surface p-5 shadow-xs transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-sm sm:p-6">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-10">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Badge variant="outline">{item.category.name}</Badge>

@@ -598,7 +598,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   return (
     <>
       <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <aside className="hidden flex-col gap-5 border-t-2 border-primary pt-4 lg:sticky lg:top-6 lg:flex">
+        <aside className="hidden flex-col gap-5 rounded-xl border border-border border-t-2 border-t-primary bg-surface p-5 shadow-xs lg:sticky lg:top-24 lg:flex">
           <div className="flex items-start justify-between gap-2 pb-1">
             <div>
               <h2 className="flex items-center gap-2 text-sm font-semibold tracking-[0.06em] uppercase">
@@ -738,7 +738,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           ) : null}
 
           {displayItems.length > 0 ? (
-            <ul className="border-t border-border-strong">
+            <ul className="flex flex-col gap-4">
               {displayItems.map((item) => {
                 const href = `${basePath}/${item.id}`;
                 const org = item.organization;
