@@ -1320,7 +1320,7 @@ export default function ListingForm({
           ) : null}
         </div>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+        <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
           <ListingPreview
             kind={kind}
             title={title}

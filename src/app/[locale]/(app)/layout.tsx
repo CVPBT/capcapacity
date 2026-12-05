@@ -1,11 +1,12 @@
+import { UserRound } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import LocaleSwitcher from "@/components/locale-switcher";
 import { AppNav } from "@/components/shared/app-nav";
 import { Brand } from "@/components/shared/brand";
-import { Skeleton } from "@/components/ui/skeleton";
-import SignOutButton from "@/features/account/components/sign-out-button";
+import { buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { publicSiteUrl } from "@/lib/seo";
 import { requireSession } from "@/server/auth/session";
 
@@ -23,7 +24,12 @@ export const metadata: Metadata = {
 // (Partial Prerendering), em vez de tornar toda a rota dinâmica.
 export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
-  const footer = await getTranslations("Footer");
+  await requireSession(locale);
+
+  const [footer, nav] = await Promise.all([
+    getTranslations("Footer"),
+    getTranslations("Nav"),
+  ]);
   const publicBase = publicSiteUrl();
   const privacyHref = `${publicBase}/${locale}/${
     locale === "en" ? "legal/privacy" : "legal/privacidade"
@@ -36,21 +42,28 @@ export default async function AppLayout({ children, params }: Props) {
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md">
         <div className="mx-auto max-w-[78rem] px-5 sm:px-8">
-          <div className="flex h-16 items-center gap-4">
-            <Brand />
+          <div className="flex h-[4.5rem] items-center gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+            <Brand className="lg:justify-self-start" />
 
-            <div className="hidden flex-1 lg:block">
+            <div className="hidden lg:block">
               <Suspense fallback={<NavFallback />}>
                 <AppNav />
               </Suspense>
             </div>
 
-            <div className="ml-auto flex items-center gap-3">
-              <Suspense
-                fallback={<Skeleton className="hidden h-7 w-44 sm:block" />}
+            <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:justify-self-end">
+              <LocaleSwitcher />
+              <Link
+                href="/account"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
               >
-                <AppUser locale={locale} />
-              </Suspense>
+                <UserRound
+                  aria-hidden="true"
+                  className="size-4"
+                  strokeWidth={1.75}
+                />
+                {nav("account")}
+              </Link>
             </div>
           </div>
 
@@ -111,21 +124,5 @@ function NavFallback() {
       aria-hidden="true"
       className="h-9 w-56 animate-pulse rounded-md bg-surface-subtle motion-reduce:animate-none"
     />
-  );
-}
-
-async function AppUser({ locale }: { locale: string }) {
-  const session = await requireSession(locale);
-
-  return (
-    <div className="flex items-center gap-3 text-sm text-muted-foreground">
-      <span className="hidden max-w-44 truncate text-xs sm:block">
-        {session.user.email}
-      </span>
-      <div className="hidden sm:block">
-        <LocaleSwitcher />
-      </div>
-      <SignOutButton />
-    </div>
   );
 }

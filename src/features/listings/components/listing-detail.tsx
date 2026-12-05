@@ -370,7 +370,7 @@ export default function ListingDetail({
           ) : null}
         </div>
 
-        <aside className="lg:sticky lg:top-6">
+        <aside className="lg:sticky lg:top-24">
           <div className="flex flex-col gap-4 border border-border border-t-2 border-t-primary bg-surface p-6">
             <div className="flex items-center justify-between gap-3">
               <span className="grid size-10 place-items-center rounded-sm bg-surface-subtle text-muted-foreground">

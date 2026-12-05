@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import SignOutButton from "@/features/account/components/sign-out-button";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -86,7 +87,7 @@ export default function AccountSettings({
     <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
       <nav
         aria-label={t("title")}
-        className="-mx-5 flex min-w-0 gap-1 overflow-x-auto border-b border-border px-5 pb-3 sm:mx-0 sm:px-0 lg:sticky lg:top-6 lg:flex-col lg:items-stretch lg:overflow-visible lg:border-r lg:border-b-0 lg:pb-0 lg:pr-4 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
+        className="-mx-5 flex min-w-0 gap-1 overflow-x-auto border-b border-border px-5 pb-3 sm:mx-0 sm:px-0 lg:sticky lg:top-24 lg:flex-col lg:items-stretch lg:overflow-visible lg:border-r lg:border-b-0 lg:pb-0 lg:pr-4 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
       >
         {sections.map((section) => (
           <a
@@ -131,6 +132,10 @@ export default function AccountSettings({
             }}
           />
         </Section>
+
+        <div className="mt-2 border-t border-border pt-6">
+          <SignOutButton />
+        </div>
       </div>
     </div>
   );

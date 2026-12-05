@@ -20,7 +20,7 @@ function CompanyNav() {
   return (
     <nav
       aria-label={t("navLabel")}
-      className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:sticky lg:top-6 lg:flex-col lg:items-stretch lg:overflow-visible lg:border-r lg:border-b-0 lg:pr-4"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:sticky lg:top-24 lg:flex-col lg:items-stretch lg:overflow-visible lg:border-r lg:border-b-0 lg:pr-4"
     >
       {items.map((item) => {
         const active =

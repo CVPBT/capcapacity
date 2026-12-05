@@ -401,7 +401,7 @@ export default function CompanyProfileForm({
           ) : null}
         </form>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
           <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-xs">
             <div className="flex items-start gap-3">
               <span className="grid size-12 shrink-0 place-items-center rounded-md bg-primary font-heading text-sm font-semibold text-primary-foreground">

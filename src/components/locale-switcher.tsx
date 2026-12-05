@@ -1,44 +1,134 @@
 "use client";
 
+import { cn } from "cn";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useTransition } from "react";
-import { Select } from "@/components/ui/select";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link, usePathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
-export default function LocaleSwitcher({ className }: { className?: string }) {
+export default function LocaleSwitcher({
+  className,
+  side = "bottom",
+}: {
+  className?: string;
+  side?: "bottom" | "top";
+}) {
   const t = useTranslations("LocaleSwitcher");
   const locale = useLocale();
-  const router = useRouter();
   const pathname = usePathname();
-  const id = useId();
-  const [isPending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
 
-  function onChange(nextLocale: string) {
-    startTransition(() => {
-      router.replace(pathname, { locale: nextLocale });
-    });
-  }
+  useEffect(() => {
+    if (!open) return;
+
+    function onPointerDown(event: PointerEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   return (
-    <div className={className}>
-      <label htmlFor={id} className="sr-only">
-        {t("label")}
-      </label>
-      <Select
-        id={id}
-        containerClassName="w-auto min-w-24"
-        selectSize="sm"
-        defaultValue={locale}
-        disabled={isPending}
-        onChange={(event) => onChange(event.target.value)}
+    <div ref={containerRef} className={cn("relative", className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-label={`${t(locale)} (${locale.toUpperCase()})`}
+        title={t("label")}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(
+          "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-2.5 transition-colors",
+          open
+            ? "bg-surface-subtle text-foreground"
+            : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
+        )}
       >
-        {routing.locales.map((loc) => (
-          <option key={loc} value={loc}>
-            {t(loc)}
-          </option>
-        ))}
-      </Select>
+        <Globe
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          strokeWidth={1.75}
+        />
+        <span className="text-sm font-medium tracking-normal uppercase">
+          {locale}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-3.5 shrink-0 transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          strokeWidth={1.75}
+        />
+      </button>
+
+      {open ? (
+        <div
+          id={menuId}
+          className={cn(
+            "absolute right-0 z-50 w-44 rounded-xl border border-border bg-surface p-1.5 shadow-panel transition-[opacity,transform] duration-150 ease-out starting:scale-[0.98] starting:opacity-0",
+            side === "top"
+              ? "bottom-[calc(100%+0.5rem)] origin-bottom-right starting:translate-y-1"
+              : "top-[calc(100%+0.5rem)] origin-top-right starting:-translate-y-1",
+          )}
+        >
+          {routing.locales.map((loc) => {
+            const isActive = loc === locale;
+
+            return (
+              <Link
+                key={loc}
+                href={pathname}
+                locale={loc}
+                hrefLang={loc}
+                lang={loc}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-surface-subtle",
+                  isActive
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="grid size-4 shrink-0 place-items-center">
+                  {isActive ? (
+                    <Check
+                      aria-hidden="true"
+                      className="size-3.5 text-primary"
+                      strokeWidth={2}
+                    />
+                  ) : null}
+                </span>
+                <span>{t(loc)}</span>
+                <span className="ml-auto font-mono text-[0.625rem] font-medium tracking-[0.1em] text-muted-foreground/60 uppercase">
+                  {loc}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
