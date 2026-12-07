@@ -99,11 +99,19 @@ model Organization {
   invitations Invitation[]
 
   // Relações de domínio
-  profile          CompanyProfile?
-  offers           Offer[]
-  needs            Need[]
-  offerEmbeddings  OfferEmbedding[]
-  needEmbeddings   NeedEmbedding[]
+  profile         CompanyProfile?
+  offers          Offer[]
+  needs           Need[]
+  offerEmbeddings OfferEmbedding[]
+  needEmbeddings  NeedEmbedding[]
+
+  // Deals geridos (Fase 1)
+  introductionsFrom Introduction[] @relation("IntroductionFromOrganization")
+  introductionsTo   Introduction[] @relation("IntroductionToOrganization")
+  dealsAsBuyer      Deal[]         @relation("DealBuyerOrganization")
+  dealsAsSupplier   Deal[]         @relation("DealSupplierOrganization")
+  reviewsAuthored   Review[]       @relation("ReviewAuthorOrganization")
+  reviewsReceived   Review[]       @relation("ReviewSubjectOrganization")
 
   @@unique([slug])
   @@map("organization")
@@ -157,12 +165,12 @@ model CompanyProfile {
 }
 
 model Category {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  description String?
-  translations Json?   @db.JsonB // Pós-MVP: nomes por locale
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  description  String?
+  translations Json?    @db.JsonB // Pós-MVP: nomes por locale
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
 
   offers               Offer[]
   needs                Need[]
@@ -220,25 +228,26 @@ enum AvailabilityType {
 }
 
 model Offer {
-  id             String      @id @default(uuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  categoryId     String
-  category       Category    @relation(fields: [categoryId], references: [id])
-  title          String
-  description    String?
-  attributes     Json        @default("{}") @db.JsonB
-  status         OfferStatus @default(DRAFT)
+  id               String            @id @default(uuid())
+  organizationId   String
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  categoryId       String
+  category         Category          @relation(fields: [categoryId], references: [id])
+  title            String
+  description      String?
+  attributes       Json              @default("{}") @db.JsonB
+  status           OfferStatus       @default(DRAFT)
   availabilityType AvailabilityType?
-  availableFrom    DateTime? @db.Date
-  availableUntil   DateTime? @db.Date
+  availableFrom    DateTime?         @db.Date
+  availableUntil   DateTime?         @db.Date
   leadTimeDays     Int?
   availabilityNote String?
-  publishedAt    DateTime?   @db.Timestamptz(3)
-  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
-  matches        Match[]
-  embeddings     OfferEmbedding[]
+  publishedAt      DateTime?         @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
+  matches          Match[]
+  embeddings       OfferEmbedding[]
+  introductions    Introduction[]
 
   @@index([organizationId])
   @@index([categoryId])
@@ -257,25 +266,26 @@ enum NeedStatus {
 }
 
 model Need {
-  id             String      @id @default(uuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  categoryId     String
-  category       Category    @relation(fields: [categoryId], references: [id])
-  title          String
-  description    String?
-  attributes     Json        @default("{}") @db.JsonB
-  status         NeedStatus  @default(DRAFT)
+  id               String            @id @default(uuid())
+  organizationId   String
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  categoryId       String
+  category         Category          @relation(fields: [categoryId], references: [id])
+  title            String
+  description      String?
+  attributes       Json              @default("{}") @db.JsonB
+  status           NeedStatus        @default(DRAFT)
   availabilityType AvailabilityType?
-  availableFrom    DateTime? @db.Date
-  availableUntil   DateTime? @db.Date
+  availableFrom    DateTime?         @db.Date
+  availableUntil   DateTime?         @db.Date
   leadTimeDays     Int?
   availabilityNote String?
-  publishedAt    DateTime?   @db.Timestamptz(3)
-  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
-  matches        Match[]
-  embeddings     NeedEmbedding[]
+  publishedAt      DateTime?         @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
+  matches          Match[]
+  embeddings       NeedEmbedding[]
+  introductions    Introduction[]
 
   @@index([organizationId])
   @@index([categoryId])
@@ -313,18 +323,18 @@ model Match {
 // ─────────────────────────────────────────────────────────────
 
 model OfferEmbedding {
-  id             String       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  id             String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   offerId        String
-  offer          Offer        @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offer          Offer                 @relation(fields: [offerId], references: [id], onDelete: Cascade)
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   model          String
   modelRevision  String
   dimensions     Int
   contentHash    String
   embedding      Unsupported("vector")
-  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @db.Timestamptz(3)
 
   @@unique([offerId, model])
   @@index([organizationId, model])
@@ -333,18 +343,18 @@ model OfferEmbedding {
 }
 
 model NeedEmbedding {
-  id             String       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  id             String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   needId         String
-  need           Need         @relation(fields: [needId], references: [id], onDelete: Cascade)
+  need           Need                  @relation(fields: [needId], references: [id], onDelete: Cascade)
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   model          String
   modelRevision  String
   dimensions     Int
   contentHash    String
   embedding      Unsupported("vector")
-  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @db.Timestamptz(3)
 
   @@unique([needId, model])
   @@index([organizationId, model])
@@ -363,17 +373,17 @@ enum EmbeddingJobStatus {
 }
 
 model EmbeddingJob {
-  id          BigInt              @id @default(autoincrement())
+  id          BigInt             @id @default(autoincrement())
   listingKind String
   listingId   String
   model       String
   contentHash String
-  status      EmbeddingJobStatus  @default(PENDING)
-  attempts    Int                 @default(0)
-  nextRunAt   DateTime            @default(now()) @db.Timestamptz(3)
+  status      EmbeddingJobStatus @default(PENDING)
+  attempts    Int                @default(0)
+  nextRunAt   DateTime           @default(now()) @db.Timestamptz(3)
   lastError   String?
-  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
 
   @@unique([listingKind, listingId, model, contentHash])
   @@index([status, nextRunAt])
@@ -408,4 +418,208 @@ model ModerationAction {
   @@index([adminUserId])
   @@index([createdAt])
   @@map("moderation_actions")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Deals geridos (Fase 1 — introdução registada, deal room e comissão)
+//
+// O contacto das organizações continua guardado em `organization.metadata` e
+// só é devolvido pelos procedimentos de introdução/deal depois de ambas as
+// partes aceitarem os termos. Nenhuma listagem inclui contactos.
+// ─────────────────────────────────────────────────────────────
+
+enum IntroductionStatus {
+  REQUESTED
+  ACCEPTED
+  DECLINED
+  EXPIRED
+
+  @@map("introduction_status")
+}
+
+enum DealStatus {
+  DRAFT
+  TERMS_ACCEPTED
+  IN_PROGRESS
+  DELIVERED
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+  DISPUTED
+
+  @@map("deal_status")
+}
+
+enum MilestoneStatus {
+  PENDING
+  FUNDED
+  SUBMITTED
+  ACCEPTED
+  RELEASED
+  DISPUTED
+
+  @@map("milestone_status")
+}
+
+enum DealEventType {
+  DEAL_CREATED
+  TERMS_ACCEPTED
+  CONTACT_REVEALED
+  MILESTONE_STATUS_CHANGED
+  PAYMENT_RECEIVED
+  PAYMENT_RELEASED
+  DEAL_STATUS_CHANGED
+  COMMISSION_INVOICED
+  REVIEW_CREATED
+
+  @@map("deal_event_type")
+}
+
+enum ReviewRole {
+  BUYER
+  SUPPLIER
+
+  @@map("review_role")
+}
+
+enum CommissionInvoiceStatus {
+  PENDING
+  INVOICED
+  PAID
+  VOID
+
+  @@map("commission_invoice_status")
+}
+
+model Introduction {
+  id                  String             @id @default(cuid())
+  offerId             String?
+  offer               Offer?             @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  needId              String?
+  need                Need?              @relation(fields: [needId], references: [id], onDelete: Cascade)
+  fromOrganizationId  String
+  fromOrganization    Organization       @relation("IntroductionFromOrganization", fields: [fromOrganizationId], references: [id], onDelete: Cascade)
+  toOrganizationId    String
+  toOrganization      Organization       @relation("IntroductionToOrganization", fields: [toOrganizationId], references: [id], onDelete: Cascade)
+  requestedByUserId   String
+  message             String?
+  status              IntroductionStatus @default(REQUESTED)
+  fromTermsAcceptedAt DateTime?          @db.Timestamptz(3)
+  toTermsAcceptedAt   DateTime?          @db.Timestamptz(3)
+  contactRevealedAt   DateTime?          @db.Timestamptz(3)
+  expiresAt           DateTime           @db.Timestamptz(3)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
+  deal                Deal?
+
+  @@index([fromOrganizationId, status, createdAt(sort: Desc)])
+  @@index([toOrganizationId, status, createdAt(sort: Desc)])
+  @@index([offerId])
+  @@index([needId])
+  @@index([status, expiresAt])
+  @@map("introductions")
+}
+
+model Deal {
+  id                     String              @id @default(cuid())
+  introductionId         String              @unique
+  introduction           Introduction        @relation(fields: [introductionId], references: [id], onDelete: Cascade)
+  buyerOrganizationId    String
+  buyerOrganization      Organization        @relation("DealBuyerOrganization", fields: [buyerOrganizationId], references: [id], onDelete: Cascade)
+  supplierOrganizationId String
+  supplierOrganization   Organization        @relation("DealSupplierOrganization", fields: [supplierOrganizationId], references: [id], onDelete: Cascade)
+  title                  String
+  scope                  String?
+  currency               String              @default("EUR")
+  amount                 Decimal             @db.Decimal(14, 2)
+  commissionRate         Decimal             @db.Decimal(5, 4)
+  commissionAmount       Decimal             @db.Decimal(14, 2)
+  status                 DealStatus          @default(DRAFT)
+  acceptedAt             DateTime?           @db.Timestamptz(3)
+  completedAt            DateTime?           @db.Timestamptz(3)
+  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
+  milestones             Milestone[]
+  events                 DealEvent[]
+  reviews                Review[]
+  commissionInvoices     CommissionInvoice[]
+
+  @@index([buyerOrganizationId, status, createdAt(sort: Desc)])
+  @@index([supplierOrganizationId, status, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("deals")
+}
+
+model Milestone {
+  id                 String          @id @default(cuid())
+  dealId             String
+  deal               Deal            @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  title              String
+  amount             Decimal         @db.Decimal(14, 2)
+  dueDate            DateTime?       @db.Date
+  acceptanceCriteria String?
+  status             MilestoneStatus @default(PENDING)
+  sortOrder          Int             @default(0)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@index([dealId, sortOrder])
+  @@index([dealId, status])
+  @@map("deal_milestones")
+}
+
+// Auditoria imutável do negócio: nunca é atualizada nem apagada pelo serviço.
+model DealEvent {
+  id                  String        @id @default(cuid())
+  dealId              String
+  deal                Deal          @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  type                DealEventType
+  actorUserId         String?
+  actorOrganizationId String?
+  payload             Json?         @db.JsonB
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([dealId, createdAt])
+  @@index([type])
+  @@map("deal_events")
+}
+
+model Review {
+  id                    String       @id @default(cuid())
+  dealId                String
+  deal                  Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  authorOrganizationId  String
+  authorOrganization    Organization @relation("ReviewAuthorOrganization", fields: [authorOrganizationId], references: [id], onDelete: Cascade)
+  subjectOrganizationId String
+  subjectOrganization   Organization @relation("ReviewSubjectOrganization", fields: [subjectOrganizationId], references: [id], onDelete: Cascade)
+  role                  ReviewRole
+  rating                Int
+  comment               String?
+  reply                 String?
+  publishedAt           DateTime     @default(now()) @db.Timestamptz(3)
+  repliedAt             DateTime?    @db.Timestamptz(3)
+  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([dealId, authorOrganizationId])
+  @@index([subjectOrganizationId, publishedAt(sort: Desc)])
+  @@index([authorOrganizationId])
+  @@map("reviews")
+}
+
+model CommissionInvoice {
+  id        String                  @id @default(cuid())
+  dealId    String
+  deal      Deal                    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  number    String                  @unique
+  amount    Decimal                 @db.Decimal(14, 2)
+  currency  String                  @default("EUR")
+  status    CommissionInvoiceStatus @default(PENDING)
+  issuedAt  DateTime?               @db.Timestamptz(3)
+  paidAt    DateTime?               @db.Timestamptz(3)
+  createdAt DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime                @updatedAt @db.Timestamptz(3)
+
+  @@index([dealId, status])
+  @@map("commission_invoices")
 }

@@ -4,6 +4,7 @@ import {
   type ProtectedContact,
   parseProtectedContact,
 } from "@/server/modules/contacts/parse";
+import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 import { getEmbeddingConfig } from "@/server/modules/embeddings/config";
 import { loadEmbeddingVectors } from "@/server/modules/embeddings/vectors";
 import { isMatchingSemanticEnabled } from "./config";
@@ -161,6 +162,11 @@ export async function listMatches(args: {
 }): Promise<MatchItem[]> {
   const { db, organizationId, scope, offerId, needId } = args;
 
+  // Com os deals geridos ligados, os contactos só são devolvidos por
+  // `intro.get`/`deal.get` depois das duas aceitações. As listagens de
+  // matching continuam a mostrar o par, mas com `contact: null`.
+  const exposeContacts = !isManagedDealsEnabled();
+
   const wantsOffers =
     scope === "all" || scope === "offers" || scope === "offer";
   const wantsNeeds = scope === "all" || scope === "needs" || scope === "need";
@@ -263,7 +269,9 @@ export async function listMatches(args: {
           },
           organization: publicOrganization(need.organization),
         },
-        contact: counterpartContact(need.organization.metadata),
+        contact: exposeContacts
+          ? counterpartContact(need.organization.metadata)
+          : null,
         ...score,
       });
     }
@@ -308,7 +316,9 @@ export async function listMatches(args: {
           },
           organization: publicOrganization(offer.organization),
         },
-        contact: counterpartContact(offer.organization.metadata),
+        contact: exposeContacts
+          ? counterpartContact(offer.organization.metadata)
+          : null,
         ...score,
       });
     }
