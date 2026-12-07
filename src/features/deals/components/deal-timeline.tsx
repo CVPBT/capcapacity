@@ -22,8 +22,12 @@ const EVENT_ICONS: Record<DealEventType, LucideIcon> = {
   introduction_requested: Send,
   introduction_accepted: CircleCheck,
   terms_accepted: ShieldCheck,
+  terms_accepted_by_party: ShieldCheck,
+  contact_revealed: CircleCheck,
   deal_created: FileText,
+  deal_status_changed: FileText,
   milestone_funded: Landmark,
+  milestone_status_changed: Upload,
   milestone_submitted: Upload,
   milestone_accepted: CheckCheck,
   milestone_released: Banknote,
@@ -33,7 +37,9 @@ const EVENT_ICONS: Record<DealEventType, LucideIcon> = {
   deal_completed: CircleCheck,
   deal_cancelled: CircleX,
   dispute_opened: CircleAlert,
+  commission_invoiced: Landmark,
   review_published: Star,
+  review_created: Star,
 };
 
 type Props = {

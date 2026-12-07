@@ -1,34 +1,45 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DealDialog } from "@/features/deals/components/deal-dialog";
-import { formatMoney, formatPercent } from "@/features/deals/format";
+import { TermsSummary } from "@/features/deals/components/terms-summary";
+import { type ActionResult, actionError } from "@/features/deals/errors";
 import type {
-  CommissionPolicy,
+  DealTerms,
   IntroRequestTarget,
+  ListingSummary,
 } from "@/features/deals/types";
 
 type Props = {
   target: IntroRequestTarget;
-  policy: CommissionPolicy;
-  onConfirm: (message: string) => void;
+  ownListing: ListingSummary;
+  terms: DealTerms;
+  onConfirm: (message: string) => Promise<ActionResult>;
 };
 
-function IntroRequestDialog({ target, policy, onConfirm }: Props) {
+/**
+ * Pedido de introdução a uma publicação concreta. O alvo não transporta
+ * contactos; a mensagem fica oculta ao destinatário até ambas as partes
+ * aceitarem os termos.
+ */
+function IntroRequestDialog({ target, ownListing, terms, onConfirm }: Props) {
   const t = useTranslations("Deals.introductions.dialog");
-  const tKind = useTranslations("Deals.common");
-  const locale = useLocale();
+  const tCommon = useTranslations("Deals.common");
+  const tDeals = useTranslations("Deals");
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
   const [termsError, setTermsError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const termsRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const messageId = useId();
   const messageHintId = useId();
@@ -40,33 +51,55 @@ function IntroRequestDialog({ target, policy, onConfirm }: Props) {
     setTermsAccepted(false);
     setMessageError(null);
     setTermsError(null);
+    setSubmitError(null);
     setOpen(false);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = message.trim();
     const nextMessageError = trimmed ? null : t("messageRequired");
-    const nextTermsError = termsAccepted ? null : t("termsRequired");
+    const nextTermsError = termsAccepted ? null : tDeals("terms.required");
 
     setMessageError(nextMessageError);
     setTermsError(nextTermsError);
 
     if (nextMessageError || nextTermsError) {
+      if (nextMessageError) {
+        messageRef.current?.focus();
+      } else {
+        termsRef.current?.focus();
+      }
       return;
     }
 
-    onConfirm(trimmed);
-    setMessage("");
-    setTermsAccepted(false);
-    setMessageError(null);
-    setTermsError(null);
-    setOpen(false);
+    setPending(true);
+    setSubmitError(null);
+
+    try {
+      const result = await onConfirm(trimmed);
+
+      if (!result.ok) {
+        setSubmitError(result.message);
+        return;
+      }
+
+      setMessage("");
+      setTermsAccepted(false);
+      setMessageError(null);
+      setTermsError(null);
+      setSubmitError(null);
+      setOpen(false);
+    } catch (error) {
+      setSubmitError(actionError(error, tDeals).message);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
+      <Button type="button" size="sm" onClick={() => setOpen(true)}>
         <Plus aria-hidden="true" />
         {t("title")}
       </Button>
@@ -85,7 +118,7 @@ function IntroRequestDialog({ target, policy, onConfirm }: Props) {
             <Button type="button" variant="outline" onClick={close}>
               {t("cancel")}
             </Button>
-            <Button type="submit" form={formId}>
+            <Button type="submit" form={formId} disabled={pending}>
               {t("submit")}
             </Button>
           </>
@@ -97,22 +130,36 @@ function IntroRequestDialog({ target, policy, onConfirm }: Props) {
           onSubmit={handleSubmit}
           className="flex flex-col gap-5"
         >
-          <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-subtle p-4">
-            <p className="label-tech">{t("listingLabel")}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">
-                {tKind(target.listing.kind === "offer" ? "offer" : "need")}
-              </Badge>
-              <p className="min-w-0 text-sm font-medium text-foreground">
-                {target.listing.title}
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-subtle p-4">
+            <div>
+              <p className="label-tech">{t("listingLabel")}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <Badge variant="outline">
+                  {tCommon(target.listing.kind === "offer" ? "offer" : "need")}
+                </Badge>
+                <p className="min-w-0 text-sm font-medium text-foreground">
+                  {target.listing.title}
+                </p>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {target.organization.name}
+                {target.organization.location
+                  ? ` · ${target.organization.location}`
+                  : null}
               </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {target.organization.name}
-              {target.organization.location
-                ? ` · ${target.organization.location}`
-                : null}
-            </p>
+
+            <div className="border-t border-border pt-3">
+              <p className="label-tech">{t("ownListingLabel")}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <Badge variant="outline">
+                  {tCommon(ownListing.kind === "offer" ? "offer" : "need")}
+                </Badge>
+                <p className="min-w-0 text-sm text-foreground">
+                  {ownListing.title}
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -130,6 +177,7 @@ function IntroRequestDialog({ target, policy, onConfirm }: Props) {
                 }
               }}
               placeholder={t("messagePlaceholder")}
+              maxLength={1000}
               aria-required="true"
               aria-invalid={Boolean(messageError)}
               aria-describedby={
@@ -153,73 +201,47 @@ function IntroRequestDialog({ target, policy, onConfirm }: Props) {
             ) : null}
           </div>
 
-          <section
-            aria-labelledby={`${termsId}-title`}
-            className="flex flex-col gap-3 rounded-lg border border-border p-4"
-          >
-            <h3 id={`${termsId}-title`} className="text-sm font-semibold">
-              {t("termsTitle")}
-            </h3>
-            <ul className="flex flex-col gap-2.5">
-              {[
-                t("termCommission", {
-                  rate: formatPercent(policy.rate, locale),
-                  minimum: formatMoney(policy.minimum, "EUR", locale),
-                  maximum: formatMoney(policy.maximum, "EUR", locale),
-                }),
-                t("termNonCircumvention", {
-                  months: policy.nonCircumventionMonths,
-                }),
-                t("termPayment"),
-                t("termContacts"),
-              ].map((term) => (
-                <li
-                  key={term}
-                  className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"
-                >
-                  <Check
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-success"
-                    strokeWidth={1.75}
-                  />
-                  <span>{term}</span>
-                </li>
-              ))}
-            </ul>
+          <TermsSummary terms={terms} />
 
-            <div className="border-t border-border pt-3">
-              <label
-                htmlFor={termsId}
-                className="flex items-start gap-2 text-sm text-foreground"
+          <div>
+            <label
+              htmlFor={termsId}
+              className="flex items-start gap-2 text-sm text-foreground"
+            >
+              <input
+                id={termsId}
+                ref={termsRef}
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(event) => {
+                  setTermsAccepted(event.target.checked);
+                  if (termsError) {
+                    setTermsError(null);
+                  }
+                }}
+                aria-required="true"
+                aria-invalid={Boolean(termsError)}
+                aria-describedby={termsError ? termsErrorId : undefined}
+                className="mt-0.5 size-4 shrink-0 accent-primary"
+              />
+              <span>{tDeals("terms.accept")}</span>
+            </label>
+            {termsError ? (
+              <p
+                id={termsErrorId}
+                role="alert"
+                className="mt-1.5 pl-6 text-xs text-danger"
               >
-                <input
-                  id={termsId}
-                  type="checkbox"
-                  checked={termsAccepted}
-                  onChange={(event) => {
-                    setTermsAccepted(event.target.checked);
-                    if (termsError) {
-                      setTermsError(null);
-                    }
-                  }}
-                  aria-invalid={Boolean(termsError)}
-                  aria-required="true"
-                  aria-describedby={termsError ? termsErrorId : undefined}
-                  className="mt-0.5 size-4 shrink-0 accent-primary"
-                />
-                <span>{t("acceptTerms")}</span>
-              </label>
-              {termsError ? (
-                <p
-                  id={termsErrorId}
-                  role="alert"
-                  className="mt-1.5 pl-6 text-xs text-danger"
-                >
-                  {termsError}
-                </p>
-              ) : null}
-            </div>
-          </section>
+                {termsError}
+              </p>
+            ) : null}
+          </div>
+
+          {submitError ? (
+            <p role="alert" className="text-sm text-danger">
+              {submitError}
+            </p>
+          ) : null}
         </form>
       </DealDialog>
     </>

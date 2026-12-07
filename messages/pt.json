@@ -670,7 +670,33 @@
       "email": "Email",
       "phone": "Telefone",
       "notProvided": "Não indicado",
-      "viewDeal": "Abrir deal room"
+      "viewDeal": "Abrir deal room",
+      "viewIntroductions": "Ver introduções"
+    },
+    "errors": {
+      "BAD_REQUEST": "Não foi possível processar o pedido. Verifique os dados e tente novamente.",
+      "CONFLICT": "Esta ação já não está disponível. Atualize a página e tente novamente.",
+      "FORBIDDEN": "O seu papel não permite esta ação.",
+      "NOT_FOUND": "Registo não encontrado ou já indisponível.",
+      "TOO_MANY_REQUESTS": "Demasiadas tentativas. Aguarde alguns minutos e tente novamente.",
+      "UNAUTHORIZED": "A sessão expirou. Entre novamente.",
+      "UNKNOWN": "Ocorreu um erro. Tente novamente."
+    },
+    "terms": {
+      "title": "Termos da plataforma",
+      "version": "Versão {version}",
+      "commission": "Comissão de {rate} sobre o valor efetivamente pago, entre {minimum} e {maximum} por negócio.",
+      "nonCircumvention": "Período de não-circunvenção de {months} meses após a introdução.",
+      "payment": "Na Fase 1, os pagamentos são tratados manualmente através do parceiro de escrow da CapCapacity.",
+      "contacts": "Os contactos só são partilhados depois de ambas as empresas aceitarem estes termos.",
+      "accept": "Li e aceito os termos da plataforma acima.",
+      "required": "Aceite os termos da plataforma para continuar."
+    },
+    "listingContact": {
+      "title": "Contacto através das correspondências",
+      "body": "Os contactos são partilhados no fluxo de correspondências. Abra as suas correspondências para pedir uma introdução a esta empresa.",
+      "cta": "Ver correspondências",
+      "note": "As introduções geridas deixam ambas as empresas controlar quando os contactos são partilhados."
     },
     "status": {
       "introduction": {
@@ -710,6 +736,7 @@
       "title": "Introduções",
       "subtitle": "Pedidos entre empresas que querem trabalhar em conjunto. Os contactos só são partilhados depois de ambos os lados aceitarem os termos da plataforma.",
       "newRequest": "Pedir introdução",
+      "findMatches": "Ver correspondências",
       "folderLabel": "Pastas de introduções",
       "inbox": "Recebidas",
       "outbox": "Enviadas",
@@ -718,7 +745,7 @@
       "emptyInboxTitle": "Sem pedidos na caixa de entrada",
       "emptyInboxBody": "Os pedidos dirigidos à sua empresa aparecem aqui, com a publicação, a mensagem e o estado dos termos.",
       "emptyOutboxTitle": "Sem pedidos enviados",
-      "emptyOutboxBody": "Os pedidos que enviar a partir de uma publicação ou correspondência aparecem aqui para acompanhar o estado.",
+      "emptyOutboxBody": "Os pedidos que enviar a partir de uma correspondência aparecem aqui para acompanhar o estado.",
       "requestedBy": "Pedido de {name}",
       "requestedOn": "Pedido a {date}",
       "expiresOn": "Expira a {date}",
@@ -732,8 +759,15 @@
       "contactHiddenBody": "As duas empresas têm de aceitar antes de serem revelados nomes, emails e telefones.",
       "contactRevealedTitle": "Contactos revelados",
       "contactRevealedOn": "Revelados a {date}",
+      "contactLoading": "A carregar contactos…",
+      "contactUnavailableTitle": "Contactos indisponíveis",
+      "contactUnavailableBody": "A outra empresa não publicou dados de contacto. Continue através da deal room.",
+      "listingUnavailable": "Publicação indisponível",
+      "messageHiddenBody": "A mensagem fica oculta até ambas as empresas aceitarem os termos.",
       "accept": "Aceitar",
       "acceptLabel": "Aceitar introdução de {organization}",
+      "acceptDialogTitle": "Aceitar a introdução de {organization}",
+      "acceptDialogDescription": "Ao aceitar, a sua empresa aceita os termos da plataforma; os contactos são revelados quando ambos os lados aceitarem.",
       "decline": "Recusar",
       "declineLabel": "Recusar introdução de {organization}",
       "awaitingResponse": "A aguardar a outra empresa",
@@ -747,17 +781,11 @@
         "title": "Pedir uma introdução",
         "description": "Apresente a sua empresa à {organization}. O pedido fica registado e os contactos só são partilhados depois de ambos os lados aceitarem os termos da plataforma.",
         "listingLabel": "Publicação",
+        "ownListingLabel": "A sua publicação correspondente",
         "messageLabel": "Mensagem",
-        "messageHint": "Uma nota curta: o que precisa, o volume e o prazo.",
+        "messageHint": "Uma nota curta: o que precisa, o volume e o prazo. Não inclua dados de contacto; só são partilhados depois da aceitação.",
         "messagePlaceholder": "Procuramos capacidade para…",
         "messageRequired": "Escreva uma mensagem curta antes de enviar o pedido.",
-        "termsTitle": "Antes de enviar",
-        "termCommission": "Comissão de {rate} sobre o valor efetivamente pago, entre {minimum} e {maximum} por negócio.",
-        "termNonCircumvention": "Período de não-circunvenção de {months} meses após a introdução.",
-        "termPayment": "Na Fase 1, os pagamentos são tratados manualmente através do parceiro de escrow da CapCapacity.",
-        "termContacts": "Os contactos só são partilhados depois de ambas as empresas aceitarem estes termos.",
-        "acceptTerms": "Li e aceito os termos da plataforma acima.",
-        "termsRequired": "Aceite os termos da plataforma para continuar.",
         "submit": "Enviar pedido",
         "cancel": "Cancelar"
       }
@@ -781,6 +809,23 @@
       "created": "Criado",
       "updated": "Atualizado",
       "viewerSide": "O seu lado",
+      "dealTerms": {
+        "title": "Aceitação dos termos",
+        "description": "As duas empresas têm de aceitar os termos do negócio. Os marcos e o pagamento só ficam visíveis depois.",
+        "acceptedOn": "aceitou a {date}",
+        "pending": "ainda não aceitou",
+        "waiting": "A sua empresa aceitou a {date}. A aguardar a outra empresa.",
+        "acceptCta": "Aceitar termos",
+        "dialogTitle": "Aceitar os termos do negócio",
+        "dialogDescription": "Confirme que leu o âmbito, o valor e a comissão deste negócio.",
+        "acceptedNotice": "Termos aceites."
+      },
+      "contact": {
+        "title": "Contactos",
+        "revealed": "Revelados",
+        "locked": "Protegidos",
+        "lockedBody": "Os contactos só são mostrados depois de a introdução ser aceite pelas duas empresas."
+      },
       "documents": {
         "title": "Documentos",
         "description": "Proposta, nota de encomenda e faturas partilhadas neste negócio.",
@@ -802,7 +847,12 @@
         "criteria": "Critérios de aceitação",
         "progress": "{released} de {total} libertados",
         "progressLabel": "Progresso dos marcos",
-        "total": "Total {amount}"
+        "total": "Total {amount}",
+        "submit": "Submeter",
+        "accept": "Aceitar",
+        "paymentNote": "Na Fase 1, os pagamentos são confirmados manualmente pela equipa CapCapacity.",
+        "submittedNotice": "Marco submetido.",
+        "acceptedNotice": "Marco aceite."
       },
       "commission": {
         "title": "Comissão",
@@ -834,8 +884,12 @@
           "introduction_requested": "Introdução pedida",
           "introduction_accepted": "Introdução aceite",
           "terms_accepted": "Termos aceites",
+          "terms_accepted_by_party": "Termos aceites por uma parte",
+          "contact_revealed": "Contactos revelados",
           "deal_created": "Negócio criado",
+          "deal_status_changed": "Estado do negócio alterado",
           "milestone_funded": "Marco financiado",
+          "milestone_status_changed": "Marco atualizado",
           "milestone_submitted": "Marco submetido",
           "milestone_accepted": "Marco aceite",
           "milestone_released": "Pagamento libertado",
@@ -845,7 +899,9 @@
           "deal_completed": "Negócio concluído",
           "deal_cancelled": "Negócio cancelado",
           "dispute_opened": "Disputa aberta",
-          "review_published": "Avaliação publicada"
+          "commission_invoiced": "Comissão faturada",
+          "review_published": "Avaliação publicada",
+          "review_created": "Avaliação adicionada"
         }
       },
       "reviews": {
@@ -874,18 +930,9 @@
         "publishedNotice": "Avaliação publicada."
       },
       "dispute": {
-        "open": "Abrir disputa",
-        "title": "Abrir uma disputa",
-        "description": "Descreva o problema com factos e datas. A equipa CapCapacity acompanha o processo com as duas empresas.",
-        "reasonLabel": "O que aconteceu?",
-        "reasonPlaceholder": "Descreva o problema, o marco afetado e as datas relevantes.",
-        "reasonHint": "Inclua o marco afetado e qualquer evidência já partilhada.",
-        "reasonRequired": "Descreva o problema antes de abrir a disputa.",
-        "confirm": "Submeter disputa",
-        "cancel": "Cancelar",
         "activeTitle": "Disputa em curso",
         "activeBody": "O pagamento e os marcos ficam suspensos até a equipa CapCapacity concluir a mediação.",
-        "openedNotice": "Disputa registada. A equipa CapCapacity vai acompanhar o caso."
+        "phaseNote": "Na Fase 1, as disputas são acompanhadas manualmente pela equipa CapCapacity. O registo formal de casos chega numa fase seguinte."
       }
     }
   },

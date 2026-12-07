@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -5,27 +6,65 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { DealRoom } from "@/features/deals/components/deal-room";
-import { getMockDeal } from "@/features/deals/mock-data";
+import { toDealDetail } from "@/features/deals/presenters";
+import { buildDealTerms } from "@/features/deals/server-terms";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
+import { createCaller } from "@/server/api/caller";
+import { requireSession } from "@/server/auth/session";
+import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, id } = await params;
-  const t = await getTranslations({ locale, namespace: "Deals.deal" });
-  const deal = getMockDeal(id);
+type Caller = Awaited<ReturnType<typeof createCaller>>;
 
-  return noIndexMetadata(
-    deal ? t("metaTitle", { title: deal.title }) : t("metaTitleFallback"),
-  );
+async function loadDeal(caller: Caller, id: string) {
+  try {
+    return await caller.deal.get({ id });
+  } catch (error) {
+    // Deals de outras organizações, deals inexistentes e sessões sem
+    // organização ativa respondem sempre 404 para não revelar existência.
+    if (
+      error instanceof TRPCError &&
+      (error.code === "NOT_FOUND" ||
+        error.code === "FORBIDDEN" ||
+        error.code === "UNAUTHORIZED")
+    ) {
+      notFound();
+    }
+
+    throw error;
+  }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Deals.deal" });
+
+  return noIndexMetadata(t("metaTitleFallback"));
 }
 
 export default async function DealPage({ params }: Props) {
-  const { id } = await params;
-  const deal = getMockDeal(id);
+  const { locale, id } = await params;
+  const session = await requireSession(locale);
+
+  if (!isManagedDealsEnabled()) {
+    notFound();
+  }
+
+  if (!session.session.activeOrganizationId) {
+    notFound();
+  }
+
+  const caller = await createCaller();
+  const [dealDto, terms] = await Promise.all([
+    loadDeal(caller, id),
+    caller.intro.terms(),
+  ]);
+  const dealTerms = buildDealTerms(terms.version);
+  const deal = toDealDetail(dealDto, dealTerms.policy);
 
   if (!deal) {
     notFound();
@@ -51,7 +90,7 @@ export default async function DealPage({ params }: Props) {
         }
       />
 
-      <DealRoom key={deal.id} deal={deal} />
+      <DealRoom key={deal.id} initialDeal={deal} terms={dealTerms} />
     </div>
   );
 }

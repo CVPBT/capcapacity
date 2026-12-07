@@ -1,124 +1,100 @@
 "use client";
 
 import { cn } from "cn";
-import { Lock } from "lucide-react";
+import { Lock, Radar } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { IntroList } from "@/features/deals/components/intro-list";
-import { IntroRequestDialog } from "@/features/deals/components/intro-request-dialog";
+import { type ActionResult, actionError } from "@/features/deals/errors";
+import { toIntroduction } from "@/features/deals/presenters";
 import type {
-  CommissionPolicy,
+  DealTerms,
   Introduction,
   IntroductionDirection,
-  IntroRequestTarget,
   OrganizationSummary,
-  UserSummary,
 } from "@/features/deals/types";
+import { Link } from "@/i18n/navigation";
+import { trpc } from "@/lib/trpc/react";
 
 type Props = {
   initialIntroductions: Introduction[];
   currentOrganization: OrganizationSummary;
-  currentUser: UserSummary;
-  requestTarget: IntroRequestTarget;
-  commissionPolicy: CommissionPolicy;
+  terms: DealTerms;
 };
+
+type Notice = { kind: "success" | "error"; message: string };
 
 const DIRECTIONS: IntroductionDirection[] = ["inbox", "outbox"];
 
 function IntroductionsView({
   initialIntroductions,
   currentOrganization,
-  currentUser,
-  requestTarget,
-  commissionPolicy,
+  terms,
 }: Props) {
   const t = useTranslations("Deals.introductions");
+  const tDeals = useTranslations("Deals");
+  const utils = trpc.useUtils();
+  const acceptIntroduction = trpc.intro.accept.useMutation();
+  const declineIntroductionMutation = trpc.intro.decline.useMutation();
   const [introductions, setIntroductions] = useState(initialIntroductions);
   const [direction, setDirection] = useState<IntroductionDirection>("inbox");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const counts: Record<IntroductionDirection, number> = {
     inbox: introductions.filter((item) => item.direction === "inbox").length,
     outbox: introductions.filter((item) => item.direction === "outbox").length,
   };
 
-  function acceptIntroduction(id: string) {
-    const now = new Date().toISOString();
-
+  function replaceIntroduction(updated: Introduction) {
     setIntroductions((current) =>
-      current.map((item) => {
-        if (item.id !== id || item.status !== "requested") {
-          return item;
-        }
-
-        const next: Introduction = {
-          ...item,
-          status: "accepted",
-          updatedAt: now,
-        };
-
-        if (item.fromOrganization.id === currentOrganization.id) {
-          next.fromTermsAcceptedAt = now;
-        } else {
-          next.toTermsAcceptedAt = now;
-        }
-
-        if (next.fromTermsAcceptedAt && next.toTermsAcceptedAt) {
-          next.contactRevealedAt = now;
-        }
-
-        return next;
-      }),
+      current.map((item) => (item.id === updated.id ? updated : item)),
     );
-    setNotice(t("notices.accepted"));
   }
 
-  function declineIntroduction(id: string) {
-    const now = new Date().toISOString();
-
-    setIntroductions((current) =>
-      current.map((item) =>
-        item.id === id && item.status === "requested"
-          ? { ...item, status: "declined", updatedAt: now }
-          : item,
-      ),
-    );
-    setNotice(t("notices.declined"));
+  async function invalidateManagedDeals() {
+    await Promise.all([
+      utils.intro.list.invalidate(),
+      utils.intro.get.invalidate(),
+      utils.match.list.invalidate(),
+      utils.deal.list.invalidate(),
+    ]);
   }
 
-  function requestIntroduction(message: string) {
-    const now = new Date();
-    const iso = now.toISOString();
-    const introduction: Introduction = {
-      id: `intro-local-${now.getTime()}`,
-      offerId:
-        requestTarget.listing.kind === "offer"
-          ? requestTarget.listing.id
-          : null,
-      needId:
-        requestTarget.listing.kind === "need" ? requestTarget.listing.id : null,
-      listing: requestTarget.listing,
-      fromOrganization: currentOrganization,
-      toOrganization: requestTarget.organization,
-      requestedBy: currentUser,
-      message,
-      status: "requested",
-      fromTermsAcceptedAt: iso,
-      toTermsAcceptedAt: null,
-      contactRevealedAt: null,
-      contact: requestTarget.contact,
-      expiresAt: new Date(
-        now.getTime() + 14 * 24 * 60 * 60 * 1000,
-      ).toISOString(),
-      createdAt: iso,
-      updatedAt: iso,
-      direction: "outbox",
-      dealId: null,
-    };
+  async function accept(id: string): Promise<ActionResult> {
+    setNotice(null);
 
-    setIntroductions((current) => [introduction, ...current]);
-    setDirection("outbox");
-    setNotice(t("notices.requested"));
+    try {
+      const updated = await acceptIntroduction.mutateAsync({
+        id,
+        acceptTerms: true,
+        termsVersion: terms.version,
+      });
+
+      replaceIntroduction(toIntroduction(updated));
+      await invalidateManagedDeals();
+      setNotice({ kind: "success", message: t("notices.accepted") });
+
+      return { ok: true };
+    } catch (error) {
+      return actionError(error, tDeals);
+    }
+  }
+
+  async function decline(id: string): Promise<ActionResult> {
+    setNotice(null);
+
+    try {
+      const updated = await declineIntroductionMutation.mutateAsync({ id });
+
+      replaceIntroduction(toIntroduction(updated));
+      await invalidateManagedDeals();
+      setNotice({ kind: "success", message: t("notices.declined") });
+
+      return { ok: true };
+    } catch (error) {
+      return actionError(error, tDeals);
+    }
   }
 
   return (
@@ -155,11 +131,13 @@ function IntroductionsView({
           ))}
         </fieldset>
 
-        <IntroRequestDialog
-          target={requestTarget}
-          policy={commissionPolicy}
-          onConfirm={requestIntroduction}
-        />
+        <Link
+          href="/matches"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          <Radar aria-hidden="true" className="size-4" />
+          {t("findMatches")}
+        </Link>
       </div>
 
       <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
@@ -168,8 +146,15 @@ function IntroductionsView({
       </p>
 
       {notice ? (
-        <output className="block rounded-md border border-success/25 bg-success-subtle px-3 py-2 text-sm text-success">
-          {notice}
+        <output
+          className={cn(
+            "block rounded-md border px-3 py-2 text-sm",
+            notice.kind === "success"
+              ? "border-success/25 bg-success-subtle text-success"
+              : "border-danger/25 bg-danger-subtle text-danger",
+          )}
+        >
+          {notice.message}
         </output>
       ) : null}
 
@@ -179,8 +164,9 @@ function IntroductionsView({
         )}
         direction={direction}
         viewerOrganizationId={currentOrganization.id}
-        onAccept={acceptIntroduction}
-        onDecline={declineIntroduction}
+        terms={terms}
+        onAccept={accept}
+        onDecline={decline}
       />
     </div>
   );

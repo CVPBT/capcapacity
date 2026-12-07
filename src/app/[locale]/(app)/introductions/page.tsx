@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
+import ActivateCompany from "@/features/company/components/activate-company";
 import { IntroductionsView } from "@/features/deals/components/introductions-view";
 import {
-  MOCK_COMMISSION_POLICY,
-  MOCK_CURRENT_ORGANIZATION,
-  MOCK_CURRENT_USER,
-  MOCK_INTRO_REQUEST_TARGET,
-  MOCK_INTRODUCTIONS,
-} from "@/features/deals/mock-data";
+  toIntroduction,
+  toOrganizationSummary,
+} from "@/features/deals/presenters";
+import { buildDealTerms } from "@/features/deals/server-terms";
 import { noIndexMetadata } from "@/lib/seo";
+import { createCaller } from "@/server/api/caller";
+import { auth } from "@/server/auth";
+import { requireSession } from "@/server/auth/session";
+import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -25,8 +30,34 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return noIndexMetadata(t("metaTitle"));
 }
 
-export default async function IntroductionsPage() {
+export default async function IntroductionsPage({ params }: Props) {
+  const { locale } = await params;
   const t = await getTranslations("Deals.introductions");
+  const session = await requireSession(locale);
+
+  // A flag é lida apenas no servidor. Desligada, o fluxo não é exposto.
+  if (!isManagedDealsEnabled()) {
+    notFound();
+  }
+
+  if (!session.session.activeOrganizationId) {
+    const organizations = await auth.api.listOrganizations({
+      headers: await headers(),
+    });
+
+    if (!organizations || organizations.length === 0) {
+      redirect(`/${locale}/onboarding`);
+    }
+
+    return <ActivateCompany organizationId={organizations[0].id} />;
+  }
+
+  const caller = await createCaller();
+  const [profile, introductions, terms] = await Promise.all([
+    caller.organization.profile(),
+    caller.intro.list({ direction: "all" }),
+    caller.intro.terms(),
+  ]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -38,11 +69,16 @@ export default async function IntroductionsPage() {
       />
 
       <IntroductionsView
-        initialIntroductions={MOCK_INTRODUCTIONS}
-        currentOrganization={MOCK_CURRENT_ORGANIZATION}
-        currentUser={MOCK_CURRENT_USER}
-        requestTarget={MOCK_INTRO_REQUEST_TARGET}
-        commissionPolicy={MOCK_COMMISSION_POLICY}
+        initialIntroductions={introductions.map(toIntroduction)}
+        currentOrganization={toOrganizationSummary(
+          {
+            id: profile.organizationId,
+            name: profile.name,
+            slug: profile.slug,
+          },
+          profile.profile?.location ?? null,
+        )}
+        terms={buildDealTerms(terms.version)}
       />
     </div>
   );

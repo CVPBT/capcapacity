@@ -1,0 +1,549 @@
+import type {
+  CommissionPolicy,
+  ContactDetails,
+  DealDetail,
+  DealEvent,
+  DealEventType,
+  DealStatus,
+  Introduction,
+  IntroductionStatus,
+  ListingSummary,
+  Milestone,
+  MilestoneStatus,
+  OrganizationSummary,
+  Review,
+  ReviewReply,
+} from "./types";
+
+/**
+ * Adapters from the hardened tRPC DTOs to the UI view models.
+ *
+ * They are pure functions so the same projection runs on the server page and
+ * after client mutations. They never invent contact details: `contact` is
+ * only mapped when the server actually included it in `intro.get`/`deal.get`.
+ */
+
+type DateLike = Date | string;
+
+type ServerOrganization = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type ServerIntroduction = {
+  id: string;
+  direction: "inbox" | "outbox";
+  status: "REQUESTED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+  message: string | null;
+  messageHidden: boolean;
+  offer: { id: string; title: string } | null;
+  need: { id: string; title: string } | null;
+  dealId: string | null;
+  requestedByUserId: string;
+  fromOrganization: ServerOrganization;
+  toOrganization: ServerOrganization;
+  counterpart: ServerOrganization;
+  fromTermsAcceptedAt: DateLike | null;
+  toTermsAcceptedAt: DateLike | null;
+  fromTermsVersion: string | null;
+  toTermsVersion: string | null;
+  contactRevealedAt: DateLike | null;
+  expiresAt: DateLike;
+  createdAt: DateLike;
+  updatedAt: DateLike;
+  contact?: {
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+};
+
+export type ServerMilestone = {
+  id: string;
+  dealId: string;
+  title: string;
+  amount: string;
+  dueDate: DateLike | null;
+  acceptanceCriteria: string | null;
+  status:
+    | "PENDING"
+    | "FUNDED"
+    | "SUBMITTED"
+    | "ACCEPTED"
+    | "RELEASED"
+    | "DISPUTED";
+  sortOrder: number;
+  createdAt: DateLike;
+  updatedAt: DateLike;
+};
+
+export type ServerDealEvent = {
+  id: string;
+  type: string;
+  actorUserId: string | null;
+  actorOrganizationId: string | null;
+  payload: unknown;
+  createdAt: DateLike;
+};
+
+export type ServerReview = {
+  id: string;
+  dealId: string;
+  authorOrganizationId: string;
+  subjectOrganizationId: string;
+  role: "BUYER" | "SUPPLIER";
+  rating: number;
+  comment: string | null;
+  reply: string | null;
+  publishedAt: DateLike;
+};
+
+export type ServerDealDetail = {
+  id: string;
+  introductionId: string;
+  title: string;
+  status:
+    | "DRAFT"
+    | "TERMS_ACCEPTED"
+    | "IN_PROGRESS"
+    | "DELIVERED"
+    | "ACCEPTED"
+    | "COMPLETED"
+    | "CANCELLED"
+    | "DISPUTED";
+  currency: string;
+  amount: string;
+  commissionRate: string;
+  commissionAmount: string;
+  buyerOrganizationId: string;
+  supplierOrganizationId: string;
+  buyerOrganization: ServerOrganization;
+  supplierOrganization: ServerOrganization;
+  myRole: "buyer" | "supplier" | null;
+  viewerRole: "buyer" | "supplier" | null;
+  termsVersion: string | null;
+  buyerTermsAcceptedAt: DateLike | null;
+  supplierTermsAcceptedAt: DateLike | null;
+  termsAcceptedAt: DateLike | null;
+  acceptedAt: DateLike | null;
+  completedAt: DateLike | null;
+  createdAt: DateLike;
+  updatedAt: DateLike;
+  scope: string | null;
+  milestones: ServerMilestone[];
+  events: ServerDealEvent[];
+  reviews: ServerReview[];
+  commissionInvoices: unknown[];
+  counterpartOrganization: ServerOrganization | null;
+  contact: {
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+  } | null;
+};
+
+const INTRODUCTION_STATUS: Record<
+  ServerIntroduction["status"],
+  IntroductionStatus
+> = {
+  REQUESTED: "requested",
+  ACCEPTED: "accepted",
+  DECLINED: "declined",
+  EXPIRED: "expired",
+};
+
+const DEAL_STATUS: Record<ServerDealDetail["status"], DealStatus> = {
+  DRAFT: "draft",
+  TERMS_ACCEPTED: "terms_accepted",
+  IN_PROGRESS: "in_progress",
+  DELIVERED: "delivered",
+  ACCEPTED: "accepted",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled",
+  DISPUTED: "disputed",
+};
+
+const MILESTONE_STATUS: Record<ServerMilestone["status"], MilestoneStatus> = {
+  PENDING: "pending",
+  FUNDED: "funded",
+  SUBMITTED: "submitted",
+  ACCEPTED: "accepted",
+  RELEASED: "released",
+  DISPUTED: "disputed",
+};
+
+function iso(value: DateLike): string;
+function iso(value: DateLike | null): string | null;
+function iso(value: DateLike | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function asNumber(value: string | number): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function toOrganizationSummary(
+  organization: ServerOrganization,
+  location: string | null = null,
+): OrganizationSummary {
+  return {
+    id: organization.id,
+    name: organization.name,
+    slug: organization.slug,
+    location,
+  };
+}
+
+export function toContactDetails(
+  contact:
+    | {
+        name: string | null;
+        email: string | null;
+        phone: string | null;
+      }
+    | null
+    | undefined,
+): ContactDetails | null {
+  if (!contact) {
+    return null;
+  }
+
+  const name = contact.name?.trim() || null;
+  const email = contact.email?.trim() || null;
+  const phone = contact.phone?.trim() || null;
+
+  if (!name && !email && !phone) {
+    return null;
+  }
+
+  return { name, email, phone };
+}
+
+function listingOf(dto: {
+  offer: { id: string; title: string } | null;
+  need: { id: string; title: string } | null;
+}): ListingSummary | null {
+  if (dto.offer) {
+    return { kind: "offer", id: dto.offer.id, title: dto.offer.title };
+  }
+
+  if (dto.need) {
+    return { kind: "need", id: dto.need.id, title: dto.need.title };
+  }
+
+  return null;
+}
+
+export function toIntroduction(dto: ServerIntroduction): Introduction {
+  return {
+    id: dto.id,
+    offerId: dto.offer?.id ?? null,
+    needId: dto.need?.id ?? null,
+    listing: listingOf(dto),
+    fromOrganization: toOrganizationSummary(dto.fromOrganization),
+    toOrganization: toOrganizationSummary(dto.toOrganization),
+    // The list DTO does not carry user names; the card omits the line.
+    requestedBy: null,
+    // Defensive: never surface a message the server withheld.
+    message: dto.messageHidden ? null : dto.message,
+    messageHidden: dto.messageHidden,
+    status: INTRODUCTION_STATUS[dto.status],
+    fromTermsAcceptedAt: iso(dto.fromTermsAcceptedAt),
+    toTermsAcceptedAt: iso(dto.toTermsAcceptedAt),
+    contactRevealedAt: iso(dto.contactRevealedAt),
+    contact: toContactDetails(dto.contact),
+    expiresAt: iso(dto.expiresAt),
+    createdAt: iso(dto.createdAt),
+    updatedAt: iso(dto.updatedAt),
+    direction: dto.direction,
+    dealId: dto.dealId,
+  };
+}
+
+function toMilestone(dto: ServerMilestone): Milestone {
+  return {
+    id: dto.id,
+    dealId: dto.dealId,
+    title: dto.title,
+    amount: asNumber(dto.amount),
+    dueDate: iso(dto.dueDate),
+    acceptanceCriteria: dto.acceptanceCriteria,
+    status: MILESTONE_STATUS[dto.status],
+    sortOrder: dto.sortOrder,
+    updatedAt: iso(dto.updatedAt),
+  };
+}
+
+function payloadRecord(payload: unknown): Record<string, unknown> | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+
+  return payload as Record<string, unknown>;
+}
+
+function readString(
+  payload: Record<string, unknown> | null,
+  key: string,
+): string | undefined {
+  const value = payload?.[key];
+  return typeof value === "string" ? value : undefined;
+}
+
+function readNumber(
+  payload: Record<string, unknown> | null,
+  key: string,
+): number | undefined {
+  const value = payload?.[key];
+  return typeof value === "number" ? value : undefined;
+}
+
+function eventType(
+  type: string,
+  payload: Record<string, unknown> | null,
+): DealEventType {
+  switch (type) {
+    case "DEAL_CREATED":
+      return "deal_created";
+    case "TERMS_ACCEPTED":
+      return "terms_accepted";
+    case "TERMS_ACCEPTED_BY_PARTY":
+      return "terms_accepted_by_party";
+    case "CONTACT_REVEALED":
+      return "contact_revealed";
+    case "MILESTONE_STATUS_CHANGED":
+      return "milestone_status_changed";
+    case "PAYMENT_RECEIVED":
+      return "payment_received";
+    case "PAYMENT_RELEASED":
+      return "payment_released";
+    case "DEAL_STATUS_CHANGED": {
+      switch (readString(payload, "to")) {
+        case "DELIVERED":
+          return "deal_delivered";
+        case "COMPLETED":
+          return "deal_completed";
+        case "CANCELLED":
+          return "deal_cancelled";
+        case "DISPUTED":
+          return "dispute_opened";
+        default:
+          return "deal_status_changed";
+      }
+    }
+    case "COMMISSION_INVOICED":
+      return "commission_invoiced";
+    case "REVIEW_CREATED":
+      return "review_created";
+    default:
+      return "deal_status_changed";
+  }
+}
+
+export function toDealEvent(args: {
+  dto: ServerDealEvent;
+  dealId: string;
+  buyerOrganization: ServerOrganization;
+  supplierOrganization: ServerOrganization;
+  milestones: Milestone[];
+}): DealEvent {
+  const { dto, dealId, buyerOrganization, supplierOrganization, milestones } =
+    args;
+  const payload = payloadRecord(dto.payload);
+  const type = eventType(dto.type, payload);
+  const milestoneId = readString(payload, "milestoneId");
+  const milestone = milestoneId
+    ? milestones.find((candidate) => candidate.id === milestoneId)
+    : undefined;
+  const actorRole =
+    dto.actorOrganizationId === buyerOrganization.id
+      ? "buyer"
+      : dto.actorOrganizationId === supplierOrganization.id
+        ? "supplier"
+        : dto.actorOrganizationId
+          ? null
+          : "system";
+
+  const actorOrganizationName =
+    actorRole === "buyer"
+      ? buyerOrganization.name
+      : actorRole === "supplier"
+        ? supplierOrganization.name
+        : null;
+
+  return {
+    id: dto.id,
+    dealId,
+    type,
+    actorOrganizationId: dto.actorOrganizationId,
+    actorOrganizationName,
+    actorRole,
+    payload:
+      milestone || type === "review_created" || type === "commission_invoiced"
+        ? {
+            milestoneTitle: milestone?.title,
+            rating: readNumber(payload, "rating"),
+            amount: readString(payload, "amount"),
+          }
+        : null,
+    createdAt: iso(dto.createdAt),
+  };
+}
+
+function toReview(
+  dto: ServerReview,
+  organizations: Map<string, OrganizationSummary>,
+): Review {
+  const author =
+    organizations.get(dto.authorOrganizationId) ??
+    toOrganizationSummary({
+      id: dto.authorOrganizationId,
+      name: "",
+      slug: "",
+    });
+  const subject =
+    organizations.get(dto.subjectOrganizationId) ??
+    toOrganizationSummary({
+      id: dto.subjectOrganizationId,
+      name: "",
+      slug: "",
+    });
+  let reply: ReviewReply | null = null;
+
+  if (dto.reply) {
+    reply = {
+      authorOrganization: subject,
+      comment: dto.reply,
+      publishedAt: iso(dto.publishedAt),
+    };
+  }
+
+  const rating = Math.min(Math.max(Math.round(dto.rating), 1), 5) as
+    | 1
+    | 2
+    | 3
+    | 4
+    | 5;
+
+  return {
+    id: dto.id,
+    dealId: dto.dealId,
+    authorOrganization: author,
+    subjectOrganization: subject,
+    role: dto.role === "BUYER" ? "buyer" : "supplier",
+    rating,
+    comment: dto.comment ?? "",
+    publishedAt: iso(dto.publishedAt),
+    reply,
+  };
+}
+
+function paymentFromMilestones(
+  milestones: Milestone[],
+  amount: number,
+): DealDetail["payment"] {
+  const fundedStatuses = new Set<MilestoneStatus>([
+    "funded",
+    "submitted",
+    "accepted",
+    "released",
+  ]);
+  const fundedAmount = milestones
+    .filter((milestone) => fundedStatuses.has(milestone.status))
+    .reduce((total, milestone) => total + milestone.amount, 0);
+  const releasedAmount = milestones
+    .filter((milestone) => milestone.status === "released")
+    .reduce((total, milestone) => total + milestone.amount, 0);
+  const lastUpdatedAt = milestones.reduce<string | null>(
+    (latest, milestone) => {
+      return !latest || milestone.updatedAt > latest
+        ? milestone.updatedAt
+        : latest;
+    },
+    null,
+  );
+
+  const status = (() => {
+    if (amount <= 0) return "awaiting_funding" as const;
+    if (releasedAmount >= amount) return "released" as const;
+    if (fundedAmount >= amount) return "fully_funded" as const;
+    if (fundedAmount > 0) return "partially_funded" as const;
+    return "awaiting_funding" as const;
+  })();
+
+  return {
+    status,
+    fundedAmount,
+    releasedAmount,
+    method: "manual_escrow",
+    lastUpdatedAt,
+  };
+}
+
+export function toDealDetail(
+  dto: ServerDealDetail,
+  policy: CommissionPolicy,
+): DealDetail | null {
+  const viewerRole = dto.myRole ?? dto.viewerRole;
+
+  if (!viewerRole) {
+    return null;
+  }
+
+  const buyerOrganization = toOrganizationSummary(dto.buyerOrganization);
+  const supplierOrganization = toOrganizationSummary(dto.supplierOrganization);
+  const counterpart =
+    viewerRole === "buyer" ? supplierOrganization : buyerOrganization;
+  const milestones = dto.milestones.map(toMilestone);
+  const organizations = new Map<string, OrganizationSummary>([
+    [buyerOrganization.id, buyerOrganization],
+    [supplierOrganization.id, supplierOrganization],
+  ]);
+  const amount = asNumber(dto.amount);
+
+  return {
+    id: dto.id,
+    introductionId: dto.introductionId,
+    buyerOrganization,
+    supplierOrganization,
+    viewerRole,
+    title: dto.title,
+    scope: dto.scope,
+    currency: dto.currency,
+    amount,
+    commissionRate: asNumber(dto.commissionRate),
+    commissionAmount: asNumber(dto.commissionAmount),
+    status: DEAL_STATUS[dto.status],
+    termsVersion: dto.termsVersion,
+    buyerTermsAcceptedAt: iso(dto.buyerTermsAcceptedAt),
+    supplierTermsAcceptedAt: iso(dto.supplierTermsAcceptedAt),
+    termsAcceptedAt: iso(dto.termsAcceptedAt),
+    createdAt: iso(dto.createdAt),
+    updatedAt: iso(dto.updatedAt),
+    commissionPolicy: {
+      ...policy,
+      rate: asNumber(dto.commissionRate),
+    },
+    payment: paymentFromMilestones(milestones, amount),
+    milestones,
+    events: dto.events.map((event) =>
+      toDealEvent({
+        dto: event,
+        dealId: dto.id,
+        buyerOrganization: dto.buyerOrganization,
+        supplierOrganization: dto.supplierOrganization,
+        milestones,
+      }),
+    ),
+    reviews: dto.reviews.map((review) => toReview(review, organizations)),
+    documents: [],
+    counterpartOrganization: counterpart,
+    contact: toContactDetails(dto.contact),
+  };
+}

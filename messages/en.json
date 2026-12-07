@@ -670,7 +670,33 @@
       "email": "Email",
       "phone": "Phone",
       "notProvided": "Not provided",
-      "viewDeal": "Open deal room"
+      "viewDeal": "Open deal room",
+      "viewIntroductions": "View introductions"
+    },
+    "errors": {
+      "BAD_REQUEST": "The request could not be processed. Check the data and try again.",
+      "CONFLICT": "This action is no longer available. Refresh the page and try again.",
+      "FORBIDDEN": "Your role does not allow this action.",
+      "NOT_FOUND": "Record not found or no longer available.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait a few minutes and try again.",
+      "UNAUTHORIZED": "Your session expired. Sign in again.",
+      "UNKNOWN": "Something went wrong. Try again."
+    },
+    "terms": {
+      "title": "Platform terms",
+      "version": "Version {version}",
+      "commission": "{rate} commission on the amount actually paid, between {minimum} and {maximum} per deal.",
+      "nonCircumvention": "A {months}-month non-circumvention period applies after the introduction.",
+      "payment": "Phase 1 payments are handled manually through CapCapacity's escrow partner.",
+      "contacts": "Contacts are shared only after both companies accept these terms.",
+      "accept": "I have read and accept the platform terms above.",
+      "required": "Accept the platform terms to continue."
+    },
+    "listingContact": {
+      "title": "Contact through matches",
+      "body": "Contacts are shared through the matching flow. Open your matches to request an introduction to this company.",
+      "cta": "View matches",
+      "note": "Managed introductions keep both companies in control of when contacts are shared."
     },
     "status": {
       "introduction": {
@@ -710,6 +736,7 @@
       "title": "Introductions",
       "subtitle": "Requests between companies that want to work together. Contacts are shared only after both sides accept the platform terms.",
       "newRequest": "Request introduction",
+      "findMatches": "Find matches",
       "folderLabel": "Introduction folders",
       "inbox": "Inbox",
       "outbox": "Sent",
@@ -718,7 +745,7 @@
       "emptyInboxTitle": "No requests in your inbox",
       "emptyInboxBody": "Requests addressed to your company will appear here, with the listing, message and terms status.",
       "emptyOutboxTitle": "No requests sent",
-      "emptyOutboxBody": "Requests you send from a listing or match will appear here so you can follow their status.",
+      "emptyOutboxBody": "Requests you send from a match will appear here so you can follow their status.",
       "requestedBy": "Requested by {name}",
       "requestedOn": "Requested {date}",
       "expiresOn": "Expires {date}",
@@ -732,8 +759,15 @@
       "contactHiddenBody": "Both companies must accept the terms before names, emails and phone numbers are revealed.",
       "contactRevealedTitle": "Contacts revealed",
       "contactRevealedOn": "Revealed {date}",
+      "contactLoading": "Loading contacts…",
+      "contactUnavailableTitle": "Contacts not available",
+      "contactUnavailableBody": "The other company has not published contact details. Continue through the deal room.",
+      "listingUnavailable": "Listing no longer available",
+      "messageHiddenBody": "The message is withheld until both companies accept the terms.",
       "accept": "Accept",
       "acceptLabel": "Accept introduction from {organization}",
+      "acceptDialogTitle": "Accept the introduction from {organization}",
+      "acceptDialogDescription": "Accepting records your company's agreement to the platform terms and reveals contacts once both sides have accepted.",
       "decline": "Decline",
       "declineLabel": "Decline introduction from {organization}",
       "awaitingResponse": "Awaiting the other company",
@@ -747,17 +781,11 @@
         "title": "Request an introduction",
         "description": "Introduce your company to {organization}. The request is recorded and contacts are shared only after both sides accept the platform terms.",
         "listingLabel": "Listing",
+        "ownListingLabel": "Your matching listing",
         "messageLabel": "Message",
-        "messageHint": "A short note: what you need, the volume and the timing.",
+        "messageHint": "A short note: what you need, the volume and the timing. Do not include contact details; they are shared only after acceptance.",
         "messagePlaceholder": "We are looking for capacity for…",
         "messageRequired": "Write a short message before sending the request.",
-        "termsTitle": "Before you send",
-        "termCommission": "{rate} commission on the amount actually paid, between {minimum} and {maximum} per deal.",
-        "termNonCircumvention": "A {months}-month non-circumvention period applies after the introduction.",
-        "termPayment": "Phase 1 payments are handled manually through CapCapacity's escrow partner.",
-        "termContacts": "Contacts are shared only after both companies accept these terms.",
-        "acceptTerms": "I have read and accept the platform terms above.",
-        "termsRequired": "Accept the platform terms to continue.",
         "submit": "Send request",
         "cancel": "Cancel"
       }
@@ -781,6 +809,23 @@
       "created": "Created",
       "updated": "Updated",
       "viewerSide": "Your side",
+      "dealTerms": {
+        "title": "Terms acceptance",
+        "description": "Both companies must accept the deal terms. Milestones and payment stay hidden until both sides accept.",
+        "acceptedOn": "accepted on {date}",
+        "pending": "has not accepted yet",
+        "waiting": "Your company accepted on {date}. Waiting for the other company.",
+        "acceptCta": "Accept terms",
+        "dialogTitle": "Accept the deal terms",
+        "dialogDescription": "Confirm that you have read the scope, value and commission for this deal.",
+        "acceptedNotice": "Terms accepted."
+      },
+      "contact": {
+        "title": "Contacts",
+        "revealed": "Revealed",
+        "locked": "Protected",
+        "lockedBody": "Contacts are shown only after both companies accept the introduction."
+      },
       "documents": {
         "title": "Documents",
         "description": "Proposal, purchase order and invoices shared for this deal.",
@@ -802,7 +847,12 @@
         "criteria": "Acceptance criteria",
         "progress": "{released} of {total} released",
         "progressLabel": "Milestone progress",
-        "total": "Total {amount}"
+        "total": "Total {amount}",
+        "submit": "Submit",
+        "accept": "Accept",
+        "paymentNote": "In Phase 1, payments are confirmed manually by the CapCapacity team.",
+        "submittedNotice": "Milestone submitted.",
+        "acceptedNotice": "Milestone accepted."
       },
       "commission": {
         "title": "Commission",
@@ -834,8 +884,12 @@
           "introduction_requested": "Introduction requested",
           "introduction_accepted": "Introduction accepted",
           "terms_accepted": "Terms accepted",
+          "terms_accepted_by_party": "Terms accepted by one party",
+          "contact_revealed": "Contacts revealed",
           "deal_created": "Deal created",
+          "deal_status_changed": "Deal status changed",
           "milestone_funded": "Milestone funded",
+          "milestone_status_changed": "Milestone updated",
           "milestone_submitted": "Milestone submitted",
           "milestone_accepted": "Milestone accepted",
           "milestone_released": "Payment released",
@@ -845,7 +899,9 @@
           "deal_completed": "Deal completed",
           "deal_cancelled": "Deal cancelled",
           "dispute_opened": "Dispute opened",
-          "review_published": "Review published"
+          "commission_invoiced": "Commission invoiced",
+          "review_published": "Review published",
+          "review_created": "Review added"
         }
       },
       "reviews": {
@@ -874,18 +930,9 @@
         "publishedNotice": "Review published."
       },
       "dispute": {
-        "open": "Open dispute",
-        "title": "Open a dispute",
-        "description": "Describe the issue with facts and dates. The CapCapacity team will follow up with both companies.",
-        "reasonLabel": "What happened?",
-        "reasonPlaceholder": "Describe the issue, the affected milestone and the relevant dates.",
-        "reasonHint": "Include the affected milestone and any evidence already shared.",
-        "reasonRequired": "Describe the issue before opening the dispute.",
-        "confirm": "Submit dispute",
-        "cancel": "Cancel",
         "activeTitle": "Dispute in progress",
         "activeBody": "Payment and milestones are on hold until the CapCapacity team completes mediation.",
-        "openedNotice": "Dispute recorded. The CapCapacity team will follow up."
+        "phaseNote": "In Phase 1, disputes are followed manually by the CapCapacity team. Formal case tracking arrives in a later phase."
       }
     }
   },

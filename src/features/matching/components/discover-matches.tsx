@@ -27,6 +27,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RequestIntroductionCta } from "@/features/deals/components/request-introduction-cta";
 import { formatAttributeValue } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
@@ -774,6 +775,29 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               <Building2 aria-hidden="true" className="size-3.5" />
               {t("viewCompany")}
             </Link>
+
+            {!hasContact ? (
+              <RequestIntroductionCta
+                ownListing={{
+                  kind: match.ownKind,
+                  id: match.own.id,
+                  title: match.own.title,
+                }}
+                target={{
+                  listing: {
+                    kind: match.counterpart.kind,
+                    id: match.counterpart.id,
+                    title: match.counterpart.title,
+                  },
+                  organization: {
+                    id: match.counterpart.organization.id,
+                    name: match.counterpart.organization.name,
+                    slug: match.counterpart.organization.slug,
+                    location: match.counterpart.organization.location ?? null,
+                  },
+                }}
+              />
+            ) : null}
           </div>
         </div>
 

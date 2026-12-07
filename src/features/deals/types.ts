@@ -1,10 +1,13 @@
 /**
  * View models for the managed-deals flow (Phase 1).
  *
- * These types mirror `docs/23-deals-fase-1.md` but are shaped for the UI:
- * organizations are hydrated, dates are ISO strings and every list the deal
- * room needs is already nested. The tRPC layer will be responsible for
- * producing these objects; nothing here talks to the server.
+ * The server (`intro.*` / `deal.*`) is the only source of these objects:
+ * enums arrive in UPPERCASE, money as Decimal strings and dates as `Date`.
+ * The adapters in `presenters.ts` normalize them for the UI.
+ *
+ * Contact details are intentionally absent from every list model. They are
+ * only filled by `intro.get` / `deal.get` after both companies accept the
+ * terms; hiding a field in React would not be authorization.
  */
 
 export type IntroductionStatus =
@@ -45,8 +48,12 @@ export type DealEventType =
   | "introduction_requested"
   | "introduction_accepted"
   | "terms_accepted"
+  | "terms_accepted_by_party"
+  | "contact_revealed"
   | "deal_created"
+  | "deal_status_changed"
   | "milestone_funded"
+  | "milestone_status_changed"
   | "milestone_submitted"
   | "milestone_accepted"
   | "milestone_released"
@@ -56,7 +63,9 @@ export type DealEventType =
   | "deal_completed"
   | "deal_cancelled"
   | "dispute_opened"
-  | "review_published";
+  | "commission_invoiced"
+  | "review_published"
+  | "review_created";
 
 export type DealDocumentKind =
   | "proposal"
@@ -78,9 +87,10 @@ export type UserSummary = {
   name: string;
 };
 
+/** Contact payload returned only by `intro.get`/`deal.get` after reveal. */
 export type ContactDetails = {
-  name: string;
-  email: string;
+  name: string | null;
+  email: string | null;
   phone: string | null;
 };
 
@@ -98,11 +108,26 @@ export type CommissionPolicy = {
   nonCircumventionMonths: number;
 };
 
-/** Listing and company that a new introduction request is addressed to. */
+/** Terms fetched from `intro.terms` plus the platform policy for display. */
+export type DealTerms = {
+  version: string;
+  policy: CommissionPolicy;
+};
+
+/** Server action result used by the match CTA to avoid reading the flag client-side. */
+export type ManagedDealsContext = {
+  enabled: boolean;
+  terms: DealTerms | null;
+};
+
+/**
+ * Listing and company that a new introduction request is addressed to.
+ * Deliberately has no contact: the request dialog does not need it and the
+ * server will not reveal it before both acceptances.
+ */
 export type IntroRequestTarget = {
   listing: ListingSummary;
   organization: OrganizationSummary;
-  contact: ContactDetails;
 };
 
 export type Introduction = {
@@ -110,17 +135,20 @@ export type Introduction = {
   offerId: string | null;
   needId: string | null;
   /** Hydrated listing used for the title, kind and link context. */
-  listing: ListingSummary;
+  listing: ListingSummary | null;
   fromOrganization: OrganizationSummary;
   toOrganization: OrganizationSummary;
   requestedBy: UserSummary | null;
+  /** Null until the introduction is accepted. */
   message: string | null;
+  /** True when the server withheld a message until acceptance. */
+  messageHidden: boolean;
   status: IntroductionStatus;
   fromTermsAcceptedAt: string | null;
   toTermsAcceptedAt: string | null;
   contactRevealedAt: string | null;
-  /** Contact details stay in the payload but only render once revealed. */
-  contact: ContactDetails;
+  /** Only populated from `intro.get` after the reveal. */
+  contact: ContactDetails | null;
   expiresAt: string;
   createdAt: string;
   updatedAt: string;
@@ -139,6 +167,7 @@ export type Milestone = {
   acceptanceCriteria: string | null;
   status: MilestoneStatus;
   sortOrder: number;
+  updatedAt: string;
 };
 
 export type DealEvent = {
@@ -152,6 +181,7 @@ export type DealEvent = {
     milestoneTitle?: string;
     note?: string;
     rating?: number;
+    amount?: string;
   } | null;
   createdAt: string;
 };
@@ -207,6 +237,10 @@ export type Deal = {
   commissionRate: number;
   commissionAmount: number;
   status: DealStatus;
+  termsVersion: string | null;
+  buyerTermsAcceptedAt: string | null;
+  supplierTermsAcceptedAt: string | null;
+  termsAcceptedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -218,6 +252,9 @@ export type DealDetail = Deal & {
   events: DealEvent[];
   reviews: Review[];
   documents: DealDocument[];
+  counterpartOrganization: OrganizationSummary;
+  /** Only populated by `deal.get` after the introduction reveals contacts. */
+  contact: ContactDetails | null;
 };
 
 /** Organization on the signed-in side of the deal. */

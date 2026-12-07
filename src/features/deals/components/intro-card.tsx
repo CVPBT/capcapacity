@@ -10,12 +10,21 @@ import {
   Phone,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DealTermsDialog } from "@/features/deals/components/deal-terms-dialog";
+import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, initials } from "@/features/deals/format";
-import type { Introduction, IntroductionStatus } from "@/features/deals/types";
+import { toContactDetails } from "@/features/deals/presenters";
+import type {
+  ContactDetails,
+  DealTerms,
+  Introduction,
+  IntroductionStatus,
+} from "@/features/deals/types";
 import { Link } from "@/i18n/navigation";
+import { trpc } from "@/lib/trpc/react";
 
 type BadgeVariant =
   | "neutral"
@@ -35,19 +44,25 @@ const INTRODUCTION_STATUS_VARIANTS: Record<IntroductionStatus, BadgeVariant> = {
 type Props = {
   introduction: Introduction;
   viewerOrganizationId: string;
-  onAccept: (id: string) => void;
-  onDecline: (id: string) => void;
+  terms: DealTerms;
+  onAccept: (id: string) => Promise<ActionResult>;
+  onDecline: (id: string) => Promise<ActionResult>;
 };
 
 function IntroCard({
   introduction,
   viewerOrganizationId,
+  terms,
   onAccept,
   onDecline,
 }: Props) {
   const t = useTranslations("Deals");
+  const tIntroductions = useTranslations("Deals.introductions");
   const locale = useLocale();
   const titleId = useId();
+  const [acceptOpen, setAcceptOpen] = useState(false);
+  const [declinePending, setDeclinePending] = useState(false);
+  const [declineError, setDeclineError] = useState<string | null>(null);
   const isViewerFrom =
     introduction.fromOrganization.id === viewerOrganizationId;
   const counterpart = isViewerFrom
@@ -57,9 +72,25 @@ function IntroCard({
     introduction.direction === "inbox" && introduction.status === "requested";
   const showDealLink =
     introduction.status === "accepted" && introduction.dealId !== null;
-  const contactRevealed =
-    introduction.contactRevealedAt !== null &&
-    introduction.status === "accepted";
+  const listingKind = introduction.listing?.kind;
+  const listingTitle = introduction.listing?.title;
+
+  async function declineIntroduction() {
+    setDeclinePending(true);
+    setDeclineError(null);
+
+    try {
+      const result = await onDecline(introduction.id);
+
+      if (!result.ok) {
+        setDeclineError(result.message);
+      }
+    } catch (error) {
+      setDeclineError(actionError(error, t).message);
+    } finally {
+      setDeclinePending(false);
+    }
+  }
 
   return (
     <li className="rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6">
@@ -69,13 +100,11 @@ function IntroCard({
       >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">
-              {t(
-                introduction.listing.kind === "offer"
-                  ? "common.offer"
-                  : "common.need",
-              )}
-            </Badge>
+            {listingKind ? (
+              <Badge variant="outline">
+                {t(listingKind === "offer" ? "common.offer" : "common.need")}
+              </Badge>
+            ) : null}
             <Badge variant={INTRODUCTION_STATUS_VARIANTS[introduction.status]}>
               {t(`status.introduction.${introduction.status}`)}
             </Badge>
@@ -93,13 +122,20 @@ function IntroCard({
             id={titleId}
             className="mt-2.5 text-xl leading-snug font-semibold tracking-[-0.015em] text-balance"
           >
-            {introduction.listing.title}
+            {listingTitle ?? tIntroductions("listingUnavailable")}
           </h2>
 
           {introduction.message ? (
             <blockquote className="mt-3 border-l-2 border-accent pl-3 text-sm leading-relaxed text-muted-foreground">
               {introduction.message}
             </blockquote>
+          ) : null}
+
+          {introduction.messageHidden ? (
+            <p className="mt-3 flex items-start gap-2 rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3 text-xs leading-relaxed text-muted-foreground">
+              <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {tIntroductions("messageHiddenBody")}
+            </p>
           ) : null}
 
           <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2 border-t border-border pt-3 text-xs">
@@ -169,56 +205,7 @@ function IntroCard({
 
           {introduction.status === "accepted" ||
           introduction.status === "requested" ? (
-            contactRevealed ? (
-              <div className="rounded-lg border border-success/25 bg-success-subtle p-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-success">
-                  <CircleCheck aria-hidden="true" className="size-3.5" />
-                  {t("introductions.contactRevealedTitle")}
-                </p>
-                <p className="mt-1.5 text-sm font-medium">
-                  {introduction.contact.name}
-                </p>
-                <ul className="mt-1 flex flex-col gap-1 text-xs">
-                  <li>
-                    <a
-                      href={`mailto:${introduction.contact.email}`}
-                      className="inline-flex items-center gap-1.5 break-all text-foreground underline-offset-4 hover:text-primary hover:underline"
-                    >
-                      <Mail aria-hidden="true" className="size-3 shrink-0" />
-                      {introduction.contact.email}
-                    </a>
-                  </li>
-                  {introduction.contact.phone ? (
-                    <li>
-                      <a
-                        href={`tel:${introduction.contact.phone.replace(/\s+/g, "")}`}
-                        className="inline-flex items-center gap-1.5 text-foreground underline-offset-4 hover:text-primary hover:underline"
-                      >
-                        <Phone aria-hidden="true" className="size-3 shrink-0" />
-                        {introduction.contact.phone}
-                      </a>
-                    </li>
-                  ) : null}
-                </ul>
-                {introduction.contactRevealedAt ? (
-                  <p className="mt-2 text-[0.6875rem] text-success">
-                    {t("introductions.contactRevealedOn", {
-                      date: formatDate(introduction.contactRevealedAt, locale),
-                    })}
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                  <Lock aria-hidden="true" className="size-3.5" />
-                  {t("introductions.contactHiddenTitle")}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {t("introductions.contactHiddenBody")}
-                </p>
-              </div>
-            )
+            <IntroContact introduction={introduction} />
           ) : null}
 
           <div className="flex flex-col gap-2">
@@ -231,7 +218,7 @@ function IntroCard({
                   aria-label={t("introductions.acceptLabel", {
                     organization: introduction.fromOrganization.name,
                   })}
-                  onClick={() => onAccept(introduction.id)}
+                  onClick={() => setAcceptOpen(true)}
                 >
                   {t("introductions.accept")}
                 </Button>
@@ -243,10 +230,16 @@ function IntroCard({
                   aria-label={t("introductions.declineLabel", {
                     organization: introduction.fromOrganization.name,
                   })}
-                  onClick={() => onDecline(introduction.id)}
+                  onClick={() => void declineIntroduction()}
+                  disabled={declinePending}
                 >
                   {t("introductions.decline")}
                 </Button>
+                {declineError ? (
+                  <p role="alert" className="text-xs text-danger">
+                    {declineError}
+                  </p>
+                ) : null}
               </>
             ) : null}
 
@@ -279,7 +272,104 @@ function IntroCard({
           </div>
         </div>
       </article>
+
+      <DealTermsDialog
+        open={acceptOpen}
+        onClose={() => setAcceptOpen(false)}
+        title={tIntroductions("acceptDialogTitle", {
+          organization: introduction.fromOrganization.name,
+        })}
+        description={tIntroductions("acceptDialogDescription")}
+        confirmLabel={t("introductions.accept")}
+        terms={terms}
+        onConfirm={() => onAccept(introduction.id)}
+      />
     </li>
+  );
+}
+
+function IntroContact({ introduction }: { introduction: Introduction }) {
+  const t = useTranslations("Deals.introductions");
+  const locale = useLocale();
+  const revealed =
+    introduction.status === "accepted" &&
+    introduction.contactRevealedAt !== null;
+  const query = trpc.intro.get.useQuery(
+    { id: introduction.id },
+    { enabled: revealed && !introduction.contact },
+  );
+  const contact: ContactDetails | null =
+    introduction.contact ?? toContactDetails(query.data?.contact);
+
+  if (!revealed) {
+    return (
+      <div className="rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Lock aria-hidden="true" className="size-3.5" />
+          {t("contactHiddenTitle")}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {t("contactHiddenBody")}
+        </p>
+      </div>
+    );
+  }
+
+  if (query.isPending && !introduction.contact) {
+    return (
+      <p className="text-xs text-muted-foreground">{t("contactLoading")}</p>
+    );
+  }
+
+  if (!contact) {
+    return (
+      <div className="rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <Lock aria-hidden="true" className="size-3.5" />
+          {t("contactUnavailableTitle")}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {t("contactUnavailableBody")}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-success/25 bg-success-subtle p-3">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-success">
+        <CircleCheck aria-hidden="true" className="size-3.5" />
+        {t("contactRevealedTitle")}
+      </p>
+      <address className="mt-1.5 flex flex-col gap-1 text-sm not-italic">
+        {contact.name ? <p className="font-medium">{contact.name}</p> : null}
+        {contact.email ? (
+          <a
+            href={`mailto:${contact.email}`}
+            className="inline-flex items-center gap-1.5 break-all text-xs text-foreground underline-offset-4 hover:text-primary hover:underline"
+          >
+            <Mail aria-hidden="true" className="size-3 shrink-0" />
+            {contact.email}
+          </a>
+        ) : null}
+        {contact.phone ? (
+          <a
+            href={`tel:${contact.phone.replace(/\s+/g, "")}`}
+            className="inline-flex items-center gap-1.5 text-xs text-foreground underline-offset-4 hover:text-primary hover:underline"
+          >
+            <Phone aria-hidden="true" className="size-3 shrink-0" />
+            {contact.phone}
+          </a>
+        ) : null}
+      </address>
+      {introduction.contactRevealedAt ? (
+        <p className="mt-2 text-[0.6875rem] text-success">
+          {t("contactRevealedOn", {
+            date: formatDate(introduction.contactRevealedAt, locale),
+          })}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

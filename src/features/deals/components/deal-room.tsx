@@ -1,27 +1,38 @@
 "use client";
 
 import { cn } from "cn";
-import { ArrowRight, CircleAlert, FileText, Info } from "lucide-react";
+import {
+  ArrowRight,
+  FileText,
+  Info,
+  Lock,
+  Mail,
+  Phone,
+  ShieldCheck,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { CommissionSummary } from "@/features/deals/components/commission-summary";
 import { DealStatusBadge } from "@/features/deals/components/deal-status-badge";
+import { DealTermsAcceptance } from "@/features/deals/components/deal-terms-acceptance";
 import { DealTimeline } from "@/features/deals/components/deal-timeline";
-import { DisputeDialog } from "@/features/deals/components/dispute-dialog";
 import { MilestoneList } from "@/features/deals/components/milestone-list";
 import { ReviewSection } from "@/features/deals/components/review-section";
+import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, formatMoney, initials } from "@/features/deals/format";
+import { toDealDetail } from "@/features/deals/presenters";
 import {
   counterpartOrganization,
   type DealDetail,
+  type DealTerms,
   type OrganizationSummary,
   type PaymentStatus,
   type Review,
   viewerOrganization,
 } from "@/features/deals/types";
+import { trpc } from "@/lib/trpc/react";
 
 type BadgeVariant =
   | "neutral"
@@ -38,88 +49,118 @@ const PAYMENT_STATUS_VARIANTS: Record<PaymentStatus, BadgeVariant> = {
   released: "success",
 };
 
-const DISPUTABLE_STATUSES = new Set<DealDetail["status"]>([
-  "terms_accepted",
-  "in_progress",
-  "delivered",
-  "accepted",
-]);
-
 type Props = {
-  deal: DealDetail;
+  initialDeal: DealDetail;
+  terms: DealTerms;
 };
 
-function DealRoom({ deal }: Props) {
+function DealRoom({ initialDeal, terms }: Props) {
   const t = useTranslations("Deals.deal");
-  const tReviews = useTranslations("Deals.deal.reviews");
-  const tDispute = useTranslations("Deals.deal.dispute");
-  const [current, setCurrent] = useState(deal);
-  const [disputeOpen, setDisputeOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const tDeals = useTranslations("Deals");
+  const [current, setCurrent] = useState(initialDeal);
+  const [notice, setNotice] = useState<{
+    kind: "success" | "error";
+    message: string;
+  } | null>(null);
+  const utils = trpc.useUtils();
+  const acceptTerms = trpc.deal.acceptTerms.useMutation();
+  const updateMilestone = trpc.deal.updateMilestone.useMutation();
+  const createReview = trpc.review.create.useMutation();
 
   const viewer = viewerOrganization(current);
   const counterpart = counterpartOrganization(current);
+  const isDraft = current.status === "draft";
 
-  function openDispute(reason: string) {
-    const now = new Date().toISOString();
-
-    setCurrent((value) => ({
-      ...value,
-      status: "disputed",
-      updatedAt: now,
-      events: [
-        {
-          id: `event-local-dispute-${Date.now()}`,
-          dealId: value.id,
-          type: "dispute_opened",
-          actorOrganizationId: viewer.id,
-          actorOrganizationName: viewer.name,
-          actorRole: value.viewerRole,
-          payload: { note: reason },
-          createdAt: now,
-        },
-        ...value.events,
-      ],
-    }));
-    setDisputeOpen(false);
-    setNotice(tDispute("openedNotice"));
+  async function invalidateDealViews() {
+    await Promise.all([
+      utils.deal.get.invalidate(),
+      utils.deal.list.invalidate(),
+      utils.intro.list.invalidate(),
+      utils.match.list.invalidate(),
+    ]);
   }
 
-  function publishReview(rating: Review["rating"], comment: string) {
-    const now = new Date().toISOString();
+  async function refreshDeal() {
+    const dto = await utils.deal.get.fetch({ id: current.id });
+    const next = toDealDetail(dto, terms.policy);
 
-    setCurrent((value) => ({
-      ...value,
-      updatedAt: now,
-      reviews: [
-        ...value.reviews,
-        {
-          id: `review-local-${Date.now()}`,
-          dealId: value.id,
-          authorOrganization: viewer,
-          subjectOrganization: counterpart,
-          role: value.viewerRole,
-          rating,
-          comment,
-          publishedAt: now,
-          reply: null,
-        },
-      ],
-      events: [
-        {
-          id: `event-local-review-${Date.now()}`,
-          dealId: value.id,
-          type: "review_published",
-          actorOrganizationId: viewer.id,
-          actorOrganizationName: viewer.name,
-          actorRole: value.viewerRole,
-          payload: { rating },
-          createdAt: now,
-        },
-        ...value.events,
-      ],
-    }));
-    setNotice(tReviews("publishedNotice"));
+    if (next) {
+      setCurrent(next);
+    }
+  }
+
+  async function acceptDealTerms(): Promise<ActionResult> {
+    setNotice(null);
+
+    try {
+      const dto = await acceptTerms.mutateAsync({
+        dealId: current.id,
+        acceptTerms: true,
+        termsVersion: terms.version,
+      });
+      const next = toDealDetail(dto, terms.policy);
+
+      if (next) {
+        setCurrent(next);
+      }
+
+      await invalidateDealViews();
+      setNotice({ kind: "success", message: t("dealTerms.acceptedNotice") });
+
+      return { ok: true };
+    } catch (error) {
+      return actionError(error, tDeals);
+    }
+  }
+
+  async function changeMilestone(
+    milestoneId: string,
+    action: "submit" | "accept",
+  ): Promise<ActionResult> {
+    setNotice(null);
+
+    try {
+      await updateMilestone.mutateAsync({
+        dealId: current.id,
+        milestoneId,
+        action,
+      });
+      await refreshDeal();
+      await invalidateDealViews();
+      setNotice({
+        kind: "success",
+        message:
+          action === "submit"
+            ? t("milestones.submittedNotice")
+            : t("milestones.acceptedNotice"),
+      });
+
+      return { ok: true };
+    } catch (error) {
+      return actionError(error, tDeals);
+    }
+  }
+
+  async function publishReview(
+    rating: Review["rating"],
+    comment: string,
+  ): Promise<ActionResult> {
+    setNotice(null);
+
+    try {
+      await createReview.mutateAsync({
+        dealId: current.id,
+        rating,
+        comment,
+      });
+      await refreshDeal();
+      await invalidateDealViews();
+      setNotice({ kind: "success", message: t("reviews.publishedNotice") });
+
+      return { ok: true };
+    } catch (error) {
+      return actionError(error, tDeals);
+    }
   }
 
   return (
@@ -150,43 +191,64 @@ function DealRoom({ deal }: Props) {
 
         <CommissionSummary deal={current} />
       </div>
+
       {notice ? (
-        <output className="block rounded-md border border-success/25 bg-success-subtle px-3 py-2 text-sm text-success">
-          {notice}
+        <output
+          className={cn(
+            "block rounded-md border px-3 py-2 text-sm",
+            notice.kind === "success"
+              ? "border-success/25 bg-success-subtle text-success"
+              : "border-danger/25 bg-danger-subtle text-danger",
+          )}
+        >
+          {notice.message}
         </output>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          <BusinessTerms deal={current} />
-          <MilestoneList
-            milestones={current.milestones}
-            currency={current.currency}
-          />
-          <DocumentsSection deal={current} />
-          <ReviewSection
-            reviews={current.reviews}
-            dealStatus={current.status}
-            viewerOrganization={viewer}
-            counterpartOrganization={counterpart}
-            onSubmit={publishReview}
-          />
-        </div>
+      {isDraft ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-6">
+            <DealTermsAcceptance
+              deal={current}
+              terms={terms}
+              onAccept={acceptDealTerms}
+            />
+            <BusinessTerms deal={current} />
+          </div>
 
-        <div className="flex flex-col gap-6">
-          <PaymentCard
-            deal={current}
-            onOpenDispute={() => setDisputeOpen(true)}
-          />
-          <DealTimeline events={current.events} />
+          <div className="flex flex-col gap-6">
+            <ContactCard deal={current} />
+            <DealTimeline events={current.events} />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-6">
+            <BusinessTerms deal={current} />
+            <MilestoneList
+              milestones={current.milestones}
+              currency={current.currency}
+              viewerRole={current.viewerRole}
+              dealStatus={current.status}
+              onAction={changeMilestone}
+            />
+            <DocumentsSection deal={current} />
+            <ReviewSection
+              reviews={current.reviews}
+              dealStatus={current.status}
+              viewerOrganization={viewer}
+              counterpartOrganization={counterpart}
+              onSubmit={publishReview}
+            />
+          </div>
 
-      <DisputeDialog
-        open={disputeOpen}
-        onClose={() => setDisputeOpen(false)}
-        onConfirm={openDispute}
-      />
+          <div className="flex flex-col gap-6">
+            <PaymentCard deal={current} />
+            <ContactCard deal={current} />
+            <DealTimeline events={current.events} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -377,13 +439,60 @@ function DocumentsSection({ deal }: { deal: DealDetail }) {
   );
 }
 
-function PaymentCard({
-  deal,
-  onOpenDispute,
-}: {
-  deal: DealDetail;
-  onOpenDispute: () => void;
-}) {
+function ContactCard({ deal }: { deal: DealDetail }) {
+  const t = useTranslations("Deals.deal.contact");
+  const contact = deal.contact;
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5 shadow-xs">
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+        <h2 className="text-h3">{t("title")}</h2>
+        <Badge variant={contact ? "success" : "outline"}>
+          {contact ? t("revealed") : t("locked")}
+        </Badge>
+      </div>
+
+      {contact ? (
+        <address className="flex min-w-0 flex-col gap-2 text-sm not-italic">
+          {contact.name ? (
+            <p className="font-medium text-foreground">{contact.name}</p>
+          ) : null}
+          {contact.email ? (
+            <a
+              href={`mailto:${contact.email}`}
+              className="flex min-w-0 items-center gap-2 text-primary underline-offset-4 hover:underline"
+            >
+              <Mail
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              <span className="min-w-0 break-all">{contact.email}</span>
+            </a>
+          ) : null}
+          {contact.phone ? (
+            <a
+              href={`tel:${contact.phone.replace(/\s+/g, "")}`}
+              className="flex min-w-0 items-center gap-2 hover:text-primary"
+            >
+              <Phone
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              <span className="truncate">{contact.phone}</span>
+            </a>
+          ) : null}
+        </address>
+      ) : (
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+          <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {t("lockedBody")}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PaymentCard({ deal }: { deal: DealDetail }) {
   const t = useTranslations("Deals.deal.payment");
   const tDispute = useTranslations("Deals.deal.dispute");
   const tStatus = useTranslations("Deals.status.payment");
@@ -395,7 +504,6 @@ function PaymentCard({
       ? 0
       : Math.min(Math.round((payment.fundedAmount / deal.amount) * 100), 100);
   const outstanding = Math.max(deal.amount - payment.fundedAmount, 0);
-  const canDispute = DISPUTABLE_STATUSES.has(deal.status);
 
   return (
     <section
@@ -480,18 +588,10 @@ function PaymentCard({
         </Alert>
       ) : null}
 
-      {canDispute ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full justify-start text-danger hover:border-danger/40 hover:bg-danger-subtle"
-          onClick={onOpenDispute}
-        >
-          <CircleAlert aria-hidden="true" />
-          {tDispute("open")}
-        </Button>
-      ) : null}
+      <p className="flex items-start gap-2 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+        <ShieldCheck aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        {tDispute("phaseNote")}
+      </p>
     </section>
   );
 }

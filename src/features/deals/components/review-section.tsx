@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DealDialog } from "@/features/deals/components/deal-dialog";
+import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate } from "@/features/deals/format";
 import type {
   DealStatus,
@@ -20,7 +21,10 @@ type Props = {
   dealStatus: DealStatus;
   viewerOrganization: OrganizationSummary;
   counterpartOrganization: OrganizationSummary;
-  onSubmit: (rating: Review["rating"], comment: string) => void;
+  onSubmit: (
+    rating: Review["rating"],
+    comment: string,
+  ) => Promise<ActionResult>;
 };
 
 const RATINGS = [1, 2, 3, 4, 5] as const;
@@ -34,6 +38,7 @@ function ReviewSection({
 }: Props) {
   const t = useTranslations("Deals.deal.reviews");
   const tCommon = useTranslations("Deals.common");
+  const tDeals = useTranslations("Deals");
   const locale = useLocale();
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -41,6 +46,8 @@ function ReviewSection({
   const [comment, setComment] = useState("");
   const [ratingError, setRatingError] = useState<string | null>(null);
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const firstRatingRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const ratingName = useId();
@@ -58,10 +65,11 @@ function ReviewSection({
   function close() {
     setRatingError(null);
     setCommentError(null);
+    setSubmitError(null);
     setOpen(false);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = comment.trim();
     const nextRatingError =
@@ -75,12 +83,27 @@ function ReviewSection({
       return;
     }
 
-    onSubmit(rating as Review["rating"], trimmed);
-    setRating(0);
-    setComment("");
-    setRatingError(null);
-    setCommentError(null);
-    setOpen(false);
+    setPending(true);
+    setSubmitError(null);
+
+    try {
+      const result = await onSubmit(rating as Review["rating"], trimmed);
+
+      if (!result.ok) {
+        setSubmitError(result.message);
+        return;
+      }
+
+      setRating(0);
+      setComment("");
+      setRatingError(null);
+      setCommentError(null);
+      setOpen(false);
+    } catch (error) {
+      setSubmitError(actionError(error, tDeals).message);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -193,7 +216,10 @@ function ReviewSection({
                 type="button"
                 size="sm"
                 className="w-fit"
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                  setSubmitError(null);
+                  setOpen(true);
+                }}
               >
                 <Star aria-hidden="true" />
                 {t("leave")}
@@ -214,7 +240,7 @@ function ReviewSection({
             <Button type="button" variant="outline" onClick={close}>
               {t("cancel")}
             </Button>
-            <Button type="submit" form={formId}>
+            <Button type="submit" form={formId} disabled={pending}>
               {t("submit")}
             </Button>
           </>
@@ -283,6 +309,7 @@ function ReviewSection({
                 }
               }}
               placeholder={t("commentPlaceholder")}
+              maxLength={2000}
               aria-required="true"
               aria-invalid={Boolean(commentError)}
               aria-describedby={commentError ? commentErrorId : undefined}
@@ -298,6 +325,12 @@ function ReviewSection({
               </p>
             ) : null}
           </div>
+
+          {submitError ? (
+            <p role="alert" className="text-sm text-danger">
+              {submitError}
+            </p>
+          ) : null}
         </form>
       </DealDialog>
     </section>

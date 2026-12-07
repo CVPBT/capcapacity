@@ -84,6 +84,7 @@ export default function ListingDetail({
   locale,
 }: Props) {
   const t = useTranslations("Public");
+  const tDeals = useTranslations("Deals.listingContact");
   const availabilityT = useTranslations("Listings");
   const { data: session } = authClient.useSession();
   const isAuthenticated = Boolean(session?.user);
@@ -204,7 +205,7 @@ export default function ListingDetail({
             })}
           >
             <LockKeyhole aria-hidden="true" className="size-4" />
-            {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
+            {isAuthenticated ? tDeals("cta") : t("contactGuestCta")}
           </Link>
 
           <section className="flex flex-col gap-4">
@@ -381,14 +382,10 @@ export default function ListingDetail({
 
             <div className="flex flex-col gap-2">
               <h2 className="text-h3">
-                {isAuthenticated
-                  ? t("contactLockedTitle")
-                  : t("contactGuestTitle")}
+                {isAuthenticated ? tDeals("title") : t("contactGuestTitle")}
               </h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {isAuthenticated
-                  ? t("contactLockedBody")
-                  : t("contactGuestBody")}
+                {isAuthenticated ? tDeals("body") : t("contactGuestBody")}
               </p>
             </div>
 
@@ -408,11 +405,11 @@ export default function ListingDetail({
 
             <Link href={contactHref} className={buttonVariants({ size: "lg" })}>
               <LockKeyhole aria-hidden="true" className="size-4" />
-              {isAuthenticated ? t("contactLockedCta") : t("contactGuestCta")}
+              {isAuthenticated ? tDeals("cta") : t("contactGuestCta")}
             </Link>
 
             <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-              {t("contactLockedNote")}
+              {isAuthenticated ? tDeals("note") : t("contactLockedNote")}
             </p>
           </div>
         </aside>
