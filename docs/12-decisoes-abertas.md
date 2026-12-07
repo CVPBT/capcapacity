@@ -98,15 +98,17 @@
 - **Quando:** Fase 5. **Impacto:** médio.
 
 ### D11. Fornecedor de pagamentos
-- **Contexto:** integrar pagamentos.
-- **Opções:** Stripe · Paddle · outros (conforme geografia e fiscalidade).
-- **Critério:** suporte a subscrições, eventos assinados, disponibilidade na região.
+- **Contexto:** integrar pagamentos e, na direção em estudo, escrow para negócios geridos.
+- **Opções:** Stripe · Paddle · Mangopay · outros (conforme geografia, fiscalidade e licença de escrow).
+- **Critério:** suporte a subscrições, eventos assinados, escrow/payouts, KYC/AML e disponibilidade na região.
 - **Quando:** Fase 6 / Pós-MVP. **Impacto:** alto.
+- **Relacionado:** [22 — Modelo de negócio: comissão](./22-modelo-comissao.md).
 
 ### D12. Modelo comercial
-- **Contexto:** subscrição vs. créditos vs. híbrido.
-- **Opções:** subscrição por organização · pagamento por publicação · combinado.
-- **Critério:** alinhamento com o valor percebido; simplicidade de implementação.
+- **Contexto:** subscrição vs. créditos vs. comissão vs. híbrido.
+- **Opções:** subscrição por organização · pagamento por publicação · comissão sobre negócios geridos · combinado.
+- **Critério:** alinhamento com o valor percebido; simplicidade de implementação; controlo do evento cobrável.
+- **Direção em estudo (2026-12-07):** comissão sobre negócios geridos, com escrow e deal room — ver [22 — Modelo de negócio: comissão](./22-modelo-comissao.md).
 - **Quando:** Fase 6. **Impacto:** alto.
 
 ### D13. Plataforma de alojamento
