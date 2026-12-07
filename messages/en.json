@@ -1059,6 +1059,8 @@
     "partyPending": "Has not accepted yet",
     "invoicesTitle": "Commission invoices",
     "invoicesEmpty": "No commission invoice issued.",
+    "timelineTitle": "Audit timeline",
+    "timelineDescription": "Every terms acceptance, payment and milestone change is recorded here.",
     "invoiceIssuedOn": "Issued {date}",
     "errors": {
       "BAD_REQUEST": "The payment could not be recorded. Check the milestone state.",

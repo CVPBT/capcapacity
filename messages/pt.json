@@ -1059,6 +1059,8 @@
     "partyPending": "Ainda não aceitou",
     "invoicesTitle": "Faturas de comissão",
     "invoicesEmpty": "Ainda não foi emitida fatura de comissão.",
+    "timelineTitle": "Histórico de auditoria",
+    "timelineDescription": "Cada aceitação de termos, pagamento e alteração de marco fica registada aqui.",
     "invoiceIssuedOn": "Emitida a {date}",
     "errors": {
       "BAD_REQUEST": "Não foi possível registar o pagamento. Verifique o estado do marco.",

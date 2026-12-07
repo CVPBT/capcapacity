@@ -18,6 +18,8 @@ type Props = {
   params: Promise<{ locale: string; id: string }>;
 };
 
+export const instant = false;
+
 type Caller = Awaited<ReturnType<typeof createCaller>>;
 
 async function loadDeal(caller: Caller, id: string) {
@@ -59,10 +61,28 @@ export default async function DealPage({ params }: Props) {
   }
 
   const caller = await createCaller();
-  const [dealDto, terms] = await Promise.all([
-    loadDeal(caller, id),
-    caller.intro.terms(),
-  ]);
+
+  let dealDto: Awaited<ReturnType<typeof caller.deal.get>>;
+  let terms: Awaited<ReturnType<typeof caller.intro.terms>>;
+
+  try {
+    [dealDto, terms] = await Promise.all([
+      loadDeal(caller, id),
+      caller.intro.terms(),
+    ]);
+  } catch (error) {
+    if (
+      error instanceof TRPCError &&
+      (error.code === "NOT_FOUND" ||
+        error.code === "FORBIDDEN" ||
+        error.code === "UNAUTHORIZED")
+    ) {
+      notFound();
+    }
+
+    throw error;
+  }
+
   const dealTerms = buildDealTerms(terms.version);
   const deal = toDealDetail(dealDto, dealTerms.policy);
 

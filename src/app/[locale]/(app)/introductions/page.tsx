@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -19,6 +20,8 @@ import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 type Props = {
   params: Promise<{ locale: string }>;
 };
+
+export const instant = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -53,11 +56,29 @@ export default async function IntroductionsPage({ params }: Props) {
   }
 
   const caller = await createCaller();
-  const [profile, introductions, terms] = await Promise.all([
-    caller.organization.profile(),
-    caller.intro.list({ direction: "all" }),
-    caller.intro.terms(),
-  ]);
+
+  let profile: Awaited<ReturnType<typeof caller.organization.profile>>;
+  let introductions: Awaited<ReturnType<typeof caller.intro.list>>;
+  let terms: Awaited<ReturnType<typeof caller.intro.terms>>;
+
+  try {
+    [profile, introductions, terms] = await Promise.all([
+      caller.organization.profile(),
+      caller.intro.list({ direction: "all" }),
+      caller.intro.terms(),
+    ]);
+  } catch (error) {
+    // A sessão pode perder a organização ativa entre o render e o caller.
+    // Redireciona para o onboarding em vez de rebentar a página.
+    if (
+      error instanceof TRPCError &&
+      (error.code === "FORBIDDEN" || error.code === "UNAUTHORIZED")
+    ) {
+      redirect(`/${locale}/onboarding`);
+    }
+
+    throw error;
+  }
 
   return (
     <div className="flex flex-col gap-8">
