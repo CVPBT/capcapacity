@@ -5,6 +5,11 @@ import {
   listModerationListings,
 } from "@/server/modules/admin/service";
 import {
+  getDealForAdmin,
+  listDealsForAdmin,
+  markDealPayment,
+} from "@/server/modules/deals/deal";
+import {
   archiveListing,
   listModerationHistory,
 } from "@/server/modules/moderation/service";
@@ -12,6 +17,17 @@ import { adminCategoryRouter } from "./admin-category";
 
 const entityKindSchema = z.enum(["OFFER", "NEED"]);
 const listingStatusSchema = z.enum(["DRAFT", "ACTIVE", "PAUSED", "ARCHIVED"]);
+const dealStatusSchema = z.enum([
+  "DRAFT",
+  "TERMS_ACCEPTED",
+  "IN_PROGRESS",
+  "DELIVERED",
+  "ACCEPTED",
+  "COMPLETED",
+  "CANCELLED",
+  "DISPUTED",
+]);
+const dealIdSchema = z.string().min(1);
 
 const moderationRouter = router({
   list: platformAdminProcedure
@@ -70,8 +86,52 @@ const moderationRouter = router({
     ),
 });
 
+const dealsAdminRouter = router({
+  list: platformAdminProcedure
+    .input(
+      z
+        .object({
+          status: dealStatusSchema.optional(),
+          query: z.string().trim().max(200).optional(),
+          limit: z.number().int().min(1).max(100).default(50),
+        })
+        .optional(),
+    )
+    .query(({ ctx, input }) =>
+      listDealsForAdmin({
+        db: ctx.db,
+        status: input?.status,
+        query: input?.query,
+        limit: input?.limit,
+      }),
+    ),
+
+  get: platformAdminProcedure
+    .input(z.object({ id: dealIdSchema }))
+    .query(({ ctx, input }) =>
+      getDealForAdmin({ db: ctx.db, dealId: input.id }),
+    ),
+
+  markPayment: platformAdminProcedure
+    .input(
+      z.object({
+        dealId: dealIdSchema,
+        milestoneId: dealIdSchema,
+        action: z.enum(["received", "released"]),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      markDealPayment({
+        db: ctx.db,
+        adminUserId: ctx.session.user.id,
+        input,
+      }),
+    ),
+});
+
 export const adminRouter = router({
   overview: platformAdminProcedure.query(({ ctx }) => getAdminOverview(ctx.db)),
   categories: adminCategoryRouter,
   moderation: moderationRouter,
+  deals: dealsAdminRouter,
 });

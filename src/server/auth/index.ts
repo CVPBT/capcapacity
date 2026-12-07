@@ -54,6 +54,25 @@ async function releaseOrganizations(userId: string): Promise<void> {
     const { organization } = membership;
 
     if (organization.members.length === 0) {
+      // Retenção: deals, eventos, reviews e faturas de comissão não podem
+      // desaparecer em cascata com a organização. Bloquear a eliminação
+      // automática e deixar a remoção para um processo administrativo.
+      const managedDealCount = await db.deal.count({
+        where: {
+          OR: [
+            { buyerOrganizationId: organization.id },
+            { supplierOrganizationId: organization.id },
+          ],
+        },
+      });
+
+      if (managedDealCount > 0) {
+        throw new APIError("CONFLICT", {
+          message:
+            "Esta empresa tem negócios geridos e não pode ser eliminada automaticamente. Contacta o suporte.",
+        });
+      }
+
       await db.organization.delete({ where: { id: organization.id } });
       continue;
     }

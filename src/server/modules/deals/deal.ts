@@ -9,6 +9,7 @@ import {
 import type { ProtectedContact } from "@/server/modules/contacts/parse";
 import {
   assertCanWriteManagedDeals,
+  assertManagedDealsEnabled,
   type DealPartyRole,
   dealRoleForOrganization,
 } from "@/server/modules/deals/access";
@@ -17,7 +18,11 @@ import {
   CommissionError,
   calculateCommission,
 } from "@/server/modules/deals/commission";
-import { organizationContact } from "@/server/modules/deals/contacts";
+import { isManagedDealsEnabled } from "@/server/modules/deals/config";
+import {
+  canRevealContact,
+  organizationContact,
+} from "@/server/modules/deals/contacts";
 import { isUniqueConstraintError } from "@/server/modules/deals/errors";
 import { appendDealEvent } from "@/server/modules/deals/events";
 import {
@@ -31,6 +36,10 @@ import {
   assertMilestoneTransition,
   InvalidStateTransitionError,
 } from "@/server/modules/deals/state";
+import {
+  assertManagedDealTermsAccepted,
+  MANAGED_DEALS_TERMS_VERSION,
+} from "@/server/modules/deals/terms";
 
 type Db = PrismaClient;
 
@@ -88,6 +97,10 @@ type DealSummaryInput = {
   buyerOrganization: PublicOrganization;
   supplierOrganization: PublicOrganization;
   milestones: Array<{ status: MilestoneStatus }>;
+  termsVersion: string | null;
+  buyerTermsAcceptedAt: Date | null;
+  supplierTermsAcceptedAt: Date | null;
+  termsAcceptedAt: Date | null;
   acceptedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -148,6 +161,10 @@ export type DealSummaryDto = {
   viewerRole: DealPartyRole | null;
   milestoneCount: number;
   milestonesByStatus: Record<MilestoneStatus, number>;
+  termsVersion: string | null;
+  buyerTermsAcceptedAt: Date | null;
+  supplierTermsAcceptedAt: Date | null;
+  termsAcceptedAt: Date | null;
   acceptedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -170,6 +187,8 @@ export type CreateDealInput = {
   scope?: string;
   amount: string | number;
   currency: string;
+  acceptTerms: true;
+  termsVersion: string;
   milestones?: Array<{
     title: string;
     amount: string | number;
@@ -348,6 +367,10 @@ function toSummary(
     viewerRole: myRole,
     milestoneCount: record.milestones.length,
     milestonesByStatus: milestoneCounts(record.milestones),
+    termsVersion: record.termsVersion,
+    buyerTermsAcceptedAt: record.buyerTermsAcceptedAt,
+    supplierTermsAcceptedAt: record.supplierTermsAcceptedAt,
+    termsAcceptedAt: record.termsAcceptedAt,
     acceptedAt: record.acceptedAt,
     completedAt: record.completedAt,
     createdAt: record.createdAt,
@@ -378,14 +401,7 @@ async function toDetail(
   let contact: ProtectedContact | null = null;
 
   if (organizationId && myRole) {
-    const introductionAllowsContact = Boolean(
-      record.introduction.status === "ACCEPTED" &&
-        record.introduction.contactRevealedAt &&
-        record.introduction.fromTermsAcceptedAt &&
-        record.introduction.toTermsAcceptedAt,
-    );
-
-    if (introductionAllowsContact) {
+    if (isManagedDealsEnabled() && canRevealContact(record.introduction)) {
       const counterpart = counterpartOf(record, myRole);
       const organization = await db.organization.findUnique({
         where: { id: counterpart.id },
@@ -501,7 +517,16 @@ export async function createDeal(args: {
   input: CreateDealInput;
 }): Promise<DealDetailDto> {
   const { db, organizationId, userId, role, input } = args;
+  assertManagedDealsEnabled();
   assertCanWriteManagedDeals(role);
+  assertManagedDealTermsAccepted(input);
+
+  if (input.title.trim().length < 3) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "O título do negócio é demasiado curto.",
+    });
+  }
 
   const introduction = await db.introduction.findUnique({
     where: { id: input.introductionId },
@@ -610,32 +635,52 @@ export async function createDeal(args: {
       ? input.milestones
       : [{ title: DEFAULT_MILESTONE_TITLE, amount: amount.toString() }];
 
-  const milestones = milestoneInputs.map((milestone, index) => ({
-    title: milestone.title.trim(),
-    amount: parseMoney(
-      milestone.amount,
-      `Valor do milestone "${milestone.title}"`,
-      MAX_DEAL_AMOUNT,
-    ),
-    dueDate: milestone.dueDate ?? null,
-    acceptanceCriteria: milestone.acceptanceCriteria?.trim() || null,
-    sortOrder: index,
-  }));
+  const milestones = milestoneInputs.map((milestone, index) => {
+    const title = milestone.title.trim();
+
+    if (!title) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Cada milestone tem de ter um título.",
+      });
+    }
+
+    return {
+      title,
+      amount: parseMoney(
+        milestone.amount,
+        `Valor do milestone "${title}"`,
+        MAX_DEAL_AMOUNT,
+      ),
+      dueDate: milestone.dueDate ?? null,
+      acceptanceCriteria: milestone.acceptanceCriteria?.trim() || null,
+      sortOrder: index,
+    };
+  });
 
   const milestoneTotal = milestones.reduce(
     (total, milestone) => total.plus(milestone.amount),
     new Prisma.Decimal(0),
   );
 
-  if (milestoneTotal.greaterThan(amount)) {
+  if (!milestoneTotal.equals(amount)) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "A soma dos milestones não pode exceder o valor do negócio.",
+      message:
+        "A soma dos milestones tem de ser igual ao valor total do negócio.",
     });
   }
 
-  const fromTermsAcceptedAt = introduction.fromTermsAcceptedAt;
-  const toTermsAcceptedAt = introduction.toTermsAcceptedAt;
+  const creatorRole = dealRoleForOrganization(
+    { buyerOrganizationId, supplierOrganizationId },
+    organizationId,
+  );
+
+  if (!creatorRole) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  const now = new Date();
   const contactRevealedAt = introduction.contactRevealedAt;
 
   let dealId: string;
@@ -653,7 +698,10 @@ export async function createDeal(args: {
           amount,
           commissionRate: commission.rate,
           commissionAmount: commission.amount,
-          status: "TERMS_ACCEPTED",
+          status: "DRAFT",
+          termsVersion: MANAGED_DEALS_TERMS_VERSION,
+          buyerTermsAcceptedAt: creatorRole === "buyer" ? now : null,
+          supplierTermsAcceptedAt: creatorRole === "supplier" ? now : null,
           milestones: {
             create: milestones,
           },
@@ -672,24 +720,14 @@ export async function createDeal(args: {
           commissionRate: commission.rate.toFixed(4),
           commissionAmount: commission.amount.toFixed(2),
           milestoneCount: milestones.length,
+          creatorParty: creatorRole,
+          creatorTermsAcceptedAt: now.toISOString(),
+          termsVersion: MANAGED_DEALS_TERMS_VERSION,
         },
       });
 
-      // Os termos foram aceites na introdução; ficam registados no trilho do
-      // deal para que a auditoria do negócio seja autocontida.
-      await appendDealEvent(tx, {
-        dealId: created.id,
-        type: "TERMS_ACCEPTED",
-        actorUserId: userId,
-        actorOrganizationId: organizationId,
-        payload: {
-          fromOrganizationId: introduction.fromOrganizationId,
-          toOrganizationId: introduction.toOrganizationId,
-          fromTermsAcceptedAt: fromTermsAcceptedAt.toISOString(),
-          toTermsAcceptedAt: toTermsAcceptedAt.toISOString(),
-        },
-      });
-
+      // A introdução já tinha revelado o contacto; o evento fica no trilho do
+      // negócio para que a auditoria seja autocontida.
       await appendDealEvent(tx, {
         dealId: created.id,
         type: "CONTACT_REVEALED",
@@ -717,6 +755,162 @@ export async function createDeal(args: {
   }
 
   return getDeal({ db, organizationId, dealId });
+}
+
+export async function acceptDealTerms(args: {
+  db: Db;
+  organizationId: string;
+  userId: string;
+  role: string;
+  input: { dealId: string; acceptTerms: true; termsVersion: string };
+}): Promise<DealDetailDto> {
+  const { db, organizationId, userId, role, input } = args;
+  assertCanWriteManagedDeals(role);
+  assertManagedDealTermsAccepted(input);
+
+  const deal = await db.deal.findUnique({
+    where: { id: input.dealId },
+    select: {
+      id: true,
+      status: true,
+      buyerOrganizationId: true,
+      supplierOrganizationId: true,
+      termsVersion: true,
+      buyerTermsAcceptedAt: true,
+      supplierTermsAcceptedAt: true,
+      termsAcceptedAt: true,
+    },
+  });
+
+  if (!deal) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  const partyRole = dealRoleForOrganization(deal, organizationId);
+
+  if (!partyRole) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  if (deal.status === "TERMS_ACCEPTED") {
+    return getDeal({ db, organizationId, dealId: deal.id });
+  }
+
+  if (deal.status !== "DRAFT") {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "O negócio já não está em negociação de termos.",
+    });
+  }
+
+  const now = new Date();
+
+  await db.$transaction(async (tx) => {
+    const accepted =
+      partyRole === "buyer"
+        ? await tx.deal.updateMany({
+            where: {
+              id: deal.id,
+              status: "DRAFT",
+              buyerTermsAcceptedAt: null,
+            },
+            data: {
+              buyerTermsAcceptedAt: now,
+              termsVersion: MANAGED_DEALS_TERMS_VERSION,
+            },
+          })
+        : await tx.deal.updateMany({
+            where: {
+              id: deal.id,
+              status: "DRAFT",
+              supplierTermsAcceptedAt: null,
+            },
+            data: {
+              supplierTermsAcceptedAt: now,
+              termsVersion: MANAGED_DEALS_TERMS_VERSION,
+            },
+          });
+
+    if (accepted.count === 1) {
+      await appendDealEvent(tx, {
+        dealId: deal.id,
+        type: "TERMS_ACCEPTED_BY_PARTY",
+        actorUserId: userId,
+        actorOrganizationId: organizationId,
+        payload: {
+          party: partyRole,
+          organizationId,
+          termsVersion: MANAGED_DEALS_TERMS_VERSION,
+          acceptedAt: now.toISOString(),
+        },
+      });
+    }
+
+    const current = await tx.deal.findUniqueOrThrow({
+      where: { id: deal.id },
+      select: {
+        status: true,
+        buyerTermsAcceptedAt: true,
+        supplierTermsAcceptedAt: true,
+      },
+    });
+
+    if (
+      current.status === "DRAFT" &&
+      current.buyerTermsAcceptedAt &&
+      current.supplierTermsAcceptedAt
+    ) {
+      const transition = await tx.deal.updateMany({
+        where: { id: deal.id, status: "DRAFT" },
+        data: {
+          status: "TERMS_ACCEPTED",
+          termsAcceptedAt: now,
+          termsVersion: MANAGED_DEALS_TERMS_VERSION,
+        },
+      });
+
+      if (transition.count === 1) {
+        await appendDealEvent(tx, {
+          dealId: deal.id,
+          type: "TERMS_ACCEPTED",
+          actorUserId: userId,
+          actorOrganizationId: organizationId,
+          payload: {
+            buyerOrganizationId: deal.buyerOrganizationId,
+            supplierOrganizationId: deal.supplierOrganizationId,
+            buyerTermsAcceptedAt: current.buyerTermsAcceptedAt.toISOString(),
+            supplierTermsAcceptedAt:
+              current.supplierTermsAcceptedAt.toISOString(),
+            termsVersion: MANAGED_DEALS_TERMS_VERSION,
+            termsAcceptedAt: now.toISOString(),
+          },
+        });
+      }
+    }
+  });
+
+  return getDeal({ db, organizationId, dealId: deal.id });
+}
+
+export async function listDealsForAdmin(args: {
+  db: Db;
+  status?: DealStatus;
+  query?: string;
+  limit?: number;
+}): Promise<DealSummaryDto[]> {
+  const { db, status, query, limit } = args;
+
+  const records = await db.deal.findMany({
+    where: {
+      ...(status ? { status } : {}),
+      ...(query ? { title: { contains: query, mode: "insensitive" } } : {}),
+    },
+    include: dealSummaryInclude,
+    orderBy: { createdAt: "desc" },
+    take: Math.min(limit ?? 50, MAX_LIST_SIZE),
+  });
+
+  return records.map((record) => toSummary(record, null));
 }
 
 type MilestoneAction = "submit" | "accept" | "dispute";
@@ -760,6 +954,14 @@ export async function updateMilestone(args: {
 
   if (!partyRole) {
     throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  if (deal.status === "DRAFT") {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message:
+        "Os termos do negócio ainda não foram aceites pelas duas partes.",
+    });
   }
 
   if (deal.status === "CANCELLED") {
@@ -928,6 +1130,14 @@ export async function markDealPayment(args: {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
+  if (deal.status === "DRAFT") {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message:
+        "Os termos do negócio ainda não foram aceites pelas duas partes.",
+    });
+  }
+
   if (deal.status === "CANCELLED") {
     throw new TRPCError({
       code: "CONFLICT",
@@ -958,7 +1168,7 @@ export async function markDealPayment(args: {
     nextMilestoneStatus = "FUNDED";
     eventType = "PAYMENT_RECEIVED";
 
-    if (deal.status === "DRAFT" || deal.status === "TERMS_ACCEPTED") {
+    if (deal.status === "TERMS_ACCEPTED") {
       nextDealStatus = "IN_PROGRESS";
     }
   } else {

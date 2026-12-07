@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Testes de integração: precisam de PostgreSQL acessível via `DATABASE_URL`.
@@ -6,6 +7,12 @@ export default defineConfig({
   resolve: {
     // Resolução de paths do tsconfig (`@/*`) nativa do Vite.
     tsconfigPaths: true,
+    // Os testes de integração correm módulos server-only diretamente em Node.
+    alias: {
+      "server-only": fileURLToPath(
+        new URL("./src/test/server-only.ts", import.meta.url),
+      ),
+    },
   },
   test: {
     environment: "node",

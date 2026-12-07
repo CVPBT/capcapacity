@@ -7,8 +7,10 @@ import {
   listIntroductions,
   requestIntroduction,
 } from "@/server/modules/deals/intro";
+import { MANAGED_DEALS_TERMS_VERSION } from "@/server/modules/deals/terms";
 
 const idSchema = z.string().min(1);
+const termsVersionSchema = z.string().trim().min(1).max(50);
 const introductionStatusSchema = z.enum([
   "REQUESTED",
   "ACCEPTED",
@@ -21,6 +23,8 @@ const requestInput = z
     offerId: idSchema.optional(),
     needId: idSchema.optional(),
     message: z.string().trim().min(1).max(1000).optional(),
+    acceptTerms: z.literal(true),
+    termsVersion: termsVersionSchema,
   })
   .refine(
     (value) =>
@@ -29,6 +33,10 @@ const requestInput = z
   );
 
 export const introRouter = router({
+  terms: organizationProcedure.query(() => ({
+    version: MANAGED_DEALS_TERMS_VERSION,
+  })),
+
   request: organizationProcedure
     .input(requestInput)
     .mutation(({ ctx, input }) =>
@@ -60,7 +68,13 @@ export const introRouter = router({
     ),
 
   accept: organizationProcedure
-    .input(z.object({ id: idSchema }))
+    .input(
+      z.object({
+        id: idSchema,
+        acceptTerms: z.literal(true),
+        termsVersion: termsVersionSchema,
+      }),
+    )
     .mutation(({ ctx, input }) =>
       acceptIntroduction({
         db: ctx.db,
@@ -68,6 +82,8 @@ export const introRouter = router({
         userId: ctx.session.user.id,
         role: ctx.membership.role,
         introductionId: input.id,
+        acceptTerms: input.acceptTerms,
+        termsVersion: input.termsVersion,
       }),
     ),
 

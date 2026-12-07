@@ -60,11 +60,12 @@ describe("máquinas de estado dos deals geridos", () => {
     );
   });
 
-  it("só permite reviews em deals aceites ou concluídos", () => {
-    expect(canReviewDeal("ACCEPTED")).toBe(true);
+  it("só permite reviews em deals concluídos", () => {
     expect(canReviewDeal("COMPLETED")).toBe(true);
+    expect(canReviewDeal("ACCEPTED")).toBe(false);
     expect(canReviewDeal("IN_PROGRESS")).toBe(false);
     expect(canReviewDeal("TERMS_ACCEPTED")).toBe(false);
+    expect(canReviewDeal("DRAFT")).toBe(false);
     expect(canReviewDeal("CANCELLED")).toBe(false);
   });
 });

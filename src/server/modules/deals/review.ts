@@ -79,8 +79,7 @@ export async function createReview(args: {
   if (!canReviewDeal(deal.status)) {
     throw new TRPCError({
       code: "CONFLICT",
-      message:
-        "Só é possível avaliar um negócio depois de este ser aceite ou concluído.",
+      message: "Só é possível avaliar um negócio depois de este ser concluído.",
     });
   }
 
@@ -123,6 +122,9 @@ export async function createReview(args: {
           role: reviewRole,
           rating: input.rating,
           comment: input.comment?.trim() || null,
+          // Publicação explícita: a review só fica publicada quando o serviço
+          // confirma que o negócio está concluído.
+          publishedAt: new Date(),
         },
       });
 

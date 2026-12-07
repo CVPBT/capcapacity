@@ -54,6 +54,26 @@ describe("env — email e verificação", () => {
     expect(isEmailVerificationRequired(env)).toBe(true);
   });
 
+  it("valida a flag dos deals geridos", () => {
+    expect(
+      parseEnv({ ...base, NODE_ENV: "test", MANAGED_DEALS_ENABLED: " TRUE " })
+        .MANAGED_DEALS_ENABLED,
+    ).toBe(true);
+
+    expect(
+      parseEnv({ ...base, NODE_ENV: "test", MANAGED_DEALS_ENABLED: "false" })
+        .MANAGED_DEALS_ENABLED,
+    ).toBe(false);
+
+    expect(() =>
+      parseEnv({
+        ...base,
+        NODE_ENV: "test",
+        MANAGED_DEALS_ENABLED: "maybe",
+      }),
+    ).toThrow(/MANAGED_DEALS_ENABLED/);
+  });
+
   it("rejeita EMAIL_PROVIDER desconhecido", () => {
     expect(() =>
       parseEnv({ ...base, NODE_ENV: "production", EMAIL_PROVIDER: "smtp" }),

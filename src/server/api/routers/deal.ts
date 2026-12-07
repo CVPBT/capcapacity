@@ -6,6 +6,7 @@ import {
   router,
 } from "@/server/api/trpc";
 import {
+  acceptDealTerms,
   createDeal,
   getDeal,
   listDeals,
@@ -14,6 +15,7 @@ import {
 } from "@/server/modules/deals/deal";
 
 const idSchema = z.string().min(1);
+const termsVersionSchema = z.string().trim().min(1).max(50);
 
 const moneySchema = z.union([
   z
@@ -68,6 +70,8 @@ export const dealRouter = router({
           scope: z.string().trim().max(5000).optional(),
           amount: moneySchema,
           currency: z.string().trim().length(3).default("EUR"),
+          acceptTerms: z.literal(true),
+          termsVersion: termsVersionSchema,
           milestones: z.array(milestoneInput).max(50).optional(),
         })
         .refine(
@@ -99,10 +103,30 @@ export const dealRouter = router({
           scope: input.scope,
           amount: input.amount,
           currency: input.currency,
+          acceptTerms: input.acceptTerms,
+          termsVersion: input.termsVersion,
           milestones: input.milestones,
         },
       });
     }),
+
+  acceptTerms: organizationProcedure
+    .input(
+      z.object({
+        dealId: idSchema,
+        acceptTerms: z.literal(true),
+        termsVersion: termsVersionSchema,
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      acceptDealTerms({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        userId: ctx.session.user.id,
+        role: ctx.membership.role,
+        input,
+      }),
+    ),
 
   get: organizationProcedure
     .input(z.object({ id: idSchema }))
@@ -176,7 +200,8 @@ export const dealRouter = router({
     }),
 
   // Operação de plataforma: receber/libertar pagamentos manuais. Nunca é
-  // exposta às organizações.
+  // exposta às organizações. A via canónica é `admin.deals.markPayment`;
+  // mantém-se o alias para compatibilidade.
   markPayment: platformAdminProcedure
     .input(
       z.object({

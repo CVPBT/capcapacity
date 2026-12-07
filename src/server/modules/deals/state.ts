@@ -92,5 +92,5 @@ export function assertMilestoneTransition(
 }
 
 export function canReviewDeal(status: DealStatus): boolean {
-  return status === "ACCEPTED" || status === "COMPLETED";
+  return status === "COMPLETED";
 }

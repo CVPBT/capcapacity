@@ -464,6 +464,7 @@ enum MilestoneStatus {
 enum DealEventType {
   DEAL_CREATED
   TERMS_ACCEPTED
+  TERMS_ACCEPTED_BY_PARTY
   CONTACT_REVEALED
   MILESTONE_STATUS_CHANGED
   PAYMENT_RECEIVED
@@ -497,6 +498,10 @@ model Introduction {
   offer               Offer?             @relation(fields: [offerId], references: [id], onDelete: Cascade)
   needId              String?
   need                Need?              @relation(fields: [needId], references: [id], onDelete: Cascade)
+  /**
+   * Listagem ativa do requerente usada para validar a correspondência.
+   */
+  requesterListingId  String?
   fromOrganizationId  String
   fromOrganization    Organization       @relation("IntroductionFromOrganization", fields: [fromOrganizationId], references: [id], onDelete: Cascade)
   toOrganizationId    String
@@ -506,8 +511,14 @@ model Introduction {
   status              IntroductionStatus @default(REQUESTED)
   fromTermsAcceptedAt DateTime?          @db.Timestamptz(3)
   toTermsAcceptedAt   DateTime?          @db.Timestamptz(3)
+  fromTermsVersion    String?
+  toTermsVersion      String?
   contactRevealedAt   DateTime?          @db.Timestamptz(3)
   expiresAt           DateTime           @db.Timestamptz(3)
+  /**
+   * Chave normalizada do par/listagens enquanto a introdução está ativa.
+   */
+  activeKey           String?            @unique
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
   deal                Deal?
@@ -521,28 +532,32 @@ model Introduction {
 }
 
 model Deal {
-  id                     String              @id @default(cuid())
-  introductionId         String              @unique
-  introduction           Introduction        @relation(fields: [introductionId], references: [id], onDelete: Cascade)
-  buyerOrganizationId    String
-  buyerOrganization      Organization        @relation("DealBuyerOrganization", fields: [buyerOrganizationId], references: [id], onDelete: Cascade)
-  supplierOrganizationId String
-  supplierOrganization   Organization        @relation("DealSupplierOrganization", fields: [supplierOrganizationId], references: [id], onDelete: Cascade)
-  title                  String
-  scope                  String?
-  currency               String              @default("EUR")
-  amount                 Decimal             @db.Decimal(14, 2)
-  commissionRate         Decimal             @db.Decimal(5, 4)
-  commissionAmount       Decimal             @db.Decimal(14, 2)
-  status                 DealStatus          @default(DRAFT)
-  acceptedAt             DateTime?           @db.Timestamptz(3)
-  completedAt            DateTime?           @db.Timestamptz(3)
-  createdAt              DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt              DateTime            @updatedAt @db.Timestamptz(3)
-  milestones             Milestone[]
-  events                 DealEvent[]
-  reviews                Review[]
-  commissionInvoices     CommissionInvoice[]
+  id                      String              @id @default(cuid())
+  introductionId          String              @unique
+  introduction            Introduction        @relation(fields: [introductionId], references: [id], onDelete: Cascade)
+  buyerOrganizationId     String
+  buyerOrganization       Organization        @relation("DealBuyerOrganization", fields: [buyerOrganizationId], references: [id], onDelete: Restrict)
+  supplierOrganizationId  String
+  supplierOrganization    Organization        @relation("DealSupplierOrganization", fields: [supplierOrganizationId], references: [id], onDelete: Restrict)
+  title                   String
+  scope                   String?
+  currency                String              @default("EUR")
+  amount                  Decimal             @db.Decimal(14, 2)
+  commissionRate          Decimal             @db.Decimal(5, 4)
+  commissionAmount        Decimal             @db.Decimal(14, 2)
+  status                  DealStatus          @default(DRAFT)
+  termsVersion            String?
+  buyerTermsAcceptedAt    DateTime?           @db.Timestamptz(3)
+  supplierTermsAcceptedAt DateTime?           @db.Timestamptz(3)
+  termsAcceptedAt         DateTime?           @db.Timestamptz(3)
+  acceptedAt              DateTime?           @db.Timestamptz(3)
+  completedAt             DateTime?           @db.Timestamptz(3)
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
+  milestones              Milestone[]
+  events                  DealEvent[]
+  reviews                 Review[]
+  commissionInvoices      CommissionInvoice[]
 
   @@index([buyerOrganizationId, status, createdAt(sort: Desc)])
   @@index([supplierOrganizationId, status, createdAt(sort: Desc)])
@@ -572,7 +587,7 @@ model Milestone {
 model DealEvent {
   id                  String        @id @default(cuid())
   dealId              String
-  deal                Deal          @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  deal                Deal          @relation(fields: [dealId], references: [id], onDelete: Restrict)
   type                DealEventType
   actorUserId         String?
   actorOrganizationId String?
@@ -587,16 +602,16 @@ model DealEvent {
 model Review {
   id                    String       @id @default(cuid())
   dealId                String
-  deal                  Deal         @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  deal                  Deal         @relation(fields: [dealId], references: [id], onDelete: Restrict)
   authorOrganizationId  String
-  authorOrganization    Organization @relation("ReviewAuthorOrganization", fields: [authorOrganizationId], references: [id], onDelete: Cascade)
+  authorOrganization    Organization @relation("ReviewAuthorOrganization", fields: [authorOrganizationId], references: [id], onDelete: Restrict)
   subjectOrganizationId String
-  subjectOrganization   Organization @relation("ReviewSubjectOrganization", fields: [subjectOrganizationId], references: [id], onDelete: Cascade)
+  subjectOrganization   Organization @relation("ReviewSubjectOrganization", fields: [subjectOrganizationId], references: [id], onDelete: Restrict)
   role                  ReviewRole
   rating                Int
   comment               String?
   reply                 String?
-  publishedAt           DateTime     @default(now()) @db.Timestamptz(3)
+  publishedAt           DateTime     @db.Timestamptz(3)
   repliedAt             DateTime?    @db.Timestamptz(3)
   createdAt             DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
@@ -610,7 +625,7 @@ model Review {
 model CommissionInvoice {
   id        String                  @id @default(cuid())
   dealId    String
-  deal      Deal                    @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  deal      Deal                    @relation(fields: [dealId], references: [id], onDelete: Restrict)
   number    String                  @unique
   amount    Decimal                 @db.Decimal(14, 2)
   currency  String                  @default("EUR")

@@ -106,6 +106,49 @@ function counterpartContact(metadata: string | null): ProtectedContact | null {
   return hasProtectedContact(contact) ? contact : null;
 }
 
+// O gate de contactos é sticky por par: uma vez criada uma introdução, o par
+// deixa de expor contacto no matching mesmo que a flag seja desligada. Sem
+// `requesterListingId` (registos legacy), fecha-se por listagem alvo.
+async function loadContactGatedPairs(
+  db: Db,
+  results: MatchItem[],
+): Promise<{ exactPairs: Set<string>; legacyTargets: Set<string> }> {
+  const offerIds = [...new Set(results.map((item) => item.offerId))];
+  const needIds = [...new Set(results.map((item) => item.needId))];
+
+  const introductions = await db.introduction.findMany({
+    where: {
+      OR: [{ offerId: { in: offerIds } }, { needId: { in: needIds } }],
+    },
+    select: { offerId: true, needId: true, requesterListingId: true },
+  });
+
+  const exactPairs = new Set<string>();
+  const legacyTargets = new Set<string>();
+
+  for (const introduction of introductions) {
+    if (!introduction.requesterListingId) {
+      const targetId = introduction.offerId ?? introduction.needId;
+      if (targetId) legacyTargets.add(targetId);
+      continue;
+    }
+
+    if (introduction.offerId) {
+      exactPairs.add(
+        `${introduction.offerId}:${introduction.requesterListingId}`,
+      );
+    }
+
+    if (introduction.needId) {
+      exactPairs.add(
+        `${introduction.requesterListingId}:${introduction.needId}`,
+      );
+    }
+  }
+
+  return { exactPairs, legacyTargets };
+}
+
 function asAttributes(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return {};
@@ -321,6 +364,25 @@ export async function listMatches(args: {
           : null,
         ...score,
       });
+    }
+  }
+
+  // Mesmo com a flag desligada, pares com qualquer introdução (pendente,
+  // aceite, recusada ou expirada) não voltam a expor contacto.
+  if (exposeContacts && results.length > 0) {
+    const { exactPairs, legacyTargets } = await loadContactGatedPairs(
+      db,
+      results,
+    );
+
+    for (const item of results) {
+      if (
+        exactPairs.has(`${item.offerId}:${item.needId}`) ||
+        legacyTargets.has(item.offerId) ||
+        legacyTargets.has(item.needId)
+      ) {
+        item.contact = null;
+      }
     }
   }
 
