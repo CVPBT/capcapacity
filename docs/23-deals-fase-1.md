@@ -181,3 +181,22 @@ Regras:
 - Verificação automática de empresas.
 - Financiamento/seguro.
 - Comissão sobre negócios não geridos.
+
+---
+
+## 9. Blockers de integração (auditoria 24)
+
+Antes de ligar a UI mock ao servidor ou de ativar a flag:
+
+1. **Contacto fora do contrato de UI**: remover `contact` de `IntroRequestTarget` e tornar `Introduction.contact` opcional; nunca guardar contacto em estado de pedido pendente.
+2. **`intro.request`**: exigir match válido e `acceptTerms`/`termsVersion` explícitos; limitar spam por organização/par.
+3. **`intro.message`**: não mostrar ao destinatário antes da aceitação; redigir/detectar contactos.
+4. **Flag fail-closed**: separar o gate de contactos do fluxo de deals; desligar a flag não pode reabrir contactos de intros pendentes/recusadas.
+5. **Review**: apenas em `COMPLETED`, uma por lado; `publishedAt` explícito.
+6. **Retenção**: remover cascatas de organização/listagem sobre deals/eventos/faturas; usar `Restrict`/`SetNull` e snapshots.
+7. **Cache**: `queryClient.clear()` no sign-out/mudança de organização; `Cache-Control: no-store` em dados autenticados.
+8. **Aceitação bilateral do deal**: `deal.create` não pode saltar para `TERMS_ACCEPTED` sem a contraparte aceitar valor/âmbito/milestones.
+
+P1: `admin.deals.*`, unique de introdução ativa, validação de website/descrição contra contactos, `DealEvent.payload` fechado, alinhamento de copy/termos/FAQ.
+
+Ver [24 — Auditoria de deals e contactos](./24-deals-audit.md).

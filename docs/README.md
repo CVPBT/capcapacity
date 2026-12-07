@@ -42,6 +42,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | 21 | [Piloto de publicação: Armazenagem](./21-publicacao-armazenagem.md) | Slice vertical de publicação por categoria |
 | 22 | [Modelo de negócio: comissão](./22-modelo-comissao.md) | Comissão sobre negócios geridos, escrow, incentivos e não-circunvenção |
 | 23 | [Deals geridos: Fase 1](./23-deals-fase-1.md) | Introdução, deal room, pagamento manual e comissão |
+| 24 | [Auditoria de deals e contactos](./24-deals-audit.md) | Riscos de contacto, autorização, flag, cache e testes |
 | — | [Runbook de produção](./runbook.md) | Deploy, rollback, backups/restauro, staging, health, logs e rate limiting |
 
 ### ADRs
