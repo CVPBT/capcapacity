@@ -173,6 +173,16 @@ const MILESTONE_STATUS: Record<ServerMilestone["status"], MilestoneStatus> = {
   DISPUTED: "disputed",
 };
 
+export function toDealStatus(status: keyof typeof DEAL_STATUS): DealStatus {
+  return DEAL_STATUS[status];
+}
+
+export function toMilestoneStatus(
+  status: keyof typeof MILESTONE_STATUS,
+): MilestoneStatus {
+  return MILESTONE_STATUS[status];
+}
+
 function iso(value: DateLike): string;
 function iso(value: DateLike | null): string | null;
 function iso(value: DateLike | null): string | null {
@@ -266,7 +276,7 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
   };
 }
 
-function toMilestone(dto: ServerMilestone): Milestone {
+export function toMilestone(dto: ServerMilestone): Milestone {
   return {
     id: dto.id,
     dealId: dto.dealId,
@@ -444,7 +454,7 @@ function toReview(
   };
 }
 
-function paymentFromMilestones(
+export function paymentFromMilestones(
   milestones: Milestone[],
   amount: number,
 ): DealDetail["payment"] {

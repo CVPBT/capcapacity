@@ -5,18 +5,19 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
 const items = [
-  { href: "/admin", key: "overview" },
-  { href: "/admin/categories", key: "categories" },
-  { href: "/admin/moderation", key: "moderation" },
+  { href: "/admin", namespace: "Admin.nav", key: "overview" },
+  { href: "/admin/categories", namespace: "Admin.nav", key: "categories" },
+  { href: "/admin/moderation", namespace: "Admin.nav", key: "moderation" },
+  { href: "/admin/deals", namespace: "AdminDeals", key: "navLabel" },
 ] as const;
 
 function AdminNav() {
-  const t = useTranslations("Admin.nav");
+  const t = useTranslations();
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label={t("label")}
+      aria-label={t("Admin.nav.label")}
       className="-mx-5 flex items-center gap-0.5 overflow-x-auto border-b border-border px-5 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
     >
       {items.map((item) => {
@@ -37,7 +38,7 @@ function AdminNav() {
                 : "border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground",
             )}
           >
-            {t(item.key)}
+            {t(`${item.namespace}.${item.key}`)}
           </Link>
         );
       })}

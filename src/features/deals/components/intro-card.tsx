@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CreateDealDialog } from "@/features/deals/components/create-deal-dialog";
 import { DealTermsDialog } from "@/features/deals/components/deal-terms-dialog";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, initials } from "@/features/deals/format";
@@ -257,9 +258,12 @@ function IntroCard({
             ) : null}
 
             {introduction.status === "accepted" && !introduction.dealId ? (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("introductions.noDealYet")}
-              </p>
+              <div className="flex flex-col gap-2.5 rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("introductions.noDealYet")}
+                </p>
+                <CreateDealDialog introduction={introduction} terms={terms} />
+              </div>
             ) : null}
 
             {introduction.status === "requested" &&
