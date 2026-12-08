@@ -15,6 +15,7 @@ type Props = {
   viewerOrganizationId: string;
   onAccept: (id: string) => Promise<ActionResult>;
   onDecline: (id: string) => Promise<ActionResult>;
+  onFeedbackSubmitted: (introductionId: string) => void;
 };
 
 const emptyCopy = {
@@ -44,6 +45,7 @@ function IntroList({
   viewerOrganizationId,
   onAccept,
   onDecline,
+  onFeedbackSubmitted,
 }: Props) {
   const t = useTranslations("Deals.introductions");
   const copy = emptyCopy[folder];
@@ -72,6 +74,7 @@ function IntroList({
           viewerOrganizationId={viewerOrganizationId}
           onAccept={onAccept}
           onDecline={onDecline}
+          onFeedbackSubmitted={onFeedbackSubmitted}
         />
       ))}
     </ul>

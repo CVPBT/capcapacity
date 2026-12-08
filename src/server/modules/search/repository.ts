@@ -12,13 +12,14 @@ import {
 
 type Db = PrismaClient;
 
+/**
+ * Projeção pública do mercado: só o resumo do cartão. Descrição, valores dos
+ * atributos e disponibilidade nunca entram neste `select`.
+ */
 const listingSelect = {
   id: true,
   title: true,
-  description: true,
-  attributes: true,
   publishedAt: true,
-  createdAt: true,
   category: {
     select: {
       id: true,
@@ -47,10 +48,7 @@ const listingSelect = {
 type ListingRow = {
   id: string;
   title: string;
-  description: string | null;
-  attributes: unknown;
   publishedAt: Date | null;
-  createdAt: Date;
   category: SearchListingItem["category"];
   organization: SearchListingItem["organization"];
 };
@@ -60,10 +58,7 @@ function toItem(kind: SearchKind, row: ListingRow): SearchListingItem {
     kind,
     id: row.id,
     title: row.title,
-    description: row.description,
-    attributes: row.attributes,
     publishedAt: row.publishedAt,
-    createdAt: row.createdAt,
     category: row.category,
     organization: row.organization,
   };

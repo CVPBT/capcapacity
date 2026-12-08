@@ -710,6 +710,67 @@
       }
     }
   },
+  "Feedback": {
+    "dialog": {
+      "title": "Deixar feedback",
+      "description": "A sua avaliação de {organization} é anónima. Só a classificação agregada é pública; o comentário é privado e usado apenas para moderação.",
+      "cancel": "Cancelar",
+      "submit": "Enviar feedback",
+      "submitting": "A enviar…",
+      "optional": "opcional",
+      "overallLabel": "Classificação geral",
+      "overallRequired": "Escolha uma classificação de 1 a 5.",
+      "ratingOption": "{value} de 5",
+      "clearRating": "Limpar",
+      "dimensionsHint": "Pode avaliar dimensões específicas. Todas são opcionais.",
+      "communicationLabel": "Comunicação",
+      "qualityLabel": "Qualidade",
+      "timelinessLabel": "Prazos",
+      "wouldRecommendLabel": "Recomendaria esta empresa?",
+      "wouldRecommendYes": "Sim",
+      "wouldRecommendNo": "Não",
+      "wouldRecommendUndisclosed": "Prefiro não responder",
+      "commentLabel": "Comentário privado",
+      "commentPlaceholder": "O que deve a equipa saber sobre este contacto?",
+      "commentHint": "Máximo de 1000 caracteres. Não é publicado; serve apenas para moderação.",
+      "commentCounter": "{count}/1000"
+    },
+    "card": {
+      "leave": "Deixar feedback",
+      "leaveLabel": "Deixar feedback sobre {organization}",
+      "sent": "Feedback enviado"
+    },
+    "pending": {
+      "title": "Feedback pendente",
+      "body": "{count, plural, one {Tem # contacto aceite à espera do seu feedback.} other {Tem # contactos aceites à espera do seu feedback.}}",
+      "cta": "Ver contactos"
+    },
+    "notices": {
+      "submitted": "Feedback enviado. Obrigado pela partilha."
+    },
+    "company": {
+      "title": "Reputação",
+      "outOfFive": "de 5",
+      "count": "{count, plural, =0 {Sem avaliações} one {# avaliação} other {# avaliações}}",
+      "anonymousNote": "Avaliações anónimas e agregadas. Os comentários não são publicados.",
+      "dimensions": {
+        "communication": "Comunicação",
+        "quality": "Qualidade",
+        "timeliness": "Prazos"
+      },
+      "notEnoughTitle": "Sem avaliações suficientes",
+      "notEnoughBody": "A reputação é publicada quando existem pelo menos 3 avaliações."
+    },
+    "errors": {
+      "BAD_REQUEST": "Não foi possível processar o pedido. Verifique os dados e tente novamente.",
+      "CONFLICT": "Esta ação já não está disponível. Atualize a página e tente novamente.",
+      "FORBIDDEN": "O seu papel não permite esta ação.",
+      "NOT_FOUND": "Registo não encontrado ou já indisponível.",
+      "TOO_MANY_REQUESTS": "Demasiadas tentativas. Aguarde alguns minutos e tente novamente.",
+      "UNAUTHORIZED": "A sessão expirou. Entre novamente.",
+      "UNKNOWN": "Ocorreu um erro. Tente novamente."
+    }
+  },
   "Deals": {
     "common": {
       "you": "Você",

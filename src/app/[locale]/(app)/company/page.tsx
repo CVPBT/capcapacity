@@ -14,10 +14,13 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
+import { ContractGate } from "@/features/contracts/components/contract-gate";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
 import { requireSession } from "@/server/auth/session";
+import { getPrisma } from "@/server/db/client";
+import { hasActiveContract } from "@/server/modules/contracts/service";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -60,12 +63,18 @@ async function DashboardContent({ params }: Props) {
   }
 
   const caller = await createCaller();
-  const [profile, offers, needs, matches] = await Promise.all([
+  const organizationId = session.session.activeOrganizationId;
+  const hasContract = await hasActiveContract(getPrisma(), organizationId);
+  const [profile, offers, needs] = await Promise.all([
     caller.organization.profile(),
     caller.offer.listMine(),
     caller.need.listMine(),
-    caller.match.list({ scope: "all" }),
   ]);
+  // O dashboard continua acessível sem contrato; só os matches ficam
+  // bloqueados. Nunca deixar o CONTRACT_REQUIRED rebentar a página.
+  const matches: Awaited<ReturnType<typeof caller.match.list>> = hasContract
+    ? await caller.match.list({ scope: "all" })
+    : [];
 
   const activeOffers = offers.filter((offer) => offer.status === "ACTIVE");
   const activeNeeds = needs.filter((need) => need.status === "ACTIVE");
@@ -112,7 +121,7 @@ async function DashboardContent({ params }: Props) {
         <Kpi
           icon={Radar}
           label={t("dashboard.kpiMatches")}
-          value={String(matches.length)}
+          value={hasContract ? String(matches.length) : "—"}
           href="/matches"
         />
         <Kpi
@@ -136,7 +145,9 @@ async function DashboardContent({ params }: Props) {
             </Link>
           </header>
 
-          {topMatches.length === 0 ? (
+          {!hasContract ? (
+            <ContractGate returnTo="/matches" />
+          ) : topMatches.length === 0 ? (
             <div className="flex items-start gap-3 py-4">
               <Radar
                 aria-hidden="true"

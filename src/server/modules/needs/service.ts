@@ -27,6 +27,48 @@ export type UpdateListingInput = Partial<CreateListingInput>;
 
 type Db = PrismaClient;
 
+// Projeção pública: o mercado só pode mostrar o resumo da listagem. Descrição,
+// valores dos atributos, disponibilidade, website e descrição da empresa ficam
+// reservados a quem tem contrato ativo (ver `getNeedById`).
+const publicListingSelect = {
+  id: true,
+  title: true,
+  publishedAt: true,
+  category: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      attributeDefinitions: {
+        select: {
+          key: true,
+          name: true,
+          dataType: true,
+          unit: true,
+          isRequired: true,
+        },
+      },
+    },
+  },
+  organization: {
+    select: {
+      name: true,
+      slug: true,
+      profile: { select: { location: true } },
+    },
+  },
+} as const satisfies Prisma.NeedSelect;
+
+type PublicNeedRow = Prisma.NeedGetPayload<{
+  select: typeof publicListingSelect;
+}>;
+
+export type PublicNeed = PublicNeedRow & { kind: "need" };
+
+function toPublicNeed(row: PublicNeedRow): PublicNeed {
+  return { kind: "need", ...row };
+}
+
 function assertCanWrite(role: string) {
   assertRole(role, ["owner", "admin", "member"]);
 }
@@ -296,30 +338,7 @@ export async function listPublicNeeds(args: {
 
   const items = await db.need.findMany({
     where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
-    include: {
-      category: {
-        select: {
-          name: true,
-          slug: true,
-          attributeDefinitions: {
-            select: {
-              key: true,
-              name: true,
-              dataType: true,
-              unit: true,
-              isRequired: true,
-            },
-          },
-        },
-      },
-      organization: {
-        select: {
-          name: true,
-          slug: true,
-          profile: { select: { location: true } },
-        },
-      },
-    },
+    select: publicListingSelect,
     orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
     take: limit + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -329,9 +348,18 @@ export async function listPublicNeeds(args: {
   const next = visible.length > limit ? visible[limit] : undefined;
 
   return {
-    items: visible.slice(0, limit),
+    items: visible.slice(0, limit).map(toPublicNeed),
     nextCursor: next?.id ?? null,
   };
+}
+
+export async function getPublicNeedById(args: { db: Db; id: string }) {
+  const need = await args.db.need.findFirst({
+    where: { id: args.id, status: "ACTIVE" },
+    select: publicListingSelect,
+  });
+
+  return need?.organization ? toPublicNeed(need) : null;
 }
 
 export async function getNeedById(args: { db: Db; id: string }) {

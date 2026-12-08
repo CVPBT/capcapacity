@@ -12,6 +12,7 @@ import {
   createOffer,
   getOfferById,
   getOfferForOrganization,
+  getPublicOfferById,
   listMineOffers,
   listPublicOffers,
   updateOffer,
@@ -105,7 +106,19 @@ export const offerRouter = router({
     )
     .query(({ ctx, input }) => listPublicOffers({ db: ctx.db, ...input })),
 
-  byId: protectedProcedure
+  publicById: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
-    .query(({ ctx, input }) => getOfferById({ db: ctx.db, id: input.id })),
+    .query(({ ctx, input }) =>
+      getPublicOfferById({ db: ctx.db, id: input.id }),
+    ),
+
+  // O detalhe completo exige contrato ativo: sem ele a resposta é apenas
+  // FORBIDDEN/CONTRACT_REQUIRED, nunca uma versão parcial do registo.
+  byId: organizationProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ ctx, input }) => {
+      await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+      return getOfferById({ db: ctx.db, id: input.id });
+    }),
 });

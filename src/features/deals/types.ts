@@ -182,6 +182,8 @@ export type Introduction = {
   direction: IntroductionDirection;
   /** Set once an accepted introduction has a deal room. */
   dealId: string | null;
+  /** True when the viewer's organization already left feedback. */
+  viewerFeedbackSubmitted: boolean;
 };
 
 export type Milestone = {

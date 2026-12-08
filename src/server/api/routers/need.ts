@@ -12,6 +12,7 @@ import {
   createNeed,
   getNeedById,
   getNeedForOrganization,
+  getPublicNeedById,
   listMineNeeds,
   listPublicNeeds,
   updateNeed,
@@ -103,7 +104,17 @@ export const needRouter = router({
     )
     .query(({ ctx, input }) => listPublicNeeds({ db: ctx.db, ...input })),
 
-  byId: protectedProcedure
+  publicById: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
-    .query(({ ctx, input }) => getNeedById({ db: ctx.db, id: input.id })),
+    .query(({ ctx, input }) => getPublicNeedById({ db: ctx.db, id: input.id })),
+
+  // O detalhe completo exige contrato ativo: sem ele a resposta é apenas
+  // FORBIDDEN/CONTRACT_REQUIRED, nunca uma versão parcial do registo.
+  byId: organizationProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .query(async ({ ctx, input }) => {
+      await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+      return getNeedById({ db: ctx.db, id: input.id });
+    }),
 });

@@ -710,6 +710,67 @@
       }
     }
   },
+  "Feedback": {
+    "dialog": {
+      "title": "Leave feedback",
+      "description": "Your review of {organization} is anonymous. Only the aggregate rating is public; the comment is private and used for moderation only.",
+      "cancel": "Cancel",
+      "submit": "Send feedback",
+      "submitting": "Sending…",
+      "optional": "optional",
+      "overallLabel": "Overall rating",
+      "overallRequired": "Choose a rating from 1 to 5.",
+      "ratingOption": "{value} out of 5",
+      "clearRating": "Clear",
+      "dimensionsHint": "You can rate specific dimensions. All are optional.",
+      "communicationLabel": "Communication",
+      "qualityLabel": "Quality",
+      "timelinessLabel": "Timeliness",
+      "wouldRecommendLabel": "Would you recommend this company?",
+      "wouldRecommendYes": "Yes",
+      "wouldRecommendNo": "No",
+      "wouldRecommendUndisclosed": "Prefer not to answer",
+      "commentLabel": "Private comment",
+      "commentPlaceholder": "What should the team know about this contact?",
+      "commentHint": "Up to 1000 characters. Not published; used for moderation only.",
+      "commentCounter": "{count}/1000"
+    },
+    "card": {
+      "leave": "Leave feedback",
+      "leaveLabel": "Leave feedback about {organization}",
+      "sent": "Feedback sent"
+    },
+    "pending": {
+      "title": "Pending feedback",
+      "body": "{count, plural, one {You have # accepted contact waiting for your feedback.} other {You have # accepted contacts waiting for your feedback.}}",
+      "cta": "View contacts"
+    },
+    "notices": {
+      "submitted": "Feedback sent. Thank you for sharing."
+    },
+    "company": {
+      "title": "Reputation",
+      "outOfFive": "out of 5",
+      "count": "{count, plural, =0 {No reviews} one {# review} other {# reviews}}",
+      "anonymousNote": "Anonymous, aggregated reviews. Comments are not published.",
+      "dimensions": {
+        "communication": "Communication",
+        "quality": "Quality",
+        "timeliness": "Timeliness"
+      },
+      "notEnoughTitle": "Not enough reviews",
+      "notEnoughBody": "Reputation is published once there are at least 3 reviews."
+    },
+    "errors": {
+      "BAD_REQUEST": "The request could not be processed. Check the data and try again.",
+      "CONFLICT": "This action is no longer available. Refresh the page and try again.",
+      "FORBIDDEN": "Your role does not allow this action.",
+      "NOT_FOUND": "Record not found or no longer available.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait a few minutes and try again.",
+      "UNAUTHORIZED": "Your session expired. Sign in again.",
+      "UNKNOWN": "Something went wrong. Try again."
+    }
+  },
   "Deals": {
     "common": {
       "you": "You",

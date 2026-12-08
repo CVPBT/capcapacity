@@ -2,7 +2,7 @@
 
 import { PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -11,13 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ListingSkeleton } from "@/features/listings/components/listing-skeleton";
 import { MarketListingRow } from "@/features/listings/components/market-listing-row";
-import {
-  asRecord,
-  distanceFor,
-  formatAttributeValue,
-  isEmpty,
-  isVerifiedListing,
-} from "@/features/listings/format";
+import { distanceFor, isVerifiedListing } from "@/features/listings/format";
 import { DEMO_MODE } from "@/lib/demo";
 import { trpc } from "@/lib/trpc/react";
 
@@ -31,11 +25,11 @@ type AttributeDefinition = {
 
 type ListingItem = {
   id: string;
+  kind: "offer" | "need";
   title: string;
-  description: string | null;
-  attributes: unknown;
-  createdAt: string | Date;
+  publishedAt: string | Date | null;
   category: {
+    id: string;
     name: string;
     slug: string;
     attributeDefinitions: AttributeDefinition[];
@@ -112,7 +106,6 @@ function matchPercent(id: string): number {
 
 export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const t = useTranslations("Public");
-  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -377,31 +370,16 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     );
   }
 
-  function formatValue(
-    definition: AttributeDefinition,
-    value: unknown,
-  ): string {
-    return formatAttributeValue({
-      dataType: definition.dataType,
-      unit: definition.unit,
-      value,
-      locale,
-      yes: t("yes"),
-      no: t("no"),
-    });
-  }
-
+  // Os cartões do mercado são sempre um resumo público: mostramos apenas os
+  // nomes/unidades dos atributos e mascaram os valores até haver contrato.
   function attributeChips(item: ListingItem) {
-    const attributes = asRecord(item.attributes);
-
-    return item.category.attributeDefinitions
-      .filter((definition) => !isEmpty(attributes[definition.key]))
-      .slice(0, 3)
-      .map((definition) => ({
-        key: definition.key,
-        label: definition.name,
-        value: formatValue(definition, attributes[definition.key]),
-      }));
+    return item.category.attributeDefinitions.slice(0, 3).map((definition) => ({
+      key: definition.key,
+      label: definition.unit
+        ? `${definition.name} (${definition.unit})`
+        : definition.name,
+      value: "•••",
+    }));
   }
 
   function renderFilterControls() {

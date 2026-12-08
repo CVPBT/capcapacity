@@ -50,10 +50,7 @@ export type SearchListingItem = {
   kind: SearchKind;
   id: string;
   title: string;
-  description: string | null;
-  attributes: unknown;
   publishedAt: Date | null;
-  createdAt: Date;
   category: {
     id: string;
     name: string;

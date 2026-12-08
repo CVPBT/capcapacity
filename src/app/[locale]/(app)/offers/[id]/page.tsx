@@ -6,9 +6,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ListingDetail, {
   type ListingDetailData,
 } from "@/features/listings/components/listing-detail";
+import LockedListingDetail from "@/features/listings/components/locked-listing-detail";
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { requireSession } from "@/server/auth/session";
+import { getPrisma } from "@/server/db/client";
+import { hasActiveContract } from "@/server/modules/contracts/service";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
@@ -17,6 +20,11 @@ type Props = {
 const loadOffer = cache(async (id: string) => {
   const caller = await createCaller();
   return caller.offer.byId({ id });
+});
+
+const loadPublicOffer = cache(async (id: string) => {
+  const caller = await createCaller();
+  return caller.offer.publicById({ id });
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -35,7 +43,22 @@ export default function OfferDetailPage({ params }: Props) {
 
 async function OfferContent({ params }: Props) {
   const { locale, id } = await params;
-  await requireSession(locale, `/offers/${id}`);
+  const session = await requireSession(locale, `/offers/${id}`);
+  const organizationId = session.session.activeOrganizationId;
+  const hasContract = organizationId
+    ? await hasActiveContract(getPrisma(), organizationId)
+    : false;
+
+  if (!hasContract) {
+    const offer = await loadPublicOffer(id);
+
+    if (!offer) {
+      notFound();
+    }
+
+    return <LockedListingDetail kind="offer" listing={offer} locale={locale} />;
+  }
+
   const caller = await createCaller();
   const offer = await loadOffer(id);
 

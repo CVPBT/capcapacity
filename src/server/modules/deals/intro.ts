@@ -23,6 +23,10 @@ import {
   InvalidStateTransitionError,
 } from "@/server/modules/deals/state";
 import {
+  getIntroductionFeedbackState,
+  type IntroductionFeedbackState,
+} from "@/server/modules/feedback/service";
+import {
   type ScoringDefinition,
   scorePair,
 } from "@/server/modules/matching/score";
@@ -82,6 +86,8 @@ export type IntroductionDto = {
   offer: { id: string; title: string } | null;
   need: { id: string; title: string } | null;
   dealId: string | null;
+  /** True when the viewer's organization already reviewed this contact. */
+  viewerFeedbackSubmitted: boolean;
   requestedByUserId: string;
   fromOrganization: PublicOrganization;
   toOrganization: PublicOrganization;
@@ -174,10 +180,14 @@ function toIntroductionDto(
   record: IntroductionRecord,
   organizationId: string,
   contracts: Map<string, ActiveContractSummary>,
+  feedbackState: Map<string, IntroductionFeedbackState> | null = null,
 ): IntroductionDto {
   const isFrom = record.fromOrganizationId === organizationId;
   const counterpart = isFrom ? record.toOrganization : record.fromOrganization;
   const status = effectiveStatus(record);
+  const viewerFeedbackSubmitted =
+    status === "ACCEPTED" &&
+    (feedbackState?.get(record.id)?.viewerSubmitted ?? false);
 
   return {
     id: record.id,
@@ -192,6 +202,7 @@ function toIntroductionDto(
       : null,
     need: record.need ? { id: record.need.id, title: record.need.title } : null,
     dealId: record.deal?.id ?? null,
+    viewerFeedbackSubmitted,
     requestedByUserId: record.requestedByUserId,
     fromOrganization: record.fromOrganization,
     toOrganization: record.toOrganization,
@@ -570,10 +581,17 @@ export async function listIntroductions(args: {
     orderBy: { createdAt: "desc" },
     take: MAX_LIST_SIZE,
   });
-  const contracts = await loadContracts(db, records);
+  const [contracts, feedbackState] = await Promise.all([
+    loadContracts(db, records),
+    getIntroductionFeedbackState(
+      db,
+      organizationId,
+      records.map((record) => record.id),
+    ),
+  ]);
 
   return records.map((record) =>
-    toIntroductionDto(record, organizationId, contracts),
+    toIntroductionDto(record, organizationId, contracts, feedbackState),
   );
 }
 
@@ -601,6 +619,9 @@ export async function getIntroduction(args: {
   }
 
   const contracts = await loadContracts(db, [record]);
+  const feedbackState = await getIntroductionFeedbackState(db, organizationId, [
+    record.id,
+  ]);
   const bothContracts =
     contracts.has(record.fromOrganizationId) &&
     contracts.has(record.toOrganizationId);
@@ -635,7 +656,7 @@ export async function getIntroduction(args: {
   );
 
   return {
-    ...toIntroductionDto(record, organizationId, contracts),
+    ...toIntroductionDto(record, organizationId, contracts, feedbackState),
     contact,
   };
 }

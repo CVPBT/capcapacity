@@ -9,7 +9,6 @@ import { Link } from "@/i18n/navigation";
 type ListingRowItem = {
   id: string;
   title: string;
-  description: string | null;
   category: { name: string };
   organization: {
     name: string;
@@ -44,6 +43,7 @@ export function MarketListingRow({
   distance = null,
 }: MarketListingRowProps) {
   const t = useTranslations("Public");
+  const tGate = useTranslations("Contracts.gate");
   const org = item.organization;
 
   return (
@@ -72,19 +72,14 @@ export function MarketListingRow({
             </Link>
           </h2>
 
-          {item.description ? (
-            <p className="mt-2 line-clamp-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
-              {item.description}
-            </p>
-          ) : null}
-
           {chips.length > 0 ? (
             <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-2 border-t border-border pt-3 text-xs">
               {chips.map((chip) => (
                 <div key={chip.key} className="min-w-0">
                   <dt className="text-muted-foreground">{chip.label}</dt>
                   <dd className="font-medium text-foreground tabular-nums">
-                    {chip.value}
+                    <span aria-hidden="true">{chip.value}</span>
+                    <span className="sr-only">{tGate("badge")}</span>
                   </dd>
                 </div>
               ))}

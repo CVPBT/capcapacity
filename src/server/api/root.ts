@@ -2,6 +2,7 @@ import { adminRouter } from "./routers/admin";
 import { categoryRouter } from "./routers/category";
 import { companyRouter } from "./routers/company";
 import { contractRouter } from "./routers/contract";
+import { feedbackRouter } from "./routers/feedback";
 import { introRouter } from "./routers/intro";
 import { matchRouter } from "./routers/match";
 import { meRouter } from "./routers/me";
@@ -23,6 +24,7 @@ export const appRouter = router({
   search: searchRouter,
   match: matchRouter,
   intro: introRouter,
+  feedback: feedbackRouter,
 });
 
 export type AppRouter = typeof appRouter;

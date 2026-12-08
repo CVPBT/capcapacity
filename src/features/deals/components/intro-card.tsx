@@ -15,6 +15,7 @@ import type {
   IntroductionStatus,
   OrganizationContractSummary,
 } from "@/features/deals/types";
+import { FeedbackDialog } from "@/features/feedback/components/feedback-dialog";
 import { trpc } from "@/lib/trpc/react";
 
 type BadgeVariant =
@@ -37,6 +38,7 @@ type Props = {
   viewerOrganizationId: string;
   onAccept: (id: string) => Promise<ActionResult>;
   onDecline: (id: string) => Promise<ActionResult>;
+  onFeedbackSubmitted: (introductionId: string) => void;
 };
 
 function IntroCard({
@@ -44,9 +46,11 @@ function IntroCard({
   viewerOrganizationId,
   onAccept,
   onDecline,
+  onFeedbackSubmitted,
 }: Props) {
   const t = useTranslations("Deals");
   const tIntroductions = useTranslations("Deals.introductions");
+  const tFeedback = useTranslations("Feedback");
   const locale = useLocale();
   const titleId = useId();
   const [acceptPending, setAcceptPending] = useState(false);
@@ -214,6 +218,22 @@ function IntroCard({
           {introduction.status === "accepted" ||
           introduction.status === "requested" ? (
             <IntroContact introduction={introduction} />
+          ) : null}
+
+          {introduction.status === "accepted" &&
+          introduction.contactRevealedAt ? (
+            introduction.viewerFeedbackSubmitted ? (
+              <p className="flex items-center gap-1.5 rounded-lg border border-success/25 bg-success-subtle p-3 text-xs font-semibold text-success">
+                <CircleCheck aria-hidden="true" className="size-3.5" />
+                {tFeedback("card.sent")}
+              </p>
+            ) : (
+              <FeedbackDialog
+                introductionId={introduction.id}
+                counterpartName={counterpart.name}
+                onSubmitted={() => onFeedbackSubmitted(introduction.id)}
+              />
+            )
           ) : null}
 
           <div className="flex flex-col gap-2">

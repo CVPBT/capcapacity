@@ -40,6 +40,7 @@ export type ServerIntroduction = {
   offer: { id: string; title: string } | null;
   need: { id: string; title: string } | null;
   dealId: string | null;
+  viewerFeedbackSubmitted?: boolean;
   requestedByUserId: string;
   fromOrganization: ServerOrganization;
   toOrganization: ServerOrganization;
@@ -306,6 +307,9 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
     updatedAt: iso(dto.updatedAt),
     direction: dto.direction,
     dealId: dto.dealId,
+    // Defensive: only accepted contacts can have feedback.
+    viewerFeedbackSubmitted:
+      dto.status === "ACCEPTED" && Boolean(dto.viewerFeedbackSubmitted),
   };
 }
 

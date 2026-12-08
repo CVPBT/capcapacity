@@ -3,18 +3,23 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { appRouter } from "@/server/api/root";
 import type { Context } from "@/server/api/trpc";
 import { getPrisma } from "@/server/db/client";
+import { acceptContract } from "@/server/modules/contracts/service";
 import { searchListings } from "@/server/modules/search/service";
 
 const db = getPrisma();
 const suffix = randomUUID().slice(0, 8);
 const createdOrganizationIds: string[] = [];
 const createdCategoryIds: string[] = [];
+const createdUserIds: string[] = [];
 
 let categoryId: string;
 let otherCategoryId: string;
 let organizationId: string;
 let otherOrganizationId: string;
 let needCategoryId: string;
+
+const contractUserId = randomUUID();
+const noContractUserId = randomUUID();
 
 const ids: Record<string, string> = {};
 
@@ -42,6 +47,36 @@ function authenticatedContext(): Context {
         locale: "pt",
       },
     } as unknown as Context["session"],
+  };
+}
+
+function organizationContext(args: {
+  organizationId: string;
+  userId: string;
+  role?: string;
+}): Context {
+  return {
+    db,
+    session: {
+      session: {
+        id: `session-${args.userId}`,
+        activeOrganizationId: args.organizationId,
+      },
+      user: {
+        id: args.userId,
+        email: `user-${args.userId}@test.local`,
+        name: "Search test",
+        emailVerified: true,
+        locale: "pt",
+      },
+    } as unknown as Context["session"],
+    headers: new Headers(),
+    locale: "pt",
+    activeOrganizationId: args.organizationId,
+    membership: {
+      id: `member-${args.userId}`,
+      role: args.role ?? "owner",
+    },
   };
 }
 
@@ -155,6 +190,49 @@ beforeAll(async () => {
   });
   createdOrganizationIds.push(otherOrganizationId);
 
+  // A organização A tem contrato ativo; a B serve para provar que `byId` fica
+  // bloqueado sem contrato. Os utilizadores existem para satisfazer a relação
+  // `acceptedByUserId` e a associação exigida pelo contexto autenticado.
+  await db.user.createMany({
+    data: [
+      {
+        id: contractUserId,
+        name: "Search contract user",
+        email: `search-contract-${suffix}@test.local`,
+      },
+      {
+        id: noContractUserId,
+        name: "Search no-contract user",
+        email: `search-no-contract-${suffix}@test.local`,
+      },
+    ],
+  });
+  createdUserIds.push(contractUserId, noContractUserId);
+
+  await db.member.createMany({
+    data: [
+      {
+        id: randomUUID(),
+        organizationId,
+        userId: contractUserId,
+        role: "owner",
+      },
+      {
+        id: randomUUID(),
+        organizationId: otherOrganizationId,
+        userId: noContractUserId,
+        role: "owner",
+      },
+    ],
+  });
+
+  await acceptContract({
+    db,
+    organizationId,
+    userId: contractUserId,
+    role: "owner",
+  });
+
   await createOffer({
     key: "frio1",
     title: "Câmara frigorífica 200 paletes",
@@ -220,6 +298,7 @@ afterAll(async () => {
     where: { id: { in: createdOrganizationIds } },
   });
   await db.category.deleteMany({ where: { id: { in: createdCategoryIds } } });
+  await db.user.deleteMany({ where: { id: { in: createdUserIds } } });
 });
 
 function titles(page: { items: Array<{ title: string }> }) {
@@ -368,6 +447,9 @@ describe("leitura reservada a utilizadores autenticados", () => {
     await expect(caller.offer.byId({ id: ids.frio1 })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+    await expect(
+      caller.offer.publicById({ id: ids.frio1 }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(caller.need.listPublic({ limit: 20 })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
@@ -375,12 +457,20 @@ describe("leitura reservada a utilizadores autenticados", () => {
       caller.need.byId({ id: ids.needActive }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(
+      caller.need.publicById({ id: ids.needActive }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(
       caller.company.bySlug({ slug: `search-a-${suffix}` }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   it("permite a consulta autenticada sem contactos nem metadata", async () => {
-    const caller = appRouter.createCaller(authenticatedContext());
+    const caller = appRouter.createCaller(
+      organizationContext({
+        organizationId,
+        userId: contractUserId,
+      }),
+    );
 
     const search = await caller.search.listings({
       kind: "offer",
@@ -398,6 +488,8 @@ describe("leitura reservada a utilizadores autenticados", () => {
     expect(search.items.length).toBeGreaterThan(0);
     expect(list.items.length).toBeGreaterThan(0);
     expect(detail?.id).toBe(ids.frio1);
+    expect(detail?.description).toBe("Armazenagem a -18 °C para congelados.");
+    expect(detail?.attributes).toEqual({ capacity: 100 });
     expect(needs.items.length).toBeGreaterThan(0);
     expect(needDetail?.id).toBe(ids.needActive);
     expect(company?.id).toBe(organizationId);
@@ -420,5 +512,88 @@ describe("leitura reservada a utilizadores autenticados", () => {
 
     expect(await caller.offer.byId({ id: ids.draft })).toBeNull();
     expect(company?.offers.map((offer) => offer.id)).not.toContain(ids.draft);
+  });
+});
+
+describe("detalhe completo exige contrato ativo", () => {
+  it("rejeita byId sem contrato com CONTRACT_REQUIRED", async () => {
+    const caller = appRouter.createCaller(
+      organizationContext({
+        organizationId: otherOrganizationId,
+        userId: noContractUserId,
+      }),
+    );
+
+    await expect(caller.offer.byId({ id: ids.frio1 })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "CONTRACT_REQUIRED",
+    });
+    await expect(
+      caller.need.byId({ id: ids.needActive }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "CONTRACT_REQUIRED",
+    });
+  });
+
+  it("publicById, listPublic e search devolvem apenas o resumo público", async () => {
+    const caller = appRouter.createCaller(
+      organizationContext({
+        organizationId: otherOrganizationId,
+        userId: noContractUserId,
+      }),
+    );
+
+    const offer = await caller.offer.publicById({ id: ids.frio1 });
+    const need = await caller.need.publicById({ id: ids.needActive });
+    const list = await caller.offer.listPublic({
+      categoryId,
+      limit: 50,
+    });
+    const needs = await caller.need.listPublic({
+      categoryId: needCategoryId,
+      limit: 50,
+    });
+    const search = await caller.search.listings({
+      kind: "offer",
+      q: "frigorifico",
+      limit: 20,
+    });
+
+    expect(offer).toMatchObject({
+      kind: "offer",
+      id: ids.frio1,
+      title: "Câmara frigorífica 200 paletes",
+      organization: {
+        name: "Empresa Pesquisa A",
+        slug: `search-a-${suffix}`,
+      },
+    });
+    expect(offer?.category.attributeDefinitions).toEqual([
+      expect.objectContaining({ key: "capacity", name: "Capacidade" }),
+    ]);
+    expect(need).toMatchObject({ kind: "need", id: ids.needActive });
+    expect(list.items.some((item) => item.id === ids.frio1)).toBe(true);
+    expect(needs.items.some((item) => item.id === ids.needActive)).toBe(true);
+    expect(search.items.length).toBeGreaterThan(0);
+    expect(await caller.offer.publicById({ id: ids.draft })).toBeNull();
+    expect(await caller.need.publicById({ id: ids.needDraft })).toBeNull();
+
+    const items = [offer, need, ...list.items, ...needs.items, ...search.items];
+
+    for (const item of items) {
+      expect(item).not.toHaveProperty("description");
+      expect(item).not.toHaveProperty("attributes");
+      expect(item).not.toHaveProperty("availabilityType");
+      expect(item).not.toHaveProperty("website");
+    }
+
+    const payload = JSON.stringify({ offer, need, list, needs, search });
+
+    expect(payload).not.toContain("Armazenagem a -18 °C");
+    expect(payload).not.toContain('"attributes"');
+    expect(payload).not.toContain('"description"');
+    expect(payload).not.toContain('"website"');
+    expect(payload).not.toContain('"capacity":100');
   });
 });

@@ -108,12 +108,14 @@ model Organization {
   needEmbeddings  NeedEmbedding[]
 
   // Deals geridos (Fase 1)
-  introductionsFrom Introduction[] @relation("IntroductionFromOrganization")
-  introductionsTo   Introduction[] @relation("IntroductionToOrganization")
-  dealsAsBuyer      Deal[]         @relation("DealBuyerOrganization")
-  dealsAsSupplier   Deal[]         @relation("DealSupplierOrganization")
-  reviewsAuthored   Review[]       @relation("ReviewAuthorOrganization")
-  reviewsReceived   Review[]       @relation("ReviewSubjectOrganization")
+  introductionsFrom Introduction[]        @relation("IntroductionFromOrganization")
+  introductionsTo   Introduction[]        @relation("IntroductionToOrganization")
+  dealsAsBuyer      Deal[]                @relation("DealBuyerOrganization")
+  dealsAsSupplier   Deal[]                @relation("DealSupplierOrganization")
+  reviewsAuthored   Review[]              @relation("ReviewAuthorOrganization")
+  reviewsReceived   Review[]              @relation("ReviewSubjectOrganization")
+  feedbackAuthored  OpportunityFeedback[] @relation("OpportunityFeedbackAuthorOrganization")
+  feedbackReceived  OpportunityFeedback[] @relation("OpportunityFeedbackSubjectOrganization")
 
   @@unique([slug])
   @@map("organization")
@@ -514,39 +516,40 @@ enum CommissionInvoiceStatus {
 }
 
 model Introduction {
-  id                        String             @id @default(cuid())
+  id                        String                @id @default(cuid())
   offerId                   String?
-  offer                     Offer?             @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  offer                     Offer?                @relation(fields: [offerId], references: [id], onDelete: Cascade)
   needId                    String?
-  need                      Need?              @relation(fields: [needId], references: [id], onDelete: Cascade)
+  need                      Need?                 @relation(fields: [needId], references: [id], onDelete: Cascade)
   /**
    * Listagem ativa do requerente usada para validar a correspondência.
    */
   requesterListingId        String?
   fromOrganizationId        String
-  fromOrganization          Organization       @relation("IntroductionFromOrganization", fields: [fromOrganizationId], references: [id], onDelete: Cascade)
+  fromOrganization          Organization          @relation("IntroductionFromOrganization", fields: [fromOrganizationId], references: [id], onDelete: Cascade)
   toOrganizationId          String
-  toOrganization            Organization       @relation("IntroductionToOrganization", fields: [toOrganizationId], references: [id], onDelete: Cascade)
+  toOrganization            Organization          @relation("IntroductionToOrganization", fields: [toOrganizationId], references: [id], onDelete: Cascade)
   requestedByUserId         String
   message                   String?
-  status                    IntroductionStatus @default(REQUESTED)
-  fromTermsAcceptedAt       DateTime?          @db.Timestamptz(3)
-  toTermsAcceptedAt         DateTime?          @db.Timestamptz(3)
+  status                    IntroductionStatus    @default(REQUESTED)
+  fromTermsAcceptedAt       DateTime?             @db.Timestamptz(3)
+  toTermsAcceptedAt         DateTime?             @db.Timestamptz(3)
   fromTermsVersion          String?
   toTermsVersion            String?
   // Reminder per request: the organization contract was already signed, this
   // only records that the sender confirmed they had read the terms again.
-  termsAcknowledgedAt       DateTime?          @db.Timestamptz(3)
+  termsAcknowledgedAt       DateTime?             @db.Timestamptz(3)
   termsAcknowledgedByUserId String?
-  contactRevealedAt         DateTime?          @db.Timestamptz(3)
-  expiresAt                 DateTime           @db.Timestamptz(3)
+  contactRevealedAt         DateTime?             @db.Timestamptz(3)
+  expiresAt                 DateTime              @db.Timestamptz(3)
   /**
    * Chave normalizada do par/listagens enquanto a introdução está ativa.
    */
-  activeKey                 String?            @unique
-  createdAt                 DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt                 DateTime           @updatedAt @db.Timestamptz(3)
+  activeKey                 String?               @unique
+  createdAt                 DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime              @updatedAt @db.Timestamptz(3)
   deal                      Deal?
+  feedback                  OpportunityFeedback[]
 
   @@index([fromOrganizationId, status, createdAt(sort: Desc)])
   @@index([toOrganizationId, status, createdAt(sort: Desc)])
@@ -645,6 +648,33 @@ model Review {
   @@index([subjectOrganizationId, publishedAt(sort: Desc)])
   @@index([authorOrganizationId])
   @@map("reviews")
+}
+
+// Feedback pós-contacto (Fase 1 simplificada, sem deal room).
+//
+// Cada parte de uma introdução aceite pode avaliar a contraparte uma única
+// vez. O autor é guardado para unicidade e moderação, nunca é devolvido nas
+// respostas públicas. O comentário é privado e também não é publicado.
+model OpportunityFeedback {
+  id                    String       @id @default(cuid())
+  introductionId        String
+  introduction          Introduction @relation(fields: [introductionId], references: [id], onDelete: Cascade)
+  authorOrganizationId  String
+  authorOrganization    Organization @relation("OpportunityFeedbackAuthorOrganization", fields: [authorOrganizationId], references: [id], onDelete: Cascade)
+  subjectOrganizationId String
+  subjectOrganization   Organization @relation("OpportunityFeedbackSubjectOrganization", fields: [subjectOrganizationId], references: [id], onDelete: Cascade)
+  overall               Int
+  communication         Int?
+  quality               Int?
+  timeliness            Int?
+  wouldRecommend        Boolean?
+  comment               String?
+  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([introductionId, authorOrganizationId])
+  @@index([subjectOrganizationId, createdAt(sort: Desc)])
+  @@map("opportunity_feedback")
 }
 
 model CommissionInvoice {

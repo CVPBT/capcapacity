@@ -27,6 +27,48 @@ export type UpdateListingInput = Partial<CreateListingInput>;
 
 type Db = PrismaClient;
 
+// Projeção pública: o mercado só pode mostrar o resumo da listagem. Descrição,
+// valores dos atributos, disponibilidade, website e descrição da empresa ficam
+// reservados a quem tem contrato ativo (ver `getOfferById`).
+const publicListingSelect = {
+  id: true,
+  title: true,
+  publishedAt: true,
+  category: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      attributeDefinitions: {
+        select: {
+          key: true,
+          name: true,
+          dataType: true,
+          unit: true,
+          isRequired: true,
+        },
+      },
+    },
+  },
+  organization: {
+    select: {
+      name: true,
+      slug: true,
+      profile: { select: { location: true } },
+    },
+  },
+} as const satisfies Prisma.OfferSelect;
+
+type PublicOfferRow = Prisma.OfferGetPayload<{
+  select: typeof publicListingSelect;
+}>;
+
+export type PublicOffer = PublicOfferRow & { kind: "offer" };
+
+function toPublicOffer(row: PublicOfferRow): PublicOffer {
+  return { kind: "offer", ...row };
+}
+
 function assertCanWrite(role: string) {
   assertRole(role, ["owner", "admin", "member"]);
 }
@@ -296,30 +338,7 @@ export async function listPublicOffers(args: {
 
   const items = await db.offer.findMany({
     where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
-    include: {
-      category: {
-        select: {
-          name: true,
-          slug: true,
-          attributeDefinitions: {
-            select: {
-              key: true,
-              name: true,
-              dataType: true,
-              unit: true,
-              isRequired: true,
-            },
-          },
-        },
-      },
-      organization: {
-        select: {
-          name: true,
-          slug: true,
-          profile: { select: { location: true } },
-        },
-      },
-    },
+    select: publicListingSelect,
     orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
     take: limit + 1,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -329,9 +348,18 @@ export async function listPublicOffers(args: {
   const next = visible.length > limit ? visible[limit] : undefined;
 
   return {
-    items: visible.slice(0, limit),
+    items: visible.slice(0, limit).map(toPublicOffer),
     nextCursor: next?.id ?? null,
   };
+}
+
+export async function getPublicOfferById(args: { db: Db; id: string }) {
+  const offer = await args.db.offer.findFirst({
+    where: { id: args.id, status: "ACTIVE" },
+    select: publicListingSelect,
+  });
+
+  return offer?.organization ? toPublicOffer(offer) : null;
 }
 
 export async function getOfferById(args: { db: Db; id: string }) {

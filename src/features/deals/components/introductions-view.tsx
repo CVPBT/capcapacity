@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "cn";
-import { Lock, Radar } from "lucide-react";
+import { Lock, MessageSquareText, Radar } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { IntroList } from "@/features/deals/components/intro-list";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { toIntroduction } from "@/features/deals/presenters";
@@ -35,6 +35,7 @@ function IntroductionsView({
 }: Props) {
   const t = useTranslations("Deals.introductions");
   const tDeals = useTranslations("Deals");
+  const tFeedback = useTranslations("Feedback");
   const utils = trpc.useUtils();
   const acceptIntroduction = trpc.intro.accept.useMutation();
   const declineIntroductionMutation = trpc.intro.decline.useMutation();
@@ -59,6 +60,13 @@ function IntroductionsView({
     folder === "in_progress"
       ? item.status === "accepted"
       : item.direction === folder && item.status !== "accepted",
+  );
+
+  const pendingFeedback = introductions.filter(
+    (item) =>
+      item.status === "accepted" &&
+      item.contactRevealedAt !== null &&
+      !item.viewerFeedbackSubmitted,
   );
 
   function replaceIntroduction(updated: Introduction) {
@@ -108,6 +116,21 @@ function IntroductionsView({
     } catch (error) {
       return actionError(error, tDeals);
     }
+  }
+
+  function markFeedbackSubmitted(introductionId: string) {
+    setIntroductions((current) =>
+      current.map((item) =>
+        item.id === introductionId
+          ? { ...item, viewerFeedbackSubmitted: true }
+          : item,
+      ),
+    );
+    setNotice({ kind: "success", message: tFeedback("notices.submitted") });
+    void Promise.all([
+      utils.feedback.pending.invalidate(),
+      utils.feedback.companySummary.invalidate(),
+    ]);
   }
 
   return (
@@ -171,12 +194,43 @@ function IntroductionsView({
         </output>
       ) : null}
 
+      {pendingFeedback.length > 0 ? (
+        <section
+          aria-label={tFeedback("pending.title")}
+          className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-subtle p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3">
+            <MessageSquareText
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-warning"
+            />
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                {tFeedback("pending.title")}
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-foreground/80">
+                {tFeedback("pending.body", { count: pendingFeedback.length })}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setFolder("in_progress")}
+          >
+            {tFeedback("pending.cta")}
+          </Button>
+        </section>
+      ) : null}
+
       <IntroList
         introductions={visibleIntroductions}
         folder={folder}
         viewerOrganizationId={currentOrganization.id}
         onAccept={accept}
         onDecline={decline}
+        onFeedbackSubmitted={markFeedbackSubmitted}
       />
     </div>
   );

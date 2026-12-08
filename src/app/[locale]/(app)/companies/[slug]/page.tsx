@@ -5,6 +5,7 @@ import {
   LockKeyhole,
   MapPin,
   ShieldCheck,
+  Star,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -24,7 +25,17 @@ type Props = {
 
 const loadCompany = cache(async (slug: string) => {
   const caller = await createCaller();
-  return caller.company.bySlug({ slug });
+  const company = await caller.company.bySlug({ slug });
+
+  if (!company) {
+    return null;
+  }
+
+  const feedback = await caller.feedback.companySummary({
+    organizationId: company.id,
+  });
+
+  return { company, feedback };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -47,11 +58,37 @@ async function CompanyContent({ params }: Props) {
   const { locale, slug } = await params;
   await requireSession(locale, `/companies/${slug}`);
   const t = await getTranslations("Public");
-  const company = await loadCompany(slug);
+  const tFeedback = await getTranslations("Feedback");
+  const loaded = await loadCompany(slug);
 
-  if (!company) {
+  if (!loaded) {
     notFound();
   }
+
+  const { company, feedback } = loaded;
+  const ratingFormat = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const dimensions = [
+    {
+      key: "communication",
+      label: tFeedback("company.dimensions.communication"),
+      value: feedback.dimensions.communication,
+    },
+    {
+      key: "quality",
+      label: tFeedback("company.dimensions.quality"),
+      value: feedback.dimensions.quality,
+    },
+    {
+      key: "timeliness",
+      label: tFeedback("company.dimensions.timeliness"),
+      value: feedback.dimensions.timeliness,
+    },
+  ].flatMap((dimension) =>
+    dimension.value === null ? [] : [{ ...dimension, value: dimension.value }],
+  );
 
   const contactHref = `/matches?company=${company.slug}`;
 
@@ -109,24 +146,91 @@ async function CompanyContent({ params }: Props) {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3 border border-border border-t-2 border-t-primary bg-surface p-5">
-          <div className="flex items-center gap-2">
-            <LockKeyhole
-              aria-hidden="true"
-              className="size-4 text-muted-foreground"
-            />
-            <p className="text-sm font-semibold">{t("contactLockedTitle")}</p>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 border border-border border-t-2 border-t-primary bg-surface p-5">
+            <div className="flex items-center gap-2">
+              <LockKeyhole
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              <p className="text-sm font-semibold">{t("contactLockedTitle")}</p>
+            </div>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t("contactLockedBody")}
+            </p>
+            <Link
+              href={contactHref}
+              className="mt-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("contactLockedCta")}
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Link>
           </div>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t("contactLockedBody")}
-          </p>
-          <Link
-            href={contactHref}
-            className="mt-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+
+          <section
+            aria-labelledby="company-reputation-title"
+            className="border border-border bg-surface p-5"
           >
-            {t("contactLockedCta")}
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          </Link>
+            <div className="flex items-center gap-2">
+              <Star
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              <h2
+                id="company-reputation-title"
+                className="text-sm font-semibold"
+              >
+                {tFeedback("company.title")}
+              </h2>
+            </div>
+
+            {feedback.published && feedback.averageOverall !== null ? (
+              <div className="mt-3 flex flex-col gap-3">
+                <div className="flex items-baseline gap-2">
+                  <p className="font-heading text-3xl font-semibold tabular-nums">
+                    {ratingFormat.format(feedback.averageOverall)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {tFeedback("company.outOfFive")}
+                  </p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {tFeedback("company.count", { count: feedback.count })}
+                </p>
+
+                {dimensions.length > 0 ? (
+                  <dl className="flex flex-col gap-1.5 border-t border-border pt-3 text-xs">
+                    {dimensions.map((dimension) => (
+                      <div
+                        key={dimension.key}
+                        className="flex items-center justify-between gap-3"
+                      >
+                        <dt className="text-muted-foreground">
+                          {dimension.label}
+                        </dt>
+                        <dd className="font-medium tabular-nums">
+                          {ratingFormat.format(dimension.value)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+
+                <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
+                  {tFeedback("company.anonymousNote")}
+                </p>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-col gap-1">
+                <p className="text-sm font-medium">
+                  {tFeedback("company.notEnoughTitle")}
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {tFeedback("company.notEnoughBody")}
+                </p>
+              </div>
+            )}
+          </section>
         </div>
       </header>
 
