@@ -552,24 +552,7 @@ describe("desempate por região", () => {
     });
     const byNeed = new Map(matches.map((match) => [match.needId, match]));
 
-    expect(byNeed.get(sameNeed.id)?.explanation.region).toEqual({
-      offerRegion: "PT-03",
-      needRegion: "PT-03",
-      sameRegion: true,
-      bonus: 0.03,
-    });
-    expect(byNeed.get(otherNeed.id)?.explanation.region).toEqual({
-      offerRegion: "PT-03",
-      needRegion: "PT-11",
-      sameRegion: false,
-      bonus: 0,
-    });
-    expect(byNeed.get(unknownNeed.id)?.explanation.region).toEqual({
-      offerRegion: "PT-03",
-      needRegion: null,
-      sameRegion: null,
-      bonus: 0,
-    });
+    expect(byNeed.get(sameNeed.id)?.explanation).not.toHaveProperty("region");
     expect(byNeed.get(sameNeed.id)?.compatibilityScore).toBe(
       byNeed.get(otherNeed.id)?.compatibilityScore,
     );

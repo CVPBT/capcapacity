@@ -5,6 +5,7 @@ import { loadEmbeddingVectors } from "@/server/modules/embeddings/vectors";
 import { isMatchingSemanticEnabled } from "./config";
 import {
   type MatchExplanation,
+  type MatchScore,
   type ScoringDefinition,
   scorePair,
 } from "./score";
@@ -34,6 +35,12 @@ export type MatchIntroduction = {
   dealId: string | null;
 };
 
+/**
+ * Explicação pública do matching. A região continua a influenciar o
+ * `rankingScore` internamente, mas os códigos ISO não fazem parte do payload.
+ */
+export type MatchPublicExplanation = Omit<MatchExplanation, "region">;
+
 export type MatchItem = {
   id: string;
   offerId: string;
@@ -62,7 +69,7 @@ export type MatchItem = {
   rankingScore: number;
   /** Desempate semântico opcional (`MATCHING_SEMANTIC_ENABLED`). */
   semanticScore?: number | null;
-  explanation: MatchExplanation;
+  explanation: MatchPublicExplanation;
   contact: ProtectedContact | null;
   /** Introdução já existente para este par, se houver. */
   introduction?: MatchIntroduction | null;
@@ -149,6 +156,16 @@ function publicOrganization(organization: {
     country: normalizeCountry(metadata.country),
     certifications: normalizeCertifications(metadata.certifications),
   };
+}
+
+function toPublicScore(score: MatchScore) {
+  const { explanation, ...scores } = score;
+  const { region: _region, ...publicExplanation } = explanation;
+
+  // A região é usada no ranking, mas nunca sai no DTO público.
+  void _region;
+
+  return { ...scores, explanation: publicExplanation };
 }
 
 // Estado da introdução por par, para a UI não voltar a oferecer o CTA depois
@@ -395,7 +412,7 @@ export async function listMatches(args: {
           organization: publicOrganization(need.organization),
         },
         contact: null,
-        ...score,
+        ...toPublicScore(score),
       });
     }
   }
@@ -448,7 +465,7 @@ export async function listMatches(args: {
           organization: publicOrganization(offer.organization),
         },
         contact: null,
-        ...score,
+        ...toPublicScore(score),
       });
     }
   }

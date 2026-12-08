@@ -204,4 +204,39 @@ describe("scorePair", () => {
     expect(result?.rankingScore).toBe(0.7);
     expect(result?.explanation.rankingScore).toBe(0.7);
   });
+
+  it("usa a região apenas como desempate interno do ranking", () => {
+    const offer = {
+      attributes: {
+        productionType: "CNC",
+        materials: ["aço"],
+        monthlyCapacity: 12000,
+      },
+      region: "PT-03",
+    };
+    const sameRegion = scorePair(
+      offer,
+      { ...offer, region: "PT-03" },
+      definitions,
+    );
+    const otherRegion = scorePair(
+      offer,
+      { ...offer, region: "PT-11" },
+      definitions,
+    );
+
+    expect(sameRegion?.compatibilityScore).toBe(
+      otherRegion?.compatibilityScore,
+    );
+    expect(sameRegion?.rankingScore).toBeCloseTo(
+      (otherRegion?.rankingScore ?? 0) + 0.03,
+      3,
+    );
+    expect(sameRegion?.explanation.region).toEqual({
+      offerRegion: "PT-03",
+      needRegion: "PT-03",
+      sameRegion: true,
+      bonus: 0.03,
+    });
+  });
 });

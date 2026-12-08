@@ -78,12 +78,6 @@ type MatchItem = {
       status: "match" | "partial" | "mismatch" | "unknown";
       required: boolean;
     }>;
-    region: {
-      offerRegion: string | null;
-      needRegion: string | null;
-      sameRegion: boolean | null;
-      bonus: number;
-    };
   };
 };
 
