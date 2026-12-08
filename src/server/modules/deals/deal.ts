@@ -9,7 +9,6 @@ import {
 import type { ProtectedContact } from "@/server/modules/contacts/parse";
 import {
   assertCanWriteManagedDeals,
-  assertManagedDealsEnabled,
   type DealPartyRole,
   dealRoleForOrganization,
 } from "@/server/modules/deals/access";
@@ -18,7 +17,6 @@ import {
   CommissionError,
   calculateCommission,
 } from "@/server/modules/deals/commission";
-import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 import {
   canRevealContact,
   organizationContact,
@@ -400,15 +398,13 @@ async function toDetail(
 
   let contact: ProtectedContact | null = null;
 
-  if (organizationId && myRole) {
-    if (isManagedDealsEnabled() && canRevealContact(record.introduction)) {
-      const counterpart = counterpartOf(record, myRole);
-      const organization = await db.organization.findUnique({
-        where: { id: counterpart.id },
-        select: { metadata: true },
-      });
-      contact = organizationContact(organization?.metadata ?? null);
-    }
+  if (organizationId && myRole && canRevealContact(record.introduction)) {
+    const counterpart = counterpartOf(record, myRole);
+    const organization = await db.organization.findUnique({
+      where: { id: counterpart.id },
+      select: { metadata: true },
+    });
+    contact = organizationContact(organization?.metadata ?? null);
   }
 
   return {
@@ -517,7 +513,6 @@ export async function createDeal(args: {
   input: CreateDealInput;
 }): Promise<DealDetailDto> {
   const { db, organizationId, userId, role, input } = args;
-  assertManagedDealsEnabled();
   assertCanWriteManagedDeals(role);
   assertManagedDealTermsAccepted(input);
 

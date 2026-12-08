@@ -12,7 +12,6 @@ import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { requireSession } from "@/server/auth/session";
-import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 
 type Props = {
   params: Promise<{ locale: string; id: string }>;
@@ -51,10 +50,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DealPage({ params }: Props) {
   const { locale, id } = await params;
   const session = await requireSession(locale);
-
-  if (!isManagedDealsEnabled()) {
-    notFound();
-  }
 
   if (!session.session.activeOrganizationId) {
     notFound();

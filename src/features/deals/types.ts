@@ -127,7 +127,7 @@ export type DealTerms = {
   policy: CommissionPolicy;
 };
 
-/** Server action result used by the match CTA to avoid reading the flag client-side. */
+/** Server action result used by the match CTA to load the terms server-side. */
 export type ManagedDealsContext = {
   enabled: boolean;
   terms: DealTerms | null;

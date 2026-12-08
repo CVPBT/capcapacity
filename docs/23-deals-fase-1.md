@@ -106,15 +106,15 @@ Regras:
 
 - Só as duas organizações do deal (e admin) acedem.
 - `intro.accept` só revela contacto quando **ambas** aceitaram.
-- Nenhuma listagem/match devolve contactos quando `MANAGED_DEALS_ENABLED=true`.
+- Nenhuma listagem/match devolve contactos; o contacto só é revelado por `intro.get`/`deal.get` depois de ambas as aceitações.
 - Transições de estado validadas no servidor.
 - Todas as mutações relevantes criam `DealEvent`.
 
 ---
 
-## 4. Feature flag
+## 4. Fluxo sempre ativo
 
-`MANAGED_DEALS_ENABLED=true` (env) para o piloto. Quando desligada, o comportamento atual mantém-se. A flag deve ser lida no servidor e nunca enviada para o cliente.
+O fluxo de introduções/deals geridos e o gate de contactos estão sempre ativos: já não existe feature flag. Os contactos nunca são devolvidos diretamente pelo matching nem por listagens; ficam ocultos até à aceitação mútua da introdução e só são expostos por `intro.get`/`deal.get`.
 
 ---
 
@@ -168,7 +168,7 @@ Regras:
 - [ ] Auditoria de contactos/aceitações/pagamentos.
 - [ ] Testes de autorização e de fuga de contactos.
 - [ ] `tsc` e Biome passam nos ficheiros alterados.
-- [ ] Feature flag permite desligar o fluxo.
+- [ ] Fluxo gerido e gate de contactos sempre ativos.
 
 ---
 
@@ -186,12 +186,12 @@ Regras:
 
 ## 9. Blockers de integração (auditoria 24)
 
-Antes de ligar a UI mock ao servidor ou de ativar a flag:
+Antes de ligar a UI mock ao servidor:
 
 1. **Contacto fora do contrato de UI**: remover `contact` de `IntroRequestTarget` e tornar `Introduction.contact` opcional; nunca guardar contacto em estado de pedido pendente.
 2. **`intro.request`**: exigir match válido e `acceptTerms`/`termsVersion` explícitos; limitar spam por organização/par.
 3. **`intro.message`**: não mostrar ao destinatário antes da aceitação; redigir/detectar contactos.
-4. **Flag fail-closed**: separar o gate de contactos do fluxo de deals; desligar a flag não pode reabrir contactos de intros pendentes/recusadas.
+4. **Gate de contactos fail-closed**: o gate é independente de qualquer flag; introduções pendentes/recusadas nunca reabrem contactos.
 5. **Review**: apenas em `COMPLETED`, uma por lado; `publishedAt` explícito.
 6. **Retenção**: remover cascatas de organização/listagem sobre deals/eventos/faturas; usar `Restrict`/`SetNull` e snapshots.
 7. **Cache**: `queryClient.clear()` no sign-out/mudança de organização; `Cache-Control: no-store` em dados autenticados.

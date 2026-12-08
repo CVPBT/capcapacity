@@ -3,7 +3,7 @@
 import { getManagedDealsContext } from "@/features/deals/actions";
 import type { ManagedDealsContext } from "@/features/deals/types";
 
-// A flag e a versão dos termos são globais ao processo, não ao utilizador.
+// A versão dos termos é global ao processo, não ao utilizador.
 // Uma única chamada por separador evita uma server action por cartão de match.
 let cached: Promise<ManagedDealsContext> | null = null;
 

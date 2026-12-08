@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
 import ActivateCompany from "@/features/company/components/activate-company";
@@ -15,7 +15,6 @@ import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
 import { requireSession } from "@/server/auth/session";
-import { isManagedDealsEnabled } from "@/server/modules/deals/config";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -37,11 +36,6 @@ export default async function CompanyIntroductionsPage({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations("Deals.introductions");
   const session = await requireSession(locale);
-
-  // A flag é lida apenas no servidor. Desligada, o fluxo não é exposto.
-  if (!isManagedDealsEnabled()) {
-    notFound();
-  }
 
   if (!session.session.activeOrganizationId) {
     const organizations = await auth.api.listOrganizations({

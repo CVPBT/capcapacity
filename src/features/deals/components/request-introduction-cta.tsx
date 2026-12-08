@@ -22,9 +22,9 @@ type Props = {
 };
 
 /**
- * CTA dos deals geridos no cartão de match. A flag é lida no servidor por uma
- * Server Action; quando está desligada o componente não renderiza nada e o
- * fluxo legado de contacto direto mantém-se intacto.
+ * CTA dos deals geridos no cartão de match. O contexto (termos e
+ * disponibilidade) é lido no servidor por uma Server Action; sem sessão ou
+ * organização ativa o componente não renderiza nada.
  */
 function RequestIntroductionCta({ ownListing, target }: Props) {
   const t = useTranslations("Deals");

@@ -5,11 +5,7 @@ import type {
   PrismaClient,
 } from "@/generated/prisma/client";
 import type { ProtectedContact } from "@/server/modules/contacts/parse";
-import {
-  assertCanWriteManagedDeals,
-  assertManagedDealsEnabled,
-} from "@/server/modules/deals/access";
-import { isManagedDealsEnabled } from "@/server/modules/deals/config";
+import { assertCanWriteManagedDeals } from "@/server/modules/deals/access";
 import {
   canRevealContact,
   organizationContact,
@@ -178,7 +174,7 @@ async function contactForIntroduction(
   record: IntroductionRecord,
   organizationId: string,
 ): Promise<ProtectedContact | null> {
-  if (!isManagedDealsEnabled() || !canRevealContact(record)) {
+  if (!canRevealContact(record)) {
     return null;
   }
 
@@ -300,7 +296,6 @@ export async function requestIntroduction(args: {
   };
 }): Promise<IntroductionDto> {
   const { db, organizationId, userId, role, input } = args;
-  assertManagedDealsEnabled();
   assertCanWriteManagedDeals(role);
   assertManagedDealTermsAccepted(input);
 

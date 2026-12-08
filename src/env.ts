@@ -50,11 +50,6 @@ const schema = z.object({
   // Enforcement de verificação (D35). Por omissão: ligado em produção,
   // desligado em dev/test. `true`/`false` sobrepõem-se ao default.
   REQUIRE_EMAIL_VERIFICATION: booleanFlagSchema.optional(),
-
-  // Fluxo de introduções/deals geridos (Fase 1). Desligado por omissão;
-  // quando ligado, os contactos deixam de ser devolvidos diretamente pelo
-  // matching e passam pelo gate de introdução.
-  MANAGED_DEALS_ENABLED: booleanFlagSchema.optional(),
 });
 
 export type Env = z.infer<typeof schema>;

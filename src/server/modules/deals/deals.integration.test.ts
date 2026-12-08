@@ -14,7 +14,6 @@ let categoryId: string;
 
 const ADMIN_EMAIL = "admin-deals-fase1@test.local";
 const originalAdminEmails = process.env.ADMIN_EMAILS;
-const originalManagedDeals = process.env.MANAGED_DEALS_ENABLED;
 
 const TERMS = {
   acceptTerms: true,
@@ -171,7 +170,6 @@ async function acceptedIntroduction(args: {
 
 beforeAll(async () => {
   process.env.ADMIN_EMAILS = ADMIN_EMAIL;
-  process.env.MANAGED_DEALS_ENABLED = "true";
 
   const category = await db.category.create({
     data: {
@@ -244,12 +242,6 @@ afterAll(async () => {
     delete process.env.ADMIN_EMAILS;
   } else {
     process.env.ADMIN_EMAILS = originalAdminEmails;
-  }
-
-  if (originalManagedDeals === undefined) {
-    delete process.env.MANAGED_DEALS_ENABLED;
-  } else {
-    process.env.MANAGED_DEALS_ENABLED = originalManagedDeals;
   }
 });
 
@@ -357,42 +349,24 @@ describe("introduções e contactos", () => {
       supplierCaller.intro.decline({ id: introduction.id }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
 
-    // Gate sticky: mesmo com a flag desligada, o par com introdução não volta
-    // a expor contacto; um par sem introdução mantém o comportamento legado.
-    process.env.MANAGED_DEALS_ENABLED = "false";
-
-    try {
-      const legacyMatches = await listMatches({
-        db,
-        organizationId: buyer.id,
-        scope: "needs",
-      });
-      const gatedPair = legacyMatches.find(
-        (match) => match.offerId === offer.id,
-      );
-      const openPair = legacyMatches.find(
-        (match) => match.offerId === otherOffer.id,
-      );
-
-      expect(gatedPair?.contact).toBeNull();
-      expect(openPair?.contact).toEqual(otherSupplier.contact);
-      expect(gatedPair?.counterpart.organization).not.toHaveProperty(
-        "metadata",
-      );
-    } finally {
-      process.env.MANAGED_DEALS_ENABLED = "true";
-    }
-
-    // Com a flag ligada todos os pares ficam sem contacto.
-    const managedMatches = await listMatches({
+    // Todos os pares ficam sem contacto no matching, incluindo os que não têm
+    // introdução. O contacto só é devolvido por intro.get/deal.get depois da
+    // aceitação mútua.
+    const matches = await listMatches({
       db,
       organizationId: buyer.id,
       scope: "needs",
     });
+    const gatedPair = matches.find((match) => match.offerId === offer.id);
+    const openPair = matches.find((match) => match.offerId === otherOffer.id);
 
-    expect(
-      managedMatches.find((match) => match.offerId === otherOffer.id)?.contact,
-    ).toBeNull();
+    expect(gatedPair?.contact).toBeNull();
+    expect(openPair?.contact).toBeNull();
+    expect(gatedPair?.counterpart.organization).not.toHaveProperty("metadata");
+    expect(openPair?.counterpart.organization).not.toHaveProperty("metadata");
+    expect(JSON.stringify(matches)).not.toContain(supplier.contact.email);
+    expect(JSON.stringify(matches)).not.toContain(otherSupplier.contact.email);
+
     // A listagem de necessidade foi usada para validar o match.
     expect(need.id).toBeTruthy();
   });
@@ -462,21 +436,15 @@ describe("introduções e contactos", () => {
     expect(declined.contactRevealedAt).toBeNull();
 
     // Mesmo recusada, a introdução mantém o gate de contacto do par.
-    process.env.MANAGED_DEALS_ENABLED = "false";
+    const matches = await listMatches({
+      db,
+      organizationId: buyer.id,
+      scope: "needs",
+    });
 
-    try {
-      const matches = await listMatches({
-        db,
-        organizationId: buyer.id,
-        scope: "needs",
-      });
-
-      expect(
-        matches.find((match) => match.offerId === offer.id)?.contact,
-      ).toBeNull();
-    } finally {
-      process.env.MANAGED_DEALS_ENABLED = "true";
-    }
+    expect(
+      matches.find((match) => match.offerId === offer.id)?.contact,
+    ).toBeNull();
 
     // Recusar liberta a chave ativa, permitindo um novo pedido.
     const retry = await requestIntroduction(buyerCaller, { offerId: offer.id });
@@ -507,56 +475,6 @@ describe("introduções e contactos", () => {
     await expect(
       requestIntroduction(buyerCaller, { offerId: offer.id }),
     ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
-  });
-
-  it("desliga novos pedidos e deals, mantendo leituras e contactos já revelados", async () => {
-    const buyer = await createOrganization("Flag Buyer");
-    const supplier = await createOrganization("Flag Supplier");
-    const offer = await createOffer(supplier, "Oferta com flag");
-
-    await createNeed(buyer, "Necessidade com flag");
-
-    const { buyer: buyerCaller, introduction } = await acceptedIntroduction({
-      buyer,
-      supplier,
-      offerId: offer.id,
-    });
-
-    const deal = await buyerCaller.deal.create({
-      introductionId: introduction.id,
-      title: "Negócio com flag",
-      amount: "1000",
-      ...TERMS,
-    });
-
-    process.env.MANAGED_DEALS_ENABLED = "false";
-
-    try {
-      await expect(
-        requestIntroduction(buyerCaller, { offerId: offer.id }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
-
-      await expect(
-        buyerCaller.deal.create({
-          introductionId: introduction.id,
-          title: "Negócio bloqueado pela flag",
-          amount: "1000",
-          ...TERMS,
-        }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
-
-      const introWhileDisabled = await buyerCaller.intro.get({
-        id: introduction.id,
-      });
-      const dealWhileDisabled = await buyerCaller.deal.get({ id: deal.id });
-
-      // Leituras continuam a funcionar, mas a flag desligada não devolve
-      // contacto (fail closed).
-      expect(introWhileDisabled.contact).toBeNull();
-      expect(dealWhileDisabled.contact).toBeNull();
-    } finally {
-      process.env.MANAGED_DEALS_ENABLED = "true";
-    }
   });
 });
 

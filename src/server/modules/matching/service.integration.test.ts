@@ -142,7 +142,7 @@ afterAll(async () => {
 });
 
 describe("contactos nas correspondências", () => {
-  it("devolve o contacto da contraparte em cada lado do par", async () => {
+  it("nunca devolve o contacto da contraparte, em nenhum lado do par", async () => {
     const orgA = await createOrganization("Empresa A", {
       name: "Contacto A",
       email: "a@example.com",
@@ -169,14 +169,11 @@ describe("contactos nas correspondências", () => {
     );
 
     expect(pairA).toBeDefined();
-    expect(pairA?.contact).toEqual({
-      name: "Contacto B",
-      email: "b@example.com",
-      phone: "910000002",
-    });
+    expect(pairA?.contact).toBeNull();
     expect(pairA?.counterpart.organization).not.toHaveProperty("metadata");
     expect(pairA?.counterpart.organization).not.toHaveProperty("profile");
     expect(pairA?.counterpart.organization.location).toBe("Porto, Portugal");
+    expect(JSON.stringify(matchesA)).not.toContain("b@example.com");
 
     const matchesB = await listMatches({
       db,
@@ -188,11 +185,8 @@ describe("contactos nas correspondências", () => {
     );
 
     expect(pairB).toBeDefined();
-    expect(pairB?.contact).toEqual({
-      name: "Contacto A",
-      email: "a@example.com",
-      phone: "910000001",
-    });
+    expect(pairB?.contact).toBeNull();
+    expect(JSON.stringify(matchesB)).not.toContain("a@example.com");
     expect(pairB?.counterpart.organization.location).toBeNull();
   });
 
@@ -223,7 +217,7 @@ describe("contactos nas correspondências", () => {
     expect(matches).toEqual([]);
   });
 
-  it("devolve contact nulo quando a contraparte não publicou contactos", async () => {
+  it("mantém contact nulo mesmo quando a contraparte não publicou contactos", async () => {
     const orgA = await createOrganization("Empresa F", {
       name: "Contacto F",
       email: "f@example.com",

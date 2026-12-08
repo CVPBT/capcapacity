@@ -1,10 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import {
-  hasProtectedContact,
-  type ProtectedContact,
-  parseProtectedContact,
-} from "@/server/modules/contacts/parse";
-import { isManagedDealsEnabled } from "@/server/modules/deals/config";
+import type { ProtectedContact } from "@/server/modules/contacts/parse";
 import { getEmbeddingConfig } from "@/server/modules/embeddings/config";
 import { loadEmbeddingVectors } from "@/server/modules/embeddings/vectors";
 import { isMatchingSemanticEnabled } from "./config";
@@ -97,7 +92,6 @@ const organizationSelect = {
     id: true,
     name: true,
     slug: true,
-    metadata: true,
     profile: { select: { location: true } },
   },
 } as const;
@@ -114,54 +108,6 @@ function publicOrganization(organization: {
     slug: organization.slug,
     location: organization.profile?.location ?? null,
   };
-}
-
-function counterpartContact(metadata: string | null): ProtectedContact | null {
-  const contact = parseProtectedContact(metadata);
-  return hasProtectedContact(contact) ? contact : null;
-}
-
-// O gate de contactos é sticky por par: uma vez criada uma introdução, o par
-// deixa de expor contacto no matching mesmo que a flag seja desligada. Sem
-// `requesterListingId` (registos legacy), fecha-se por listagem alvo.
-async function loadContactGatedPairs(
-  db: Db,
-  results: MatchItem[],
-): Promise<{ exactPairs: Set<string>; legacyTargets: Set<string> }> {
-  const offerIds = [...new Set(results.map((item) => item.offerId))];
-  const needIds = [...new Set(results.map((item) => item.needId))];
-
-  const introductions = await db.introduction.findMany({
-    where: {
-      OR: [{ offerId: { in: offerIds } }, { needId: { in: needIds } }],
-    },
-    select: { offerId: true, needId: true, requesterListingId: true },
-  });
-
-  const exactPairs = new Set<string>();
-  const legacyTargets = new Set<string>();
-
-  for (const introduction of introductions) {
-    if (!introduction.requesterListingId) {
-      const targetId = introduction.offerId ?? introduction.needId;
-      if (targetId) legacyTargets.add(targetId);
-      continue;
-    }
-
-    if (introduction.offerId) {
-      exactPairs.add(
-        `${introduction.offerId}:${introduction.requesterListingId}`,
-      );
-    }
-
-    if (introduction.needId) {
-      exactPairs.add(
-        `${introduction.requesterListingId}:${introduction.needId}`,
-      );
-    }
-  }
-
-  return { exactPairs, legacyTargets };
 }
 
 // Estado da introdução por par, para a UI não voltar a oferecer o CTA depois
@@ -294,11 +240,9 @@ export async function listMatches(args: {
 }): Promise<MatchItem[]> {
   const { db, organizationId, scope, offerId, needId } = args;
 
-  // Com os deals geridos ligados, os contactos só são devolvidos por
-  // `intro.get`/`deal.get` depois das duas aceitações. As listagens de
-  // matching continuam a mostrar o par, mas com `contact: null`.
-  const exposeContacts = !isManagedDealsEnabled();
-
+  // Os contactos só são devolvidos por `intro.get`/`deal.get` depois das duas
+  // aceitações. As listagens de matching continuam a mostrar o par, mas com
+  // `contact: null`.
   const wantsOffers =
     scope === "all" || scope === "offers" || scope === "offer";
   const wantsNeeds = scope === "all" || scope === "needs" || scope === "need";
@@ -401,9 +345,7 @@ export async function listMatches(args: {
           },
           organization: publicOrganization(need.organization),
         },
-        contact: exposeContacts
-          ? counterpartContact(need.organization.metadata)
-          : null,
+        contact: null,
         ...score,
       });
     }
@@ -448,30 +390,9 @@ export async function listMatches(args: {
           },
           organization: publicOrganization(offer.organization),
         },
-        contact: exposeContacts
-          ? counterpartContact(offer.organization.metadata)
-          : null,
+        contact: null,
         ...score,
       });
-    }
-  }
-
-  // Mesmo com a flag desligada, pares com qualquer introdução (pendente,
-  // aceite, recusada ou expirada) não voltam a expor contacto.
-  if (exposeContacts && results.length > 0) {
-    const { exactPairs, legacyTargets } = await loadContactGatedPairs(
-      db,
-      results,
-    );
-
-    for (const item of results) {
-      if (
-        exactPairs.has(`${item.offerId}:${item.needId}`) ||
-        legacyTargets.has(item.offerId) ||
-        legacyTargets.has(item.needId)
-      ) {
-        item.contact = null;
-      }
     }
   }
 
