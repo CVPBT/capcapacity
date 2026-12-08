@@ -5,8 +5,11 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
+import { ContractGate } from "@/features/contracts/components/contract-gate";
 import DiscoverMatches from "@/features/matching/components/discover-matches";
 import { auth } from "@/server/auth";
+import { getPrisma } from "@/server/db/client";
+import { hasActiveContract } from "@/server/modules/contracts/service";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -48,6 +51,15 @@ async function MatchesContent({ locale }: { locale: string }) {
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;
+  }
+
+  const hasContract = await hasActiveContract(
+    getPrisma(),
+    session.session.activeOrganizationId,
+  );
+
+  if (!hasContract) {
+    return <ContractGate returnTo="/matches" />;
   }
 
   return <DiscoverMatches />;

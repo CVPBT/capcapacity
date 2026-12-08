@@ -1,31 +1,20 @@
 "use client";
 
-import { cn } from "cn";
-import {
-  ArrowUpRight,
-  CircleCheck,
-  Clock,
-  Lock,
-  Mail,
-  Phone,
-} from "lucide-react";
+import { CircleCheck, Clock, Lock, Mail, Phone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { CreateDealDialog } from "@/features/deals/components/create-deal-dialog";
-import { DealTermsDialog } from "@/features/deals/components/deal-terms-dialog";
+import { Button } from "@/components/ui/button";
 import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, initials } from "@/features/deals/format";
 import { toContactDetails } from "@/features/deals/presenters";
 import type {
   ContactDetails,
-  DealTerms,
   Introduction,
   IntroductionStatus,
+  OrganizationContractSummary,
 } from "@/features/deals/types";
-import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type BadgeVariant =
@@ -46,7 +35,6 @@ const INTRODUCTION_STATUS_VARIANTS: Record<IntroductionStatus, BadgeVariant> = {
 type Props = {
   introduction: Introduction;
   viewerOrganizationId: string;
-  terms: DealTerms;
   onAccept: (id: string) => Promise<ActionResult>;
   onDecline: (id: string) => Promise<ActionResult>;
 };
@@ -54,7 +42,6 @@ type Props = {
 function IntroCard({
   introduction,
   viewerOrganizationId,
-  terms,
   onAccept,
   onDecline,
 }: Props) {
@@ -62,7 +49,8 @@ function IntroCard({
   const tIntroductions = useTranslations("Deals.introductions");
   const locale = useLocale();
   const titleId = useId();
-  const [acceptOpen, setAcceptOpen] = useState(false);
+  const [acceptPending, setAcceptPending] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const [declinePending, setDeclinePending] = useState(false);
   const [declineError, setDeclineError] = useState<string | null>(null);
   const isViewerFrom =
@@ -72,10 +60,25 @@ function IntroCard({
     : introduction.fromOrganization;
   const canRespond =
     introduction.direction === "inbox" && introduction.status === "requested";
-  const showDealLink =
-    introduction.status === "accepted" && introduction.dealId !== null;
   const listingKind = introduction.listing?.kind;
   const listingTitle = introduction.listing?.title;
+
+  async function acceptIntroduction() {
+    setAcceptPending(true);
+    setAcceptError(null);
+
+    try {
+      const result = await onAccept(introduction.id);
+
+      if (!result.ok) {
+        setAcceptError(result.message);
+      }
+    } catch (error) {
+      setAcceptError(actionError(error, t).message);
+    } finally {
+      setAcceptPending(false);
+    }
+  }
 
   async function declineIntroduction() {
     setDeclinePending(true);
@@ -108,7 +111,9 @@ function IntroCard({
               </Badge>
             ) : null}
             <Badge variant={INTRODUCTION_STATUS_VARIANTS[introduction.status]}>
-              {t(`status.introduction.${introduction.status}`)}
+              {introduction.status === "accepted"
+                ? tIntroductions("inContact")
+                : t(`status.introduction.${introduction.status}`)}
             </Badge>
             <span className="text-xs text-muted-foreground">
               {t(
@@ -175,13 +180,13 @@ function IntroCard({
           <section className="mt-4 border-t border-border pt-3">
             <h3 className="label-tech">{t("introductions.termsTitle")}</h3>
             <ul className="mt-2 flex flex-col gap-1.5 text-xs">
-              <TermState
+              <ContractState
                 organizationName={introduction.fromOrganization.name}
-                acceptedAt={introduction.fromTermsAcceptedAt}
+                contract={introduction.fromOrganizationContract}
               />
-              <TermState
+              <ContractState
                 organizationName={introduction.toOrganization.name}
-                acceptedAt={introduction.toTermsAcceptedAt}
+                contract={introduction.toOrganizationContract}
               />
             </ul>
             <FullTermsLink className="mt-3" />
@@ -221,7 +226,8 @@ function IntroCard({
                   aria-label={t("introductions.acceptLabel", {
                     organization: introduction.fromOrganization.name,
                   })}
-                  onClick={() => setAcceptOpen(true)}
+                  onClick={() => void acceptIntroduction()}
+                  disabled={acceptPending}
                 >
                   {t("introductions.accept")}
                 </Button>
@@ -238,34 +244,17 @@ function IntroCard({
                 >
                   {t("introductions.decline")}
                 </Button>
+                {acceptError ? (
+                  <p role="alert" className="text-xs text-danger">
+                    {acceptError}
+                  </p>
+                ) : null}
                 {declineError ? (
                   <p role="alert" className="text-xs text-danger">
                     {declineError}
                   </p>
                 ) : null}
               </>
-            ) : null}
-
-            {showDealLink && introduction.dealId ? (
-              <Link
-                href={`/deals/${introduction.dealId}`}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "w-full",
-                )}
-              >
-                {t("common.viewDeal")}
-                <ArrowUpRight aria-hidden="true" className="size-4" />
-              </Link>
-            ) : null}
-
-            {introduction.status === "accepted" && !introduction.dealId ? (
-              <div className="flex flex-col gap-2.5 rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3">
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("introductions.noDealYet")}
-                </p>
-                <CreateDealDialog introduction={introduction} terms={terms} />
-              </div>
             ) : null}
 
             {introduction.status === "requested" &&
@@ -278,18 +267,6 @@ function IntroCard({
           </div>
         </div>
       </article>
-
-      <DealTermsDialog
-        open={acceptOpen}
-        onClose={() => setAcceptOpen(false)}
-        title={tIntroductions("acceptDialogTitle", {
-          organization: introduction.fromOrganization.name,
-        })}
-        description={tIntroductions("acceptDialogDescription")}
-        confirmLabel={t("introductions.accept")}
-        terms={terms}
-        onConfirm={() => onAccept(introduction.id)}
-      />
     </li>
   );
 }
@@ -297,17 +274,25 @@ function IntroCard({
 function IntroContact({ introduction }: { introduction: Introduction }) {
   const t = useTranslations("Deals.introductions");
   const locale = useLocale();
-  const revealed =
-    introduction.status === "accepted" &&
-    introduction.contactRevealedAt !== null;
+  const isAccepted = introduction.status === "accepted";
+  const bothContractsSigned = Boolean(
+    introduction.fromOrganizationContract &&
+      introduction.toOrganizationContract,
+  );
   const query = trpc.intro.get.useQuery(
     { id: introduction.id },
-    { enabled: revealed && !introduction.contact },
+    { enabled: isAccepted && bothContractsSigned && !introduction.contact },
   );
   const contact: ContactDetails | null =
     introduction.contact ?? toContactDetails(query.data?.contact);
+  const revealedAtValue =
+    introduction.contactRevealedAt ?? query.data?.contactRevealedAt ?? null;
+  const revealedAt =
+    revealedAtValue instanceof Date
+      ? revealedAtValue.toISOString()
+      : revealedAtValue;
 
-  if (!revealed) {
+  if (!isAccepted || !bothContractsSigned) {
     return (
       <div className="rounded-lg border border-dashed border-border-strong bg-surface-subtle p-3">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
@@ -368,10 +353,10 @@ function IntroContact({ introduction }: { introduction: Introduction }) {
           </a>
         ) : null}
       </address>
-      {introduction.contactRevealedAt ? (
+      {revealedAt ? (
         <p className="mt-2 text-[0.6875rem] text-success">
           {t("contactRevealedOn", {
-            date: formatDate(introduction.contactRevealedAt, locale),
+            date: formatDate(revealedAt, locale),
           })}
         </p>
       ) : null}
@@ -379,17 +364,17 @@ function IntroContact({ introduction }: { introduction: Introduction }) {
   );
 }
 
-function TermState({
+function ContractState({
   organizationName,
-  acceptedAt,
+  contract,
 }: {
   organizationName: string;
-  acceptedAt: string | null;
+  contract: OrganizationContractSummary | null;
 }) {
   const t = useTranslations("Deals.introductions");
   const locale = useLocale();
 
-  if (acceptedAt) {
+  if (contract) {
     return (
       <li className="flex items-start gap-1.5 text-muted-foreground">
         <CircleCheck
@@ -397,10 +382,12 @@ function TermState({
           className="mt-0.5 size-3.5 shrink-0 text-success"
         />
         <span>
-          {t("termsAcceptedBy", { organization: organizationName })}
+          {t("contractSignedOn", {
+            date: formatDate(contract.acceptedAt, locale),
+          })}
           <span className="text-muted-foreground/80">
             {" · "}
-            {formatDate(acceptedAt, locale)}
+            {organizationName}
           </span>
         </span>
       </li>
@@ -413,7 +400,7 @@ function TermState({
         aria-hidden="true"
         className="mt-0.5 size-3.5 shrink-0 text-warning"
       />
-      <span>{t("termsPendingBy", { organization: organizationName })}</span>
+      <span>{t("contractPendingBy", { organization: organizationName })}</span>
     </li>
   );
 }

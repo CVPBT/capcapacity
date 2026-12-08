@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { organizationProcedure, router } from "@/server/api/trpc";
+import { CURRENT_TERMS_VERSION } from "@/server/modules/contracts/service";
 import {
   acceptIntroduction,
   declineIntroduction,
@@ -7,7 +8,6 @@ import {
   listIntroductions,
   requestIntroduction,
 } from "@/server/modules/deals/intro";
-import { MANAGED_DEALS_TERMS_VERSION } from "@/server/modules/deals/terms";
 
 const idSchema = z.string().min(1);
 const termsVersionSchema = z.string().trim().min(1).max(50);
@@ -23,8 +23,12 @@ const requestInput = z
     offerId: idSchema.optional(),
     needId: idSchema.optional(),
     message: z.string().trim().min(1).max(1000).optional(),
-    acceptTerms: z.literal(true),
-    termsVersion: termsVersionSchema,
+    // O contrato é da empresa; cada pedido só confirma que leu os termos.
+    acknowledgeTerms: z.literal(true).optional(),
+    // Campos legados mantidos para não quebrar clientes antigos. Não
+    // substituem a confirmação por pedido nem a assinatura organizacional.
+    acceptTerms: z.literal(true).optional(),
+    termsVersion: termsVersionSchema.optional(),
   })
   .refine(
     (value) =>
@@ -34,7 +38,7 @@ const requestInput = z
 
 export const introRouter = router({
   terms: organizationProcedure.query(() => ({
-    version: MANAGED_DEALS_TERMS_VERSION,
+    version: CURRENT_TERMS_VERSION,
   })),
 
   request: organizationProcedure
@@ -71,8 +75,10 @@ export const introRouter = router({
     .input(
       z.object({
         id: idSchema,
-        acceptTerms: z.literal(true),
-        termsVersion: termsVersionSchema,
+        // Campos legados aceites mas ignorados: já não há assinatura por
+        // pedido, apenas a assinatura organizacional.
+        acceptTerms: z.literal(true).optional(),
+        termsVersion: termsVersionSchema.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>
@@ -82,8 +88,6 @@ export const introRouter = router({
         userId: ctx.session.user.id,
         role: ctx.membership.role,
         introductionId: input.id,
-        acceptTerms: input.acceptTerms,
-        termsVersion: input.termsVersion,
       }),
     ),
 

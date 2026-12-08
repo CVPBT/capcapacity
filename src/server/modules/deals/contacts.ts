@@ -16,22 +16,22 @@ export function organizationContact(
   return hasProtectedContact(contact) ? contact : null;
 }
 
-// Fonte única da regra de revelação: a introdução tem de estar aceite, os
-// dois termos aceites e o contacto marcado como revelado. Nunca confiar apenas
-// num destes sinais.
-export function canRevealContact(record: {
-  status: IntroductionStatus;
-  fromTermsAcceptedAt: Date | null;
-  toTermsAcceptedAt: Date | null;
-  contactRevealedAt: Date | null;
-}): boolean {
+// Fonte única da regra de revelação: a introdução tem de estar aceite, o
+// contacto marcado como revelado e as duas organizações têm de ter um contrato
+// ativo com a versão atual dos termos. A assinatura é organizacional; já não
+// existe aceitação de termos por pedido.
+export function canRevealContact(
+  record: {
+    status: IntroductionStatus;
+    contactRevealedAt: Date | null;
+  },
+  contracts: { from: boolean; to: boolean },
+): boolean {
   return (
     record.status === "ACCEPTED" &&
-    Boolean(
-      record.contactRevealedAt &&
-        record.fromTermsAcceptedAt &&
-        record.toTermsAcceptedAt,
-    )
+    Boolean(record.contactRevealedAt) &&
+    contracts.from &&
+    contracts.to
   );
 }
 

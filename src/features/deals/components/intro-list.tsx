@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IntroCard } from "@/features/deals/components/intro-card";
 import type { ActionResult } from "@/features/deals/errors";
-import type { DealTerms, Introduction } from "@/features/deals/types";
+import type { Introduction } from "@/features/deals/types";
 
 export type IntroductionFolder = "inbox" | "outbox" | "in_progress";
 
@@ -13,7 +13,6 @@ type Props = {
   introductions: Introduction[];
   folder: IntroductionFolder;
   viewerOrganizationId: string;
-  terms: DealTerms;
   onAccept: (id: string) => Promise<ActionResult>;
   onDecline: (id: string) => Promise<ActionResult>;
 };
@@ -43,7 +42,6 @@ function IntroList({
   introductions,
   folder,
   viewerOrganizationId,
-  terms,
   onAccept,
   onDecline,
 }: Props) {
@@ -72,7 +70,6 @@ function IntroList({
           key={introduction.id}
           introduction={introduction}
           viewerOrganizationId={viewerOrganizationId}
-          terms={terms}
           onAccept={onAccept}
           onDecline={onDecline}
         />

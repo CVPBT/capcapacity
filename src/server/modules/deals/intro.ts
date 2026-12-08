@@ -5,6 +5,12 @@ import type {
   PrismaClient,
 } from "@/generated/prisma/client";
 import type { ProtectedContact } from "@/server/modules/contacts/parse";
+import {
+  type ActiveContractSummary,
+  CURRENT_TERMS_VERSION,
+  getActiveContractsForOrganizations,
+  requireActiveContract,
+} from "@/server/modules/contracts/service";
 import { assertCanWriteManagedDeals } from "@/server/modules/deals/access";
 import {
   canRevealContact,
@@ -16,10 +22,6 @@ import {
   assertIntroductionTransition,
   InvalidStateTransitionError,
 } from "@/server/modules/deals/state";
-import {
-  assertManagedDealTermsAccepted,
-  MANAGED_DEALS_TERMS_VERSION,
-} from "@/server/modules/deals/terms";
 import {
   type ScoringDefinition,
   scorePair,
@@ -48,6 +50,8 @@ const introductionSelect = {
   toTermsAcceptedAt: true,
   fromTermsVersion: true,
   toTermsVersion: true,
+  termsAcknowledgedAt: true,
+  termsAcknowledgedByUserId: true,
   contactRevealedAt: true,
   expiresAt: true,
   createdAt: true,
@@ -62,6 +66,11 @@ const introductionSelect = {
 type IntroductionRecord = Prisma.IntroductionGetPayload<{
   select: typeof introductionSelect;
 }>;
+
+export type IntroductionOrganizationContract = {
+  termsVersion: string;
+  acceptedAt: Date;
+};
 
 export type IntroductionDto = {
   id: string;
@@ -81,6 +90,10 @@ export type IntroductionDto = {
   toTermsAcceptedAt: Date | null;
   fromTermsVersion: string | null;
   toTermsVersion: string | null;
+  termsAcknowledgedAt: Date | null;
+  termsAcknowledgedByUserId: string | null;
+  fromOrganizationContract: IntroductionOrganizationContract | null;
+  toOrganizationContract: IntroductionOrganizationContract | null;
   contactRevealedAt: Date | null;
   expiresAt: Date;
   createdAt: Date;
@@ -133,9 +146,34 @@ function transitionConflict(error: unknown): never {
   throw error;
 }
 
+function loadContracts(
+  db: Db,
+  records: IntroductionRecord[],
+): Promise<Map<string, ActiveContractSummary>> {
+  return getActiveContractsForOrganizations(
+    db,
+    records.flatMap((record) => [
+      record.fromOrganizationId,
+      record.toOrganizationId,
+    ]),
+  );
+}
+
+function contractSummary(
+  contracts: Map<string, ActiveContractSummary>,
+  organizationId: string,
+): IntroductionOrganizationContract | null {
+  const contract = contracts.get(organizationId);
+
+  return contract
+    ? { termsVersion: contract.termsVersion, acceptedAt: contract.acceptedAt }
+    : null;
+}
+
 function toIntroductionDto(
   record: IntroductionRecord,
   organizationId: string,
+  contracts: Map<string, ActiveContractSummary>,
 ): IntroductionDto {
   const isFrom = record.fromOrganizationId === organizationId;
   const counterpart = isFrom ? record.toOrganization : record.fromOrganization;
@@ -162,6 +200,13 @@ function toIntroductionDto(
     toTermsAcceptedAt: record.toTermsAcceptedAt,
     fromTermsVersion: record.fromTermsVersion,
     toTermsVersion: record.toTermsVersion,
+    termsAcknowledgedAt: record.termsAcknowledgedAt,
+    termsAcknowledgedByUserId: record.termsAcknowledgedByUserId,
+    fromOrganizationContract: contractSummary(
+      contracts,
+      record.fromOrganizationId,
+    ),
+    toOrganizationContract: contractSummary(contracts, record.toOrganizationId),
     contactRevealedAt: record.contactRevealedAt,
     expiresAt: record.expiresAt,
     createdAt: record.createdAt,
@@ -173,8 +218,14 @@ async function contactForIntroduction(
   db: Db,
   record: IntroductionRecord,
   organizationId: string,
+  contracts: Map<string, ActiveContractSummary>,
 ): Promise<ProtectedContact | null> {
-  if (!canRevealContact(record)) {
+  const canReveal = canRevealContact(record, {
+    from: contracts.has(record.fromOrganizationId),
+    to: contracts.has(record.toOrganizationId),
+  });
+
+  if (!canReveal) {
     return null;
   }
 
@@ -291,13 +342,23 @@ export async function requestIntroduction(args: {
     offerId?: string;
     needId?: string;
     message?: string;
-    acceptTerms: true;
-    termsVersion: string;
+    /** Reminder confirmation: the organization contract is signed already. */
+    acknowledgeTerms?: boolean;
+    /** Legacy fields kept only so older clients can still be rejected cleanly. */
+    acceptTerms?: true;
+    termsVersion?: string;
   };
 }): Promise<IntroductionDto> {
   const { db, organizationId, userId, role, input } = args;
   assertCanWriteManagedDeals(role);
-  assertManagedDealTermsAccepted(input);
+  await requireActiveContract(db, organizationId);
+
+  if (input.acknowledgeTerms !== true) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "TERMS_ACKNOWLEDGEMENT_REQUIRED",
+    });
+  }
 
   const wantsOffer = Boolean(input.offerId);
   const wantsNeed = Boolean(input.needId);
@@ -431,8 +492,8 @@ export async function requestIntroduction(args: {
         requestedByUserId: userId,
         message: input.message?.trim() || null,
         status: "REQUESTED",
-        fromTermsAcceptedAt: now,
-        fromTermsVersion: MANAGED_DEALS_TERMS_VERSION,
+        termsAcknowledgedAt: now,
+        termsAcknowledgedByUserId: userId,
         expiresAt: new Date(now.getTime() + INTRODUCTION_TTL_MS),
         activeKey,
       },
@@ -455,10 +516,13 @@ export async function requestIntroduction(args: {
     toOrganizationId: introduction.toOrganizationId,
     listingKind: introduction.offerId ? "offer" : "need",
     listingId: introduction.offerId ?? introduction.needId,
-    termsVersion: MANAGED_DEALS_TERMS_VERSION,
+    termsVersion: CURRENT_TERMS_VERSION,
+    termsAcknowledged: true,
   });
 
-  return toIntroductionDto(introduction, organizationId);
+  const contracts = await loadContracts(db, [introduction]);
+
+  return toIntroductionDto(introduction, organizationId, contracts);
 }
 
 export async function listIntroductions(args: {
@@ -468,6 +532,7 @@ export async function listIntroductions(args: {
   status?: IntroductionStatus;
 }): Promise<IntroductionDto[]> {
   const { db, organizationId, direction, status } = args;
+  await requireActiveContract(db, organizationId);
   const now = new Date();
 
   const directionFilter =
@@ -505,8 +570,11 @@ export async function listIntroductions(args: {
     orderBy: { createdAt: "desc" },
     take: MAX_LIST_SIZE,
   });
+  const contracts = await loadContracts(db, records);
 
-  return records.map((record) => toIntroductionDto(record, organizationId));
+  return records.map((record) =>
+    toIntroductionDto(record, organizationId, contracts),
+  );
 }
 
 export async function getIntroduction(args: {
@@ -515,8 +583,9 @@ export async function getIntroduction(args: {
   introductionId: string;
 }): Promise<IntroductionWithContact> {
   const { db, organizationId, introductionId } = args;
+  await requireActiveContract(db, organizationId);
 
-  const record = await db.introduction.findFirst({
+  let record = await db.introduction.findFirst({
     where: {
       id: introductionId,
       OR: [
@@ -531,10 +600,42 @@ export async function getIntroduction(args: {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
-  const contact = await contactForIntroduction(db, record, organizationId);
+  const contracts = await loadContracts(db, [record]);
+  const bothContracts =
+    contracts.has(record.fromOrganizationId) &&
+    contracts.has(record.toOrganizationId);
+
+  // Uma introdução pode ter sido aceite antes de a segunda empresa assinar.
+  // A revelação é retomada assim que ambas as condições se verificam, sem
+  // devolver contactos antes disso.
+  if (
+    record.status === "ACCEPTED" &&
+    !record.contactRevealedAt &&
+    bothContracts
+  ) {
+    const revealedAt = new Date();
+
+    await db.introduction.updateMany({
+      where: {
+        id: introductionId,
+        status: "ACCEPTED",
+        contactRevealedAt: null,
+      },
+      data: { contactRevealedAt: revealedAt },
+    });
+
+    record = { ...record, contactRevealedAt: revealedAt };
+  }
+
+  const contact = await contactForIntroduction(
+    db,
+    record,
+    organizationId,
+    contracts,
+  );
 
   return {
-    ...toIntroductionDto(record, organizationId),
+    ...toIntroductionDto(record, organizationId, contracts),
     contact,
   };
 }
@@ -545,20 +646,13 @@ export async function acceptIntroduction(args: {
   userId: string;
   role: string;
   introductionId: string;
-  acceptTerms: true;
-  termsVersion: string;
+  /** Legacy fields: accepted for compatibility but no longer used. */
+  acceptTerms?: true;
+  termsVersion?: string;
 }): Promise<IntroductionDto> {
-  const {
-    db,
-    organizationId,
-    userId,
-    role,
-    introductionId,
-    acceptTerms,
-    termsVersion,
-  } = args;
+  const { db, organizationId, userId, role, introductionId } = args;
+  await requireActiveContract(db, organizationId);
   assertCanWriteManagedDeals(role);
-  assertManagedDealTermsAccepted({ acceptTerms, termsVersion });
 
   const introduction = await db.introduction.findUnique({
     where: { id: introductionId },
@@ -567,8 +661,6 @@ export async function acceptIntroduction(args: {
       fromOrganizationId: true,
       toOrganizationId: true,
       status: true,
-      fromTermsAcceptedAt: true,
-      toTermsAcceptedAt: true,
       contactRevealedAt: true,
       expiresAt: true,
     },
@@ -604,25 +696,19 @@ export async function acceptIntroduction(args: {
     });
   }
 
-  const isFrom = introduction.fromOrganizationId === organizationId;
-  // Cada parte aceita os seus próprios termos. O pedido já regista a
-  // aceitação de quem pede; a organização destinatária aceita aqui.
-  const fromTermsAcceptedAt = isFrom
-    ? (introduction.fromTermsAcceptedAt ?? now)
-    : introduction.fromTermsAcceptedAt;
-  const toTermsAcceptedAt = isFrom ? introduction.toTermsAcceptedAt : now;
-  const bothAccepted = Boolean(fromTermsAcceptedAt && toTermsAcceptedAt);
-  const nextStatus: IntroductionStatus = bothAccepted
-    ? "ACCEPTED"
-    : "REQUESTED";
-
-  if (nextStatus !== introduction.status) {
-    try {
-      assertIntroductionTransition(introduction.status, nextStatus);
-    } catch (error) {
-      transitionConflict(error);
-    }
+  try {
+    assertIntroductionTransition(introduction.status, "ACCEPTED");
+  } catch (error) {
+    transitionConflict(error);
   }
+
+  const contracts = await getActiveContractsForOrganizations(db, [
+    introduction.fromOrganizationId,
+    introduction.toOrganizationId,
+  ]);
+  const bothContracts =
+    contracts.has(introduction.fromOrganizationId) &&
+    contracts.has(introduction.toOrganizationId);
 
   const updated = await db.$transaction(async (tx) => {
     const result = await tx.introduction.updateMany({
@@ -632,17 +718,11 @@ export async function acceptIntroduction(args: {
         expiresAt: { gt: now },
       },
       data: {
-        status: nextStatus,
-        ...(isFrom
-          ? {
-              fromTermsAcceptedAt,
-              fromTermsVersion: MANAGED_DEALS_TERMS_VERSION,
-            }
-          : {
-              toTermsAcceptedAt: now,
-              toTermsVersion: MANAGED_DEALS_TERMS_VERSION,
-            }),
-        contactRevealedAt: bothAccepted
+        status: "ACCEPTED",
+        // O contacto só é revelado quando ambas as empresas têm contrato
+        // ativo. A revelação pode ser retomada por `getIntroduction` se a
+        // segunda empresa assinar depois desta aceitação.
+        contactRevealedAt: bothContracts
           ? (introduction.contactRevealedAt ?? now)
           : null,
       },
@@ -661,17 +741,21 @@ export async function acceptIntroduction(args: {
     });
   });
 
-  logger.info("managed_deals.introduction_terms_accepted", {
+  logger.info("managed_deals.introduction_accepted", {
     introductionId: updated.id,
     fromOrganizationId: updated.fromOrganizationId,
     toOrganizationId: updated.toOrganizationId,
     actorUserId: userId,
-    status: nextStatus,
-    termsVersion: MANAGED_DEALS_TERMS_VERSION,
-    contactRevealed: canRevealContact(updated),
+    status: updated.status,
+    termsVersion: CURRENT_TERMS_VERSION,
+    contractsActive: bothContracts,
+    contactRevealed: canRevealContact(updated, {
+      from: contracts.has(updated.fromOrganizationId),
+      to: contracts.has(updated.toOrganizationId),
+    }),
   });
 
-  return toIntroductionDto(updated, organizationId);
+  return toIntroductionDto(updated, organizationId, contracts);
 }
 
 export async function declineIntroduction(args: {
@@ -682,6 +766,7 @@ export async function declineIntroduction(args: {
   introductionId: string;
 }): Promise<IntroductionDto> {
   const { db, organizationId, userId, role, introductionId } = args;
+  await requireActiveContract(db, organizationId);
   assertCanWriteManagedDeals(role);
 
   const introduction = await db.introduction.findUnique({
@@ -744,6 +829,7 @@ export async function declineIntroduction(args: {
     where: { id: introductionId },
     select: introductionSelect,
   });
+  const contracts = await loadContracts(db, [record]);
 
-  return toIntroductionDto(record, organizationId);
+  return toIntroductionDto(record, organizationId, contracts);
 }

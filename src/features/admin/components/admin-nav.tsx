@@ -8,7 +8,6 @@ const items = [
   { href: "/admin", namespace: "Admin.nav", key: "overview" },
   { href: "/admin/categories", namespace: "Admin.nav", key: "categories" },
   { href: "/admin/moderation", namespace: "Admin.nav", key: "moderation" },
-  { href: "/admin/deals", namespace: "AdminDeals", key: "navLabel" },
 ] as const;
 
 function AdminNav() {

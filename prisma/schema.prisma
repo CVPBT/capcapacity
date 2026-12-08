@@ -22,18 +22,19 @@ datasource db {
 // ─────────────────────────────────────────────────────────────
 
 model User {
-  id            String       @id
-  name          String
-  email         String
-  emailVerified Boolean      @default(false)
-  image         String?
-  locale        String? // additional field (i18n): "pt" | "en"
-  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
-  sessions      Session[]
-  accounts      Account[]
-  members       Member[]
-  invitations   Invitation[]
+  id                String                 @id
+  name              String
+  email             String
+  emailVerified     Boolean                @default(false)
+  image             String?
+  locale            String? // additional field (i18n): "pt" | "en"
+  createdAt         DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime               @updatedAt @db.Timestamptz(3)
+  sessions          Session[]
+  accounts          Account[]
+  members           Member[]
+  invitations       Invitation[]
+  contractsAccepted OrganizationContract[] @relation("OrganizationContractAcceptedBy")
 
   @@unique([email])
   @@map("user")
@@ -100,6 +101,7 @@ model Organization {
 
   // Relações de domínio
   profile         CompanyProfile?
+  contracts       OrganizationContract[]
   offers          Offer[]
   needs           Need[]
   offerEmbeddings OfferEmbedding[]
@@ -146,6 +148,25 @@ model Invitation {
   @@index([organizationId])
   @@index([email])
   @@map("invitation")
+}
+
+// Contrato da plataforma aceite uma única vez por organização (Fase 1).
+// A prova contratual é organizacional, não por introdução; o registo mantém
+// quem assinou, quando e qual a versão dos termos.
+model OrganizationContract {
+  id               String       @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  termsVersion     String
+  acceptedAt       DateTime     @default(now()) @db.Timestamptz(3)
+  acceptedByUserId String
+  acceptedBy       User         @relation("OrganizationContractAcceptedBy", fields: [acceptedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([organizationId, termsVersion])
+  @@index([organizationId])
+  @@map("organization_contracts")
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -493,35 +514,39 @@ enum CommissionInvoiceStatus {
 }
 
 model Introduction {
-  id                  String             @id @default(cuid())
-  offerId             String?
-  offer               Offer?             @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  needId              String?
-  need                Need?              @relation(fields: [needId], references: [id], onDelete: Cascade)
+  id                        String             @id @default(cuid())
+  offerId                   String?
+  offer                     Offer?             @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  needId                    String?
+  need                      Need?              @relation(fields: [needId], references: [id], onDelete: Cascade)
   /**
    * Listagem ativa do requerente usada para validar a correspondência.
    */
-  requesterListingId  String?
-  fromOrganizationId  String
-  fromOrganization    Organization       @relation("IntroductionFromOrganization", fields: [fromOrganizationId], references: [id], onDelete: Cascade)
-  toOrganizationId    String
-  toOrganization      Organization       @relation("IntroductionToOrganization", fields: [toOrganizationId], references: [id], onDelete: Cascade)
-  requestedByUserId   String
-  message             String?
-  status              IntroductionStatus @default(REQUESTED)
-  fromTermsAcceptedAt DateTime?          @db.Timestamptz(3)
-  toTermsAcceptedAt   DateTime?          @db.Timestamptz(3)
-  fromTermsVersion    String?
-  toTermsVersion      String?
-  contactRevealedAt   DateTime?          @db.Timestamptz(3)
-  expiresAt           DateTime           @db.Timestamptz(3)
+  requesterListingId        String?
+  fromOrganizationId        String
+  fromOrganization          Organization       @relation("IntroductionFromOrganization", fields: [fromOrganizationId], references: [id], onDelete: Cascade)
+  toOrganizationId          String
+  toOrganization            Organization       @relation("IntroductionToOrganization", fields: [toOrganizationId], references: [id], onDelete: Cascade)
+  requestedByUserId         String
+  message                   String?
+  status                    IntroductionStatus @default(REQUESTED)
+  fromTermsAcceptedAt       DateTime?          @db.Timestamptz(3)
+  toTermsAcceptedAt         DateTime?          @db.Timestamptz(3)
+  fromTermsVersion          String?
+  toTermsVersion            String?
+  // Reminder per request: the organization contract was already signed, this
+  // only records that the sender confirmed they had read the terms again.
+  termsAcknowledgedAt       DateTime?          @db.Timestamptz(3)
+  termsAcknowledgedByUserId String?
+  contactRevealedAt         DateTime?          @db.Timestamptz(3)
+  expiresAt                 DateTime           @db.Timestamptz(3)
   /**
    * Chave normalizada do par/listagens enquanto a introdução está ativa.
    */
-  activeKey           String?            @unique
-  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
-  deal                Deal?
+  activeKey                 String?            @unique
+  createdAt                 DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime           @updatedAt @db.Timestamptz(3)
+  deal                      Deal?
 
   @@index([fromOrganizationId, status, createdAt(sort: Desc)])
   @@index([toOrganizationId, status, createdAt(sort: Desc)])

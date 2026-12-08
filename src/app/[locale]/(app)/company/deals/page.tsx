@@ -5,16 +5,18 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
 import ActivateCompany from "@/features/company/components/activate-company";
+import { ContractGate } from "@/features/contracts/components/contract-gate";
 import { IntroductionsView } from "@/features/deals/components/introductions-view";
 import {
   toIntroduction,
   toOrganizationSummary,
 } from "@/features/deals/presenters";
-import { buildDealTerms } from "@/features/deals/server-terms";
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
 import { requireSession } from "@/server/auth/session";
+import { getPrisma } from "@/server/db/client";
+import { hasActiveContract } from "@/server/modules/contracts/service";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -49,17 +51,35 @@ export default async function CompanyDealsPage({ params }: Props) {
     return <ActivateCompany organizationId={organizations[0].id} />;
   }
 
+  const hasContract = await hasActiveContract(
+    getPrisma(),
+    session.session.activeOrganizationId,
+  );
+
+  if (!hasContract) {
+    return (
+      <div className="flex flex-col gap-8">
+        <PageHeader
+          title={t("title")}
+          description={t("subtitle")}
+          titleAs="h2"
+          className="gap-y-5 pb-6"
+        />
+
+        <ContractGate returnTo="/company/deals" />
+      </div>
+    );
+  }
+
   const caller = await createCaller();
 
   let profile: Awaited<ReturnType<typeof caller.organization.profile>>;
   let introductions: Awaited<ReturnType<typeof caller.intro.list>>;
-  let terms: Awaited<ReturnType<typeof caller.intro.terms>>;
 
   try {
-    [profile, introductions, terms] = await Promise.all([
+    [profile, introductions] = await Promise.all([
       caller.organization.profile(),
       caller.intro.list({ direction: "all" }),
-      caller.intro.terms(),
     ]);
   } catch (error) {
     // A sessão pode perder a organização ativa entre o render e o caller.
@@ -93,7 +113,6 @@ export default async function CompanyDealsPage({ params }: Props) {
           },
           profile.profile?.location ?? null,
         )}
-        terms={buildDealTerms(terms.version)}
       />
     </div>
   );

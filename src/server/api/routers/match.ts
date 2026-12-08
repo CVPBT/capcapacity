@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { organizationProcedure, router } from "@/server/api/trpc";
+import { requireActiveContract } from "@/server/modules/contracts/service";
 import {
   listMatches,
   listMatchFilters,
@@ -9,12 +10,14 @@ import {
 const scopeSchema = z.enum(["all", "offers", "needs", "offer", "need"]);
 
 export const matchRouter = router({
-  filters: organizationProcedure.query(({ ctx }) =>
-    listMatchFilters({
+  filters: organizationProcedure.query(async ({ ctx }) => {
+    await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+    return listMatchFilters({
       db: ctx.db,
       organizationId: ctx.activeOrganizationId,
-    }),
-  ),
+    });
+  }),
 
   list: organizationProcedure
     .input(
@@ -31,13 +34,15 @@ export const matchRouter = router({
           message: "needId é obrigatório para o filtro por necessidade.",
         }),
     )
-    .query(({ ctx, input }) =>
-      listMatches({
+    .query(async ({ ctx, input }) => {
+      await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+      return listMatches({
         db: ctx.db,
         organizationId: ctx.activeOrganizationId,
         scope: input.scope as MatchScope,
         offerId: input.offerId,
         needId: input.needId,
-      }),
-    ),
+      });
+    }),
 });

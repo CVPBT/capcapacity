@@ -8,18 +8,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { IntroList } from "@/features/deals/components/intro-list";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { toIntroduction } from "@/features/deals/presenters";
-import type {
-  DealTerms,
-  Introduction,
-  OrganizationSummary,
-} from "@/features/deals/types";
+import type { Introduction, OrganizationSummary } from "@/features/deals/types";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type Props = {
   initialIntroductions: Introduction[];
   currentOrganization: OrganizationSummary;
-  terms: DealTerms;
 };
 
 type Notice = { kind: "success" | "error"; message: string };
@@ -37,7 +32,6 @@ const folderKey: Record<Folder, "inbox" | "outbox" | "inProgress"> = {
 function IntroductionsView({
   initialIntroductions,
   currentOrganization,
-  terms,
 }: Props) {
   const t = useTranslations("Deals.introductions");
   const tDeals = useTranslations("Deals");
@@ -78,7 +72,6 @@ function IntroductionsView({
       utils.intro.list.invalidate(),
       utils.intro.get.invalidate(),
       utils.match.list.invalidate(),
-      utils.deal.list.invalidate(),
     ]);
   }
 
@@ -86,11 +79,7 @@ function IntroductionsView({
     setNotice(null);
 
     try {
-      const updated = await acceptIntroduction.mutateAsync({
-        id,
-        acceptTerms: true,
-        termsVersion: terms.version,
-      });
+      const updated = await acceptIntroduction.mutateAsync({ id });
 
       replaceIntroduction(toIntroduction(updated));
       await invalidateManagedDeals();
@@ -186,7 +175,6 @@ function IntroductionsView({
         introductions={visibleIntroductions}
         folder={folder}
         viewerOrganizationId={currentOrganization.id}
-        terms={terms}
         onAccept={accept}
         onDecline={decline}
       />

@@ -107,6 +107,12 @@ export type ContactDetails = {
   phone: string | null;
 };
 
+/** Organization-level contract of one side of an introduction. */
+export type OrganizationContractSummary = {
+  termsVersion: string;
+  acceptedAt: string;
+};
+
 export type ListingSummary = {
   kind: ListingKind;
   id: string;
@@ -157,8 +163,15 @@ export type Introduction = {
   /** True when the server withheld a message until acceptance. */
   messageHidden: boolean;
   status: IntroductionStatus;
+  /** Legacy per-request signature fields (kept for historical rows only). */
   fromTermsAcceptedAt: string | null;
   toTermsAcceptedAt: string | null;
+  /** Per-request reminder confirmation; not a contract signature. */
+  termsAcknowledgedAt: string | null;
+  termsAcknowledgedByUserId: string | null;
+  /** Organization-level contracts, signed once per company. */
+  fromOrganizationContract: OrganizationContractSummary | null;
+  toOrganizationContract: OrganizationContractSummary | null;
   contactRevealedAt: string | null;
   /** Only populated from `intro.get` after the reveal. */
   contact: ContactDetails | null;

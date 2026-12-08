@@ -2,14 +2,12 @@
 
 import { CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { loadManagedDealsContext } from "@/features/deals/client-context";
+import { useState } from "react";
 import { IntroRequestDialog } from "@/features/deals/components/intro-request-dialog";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import type {
   IntroRequestTarget,
   ListingSummary,
-  ManagedDealsContext,
 } from "@/features/deals/types";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
@@ -22,53 +20,25 @@ type Props = {
 };
 
 /**
- * CTA dos deals geridos no cartão de match. O contexto (termos e
- * disponibilidade) é lido no servidor por uma Server Action; sem sessão ou
- * organização ativa o componente não renderiza nada.
+ * CTA dos deals geridos no cartão de match. A página `/matches` só renderiza
+ * este componente com um contrato ativo; o pedido confirma apenas que os
+ * termos foram lidos, não volta a assinar o contrato.
  */
 function RequestIntroductionCta({ ownListing, target }: Props) {
   const t = useTranslations("Deals");
   const tIntroductions = useTranslations("Deals.introductions");
-  const [context, setContext] = useState<ManagedDealsContext | null>(null);
   const [sent, setSent] = useState(false);
   const utils = trpc.useUtils();
   const requestIntroduction = trpc.intro.request.useMutation();
 
-  useEffect(() => {
-    let active = true;
-
-    loadManagedDealsContext()
-      .then((result) => {
-        if (active) {
-          setContext(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setContext({ enabled: false, terms: null });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   async function request(message: string): Promise<ActionResult> {
-    const terms = context?.terms;
-
-    if (!terms) {
-      return { ok: false, message: t("errors.UNKNOWN") };
-    }
-
     try {
       await requestIntroduction.mutateAsync({
         ...(target.listing.kind === "offer"
           ? { offerId: target.listing.id }
           : { needId: target.listing.id }),
         message,
-        acceptTerms: true,
-        termsVersion: terms.version,
+        acknowledgeTerms: true,
       });
 
       await Promise.all([
@@ -81,10 +51,6 @@ function RequestIntroductionCta({ ownListing, target }: Props) {
     } catch (error) {
       return actionError(error, t);
     }
-  }
-
-  if (!context?.enabled || !context.terms) {
-    return null;
   }
 
   if (sent) {
@@ -108,7 +74,6 @@ function RequestIntroductionCta({ ownListing, target }: Props) {
     <IntroRequestDialog
       target={target}
       ownListing={ownListing}
-      terms={context.terms}
       onConfirm={request}
     />
   );

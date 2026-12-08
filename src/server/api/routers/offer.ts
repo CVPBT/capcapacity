@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { AVAILABILITY_TYPES } from "@/lib/availability";
 import {
+  assertRole,
   organizationProcedure,
   protectedProcedure,
   router,
 } from "@/server/api/trpc";
+import { requireActiveContract } from "@/server/modules/contracts/service";
 import {
   archiveOffer,
   createOffer,
@@ -38,14 +40,21 @@ const updateInput = createInput.partial().extend({
 });
 
 export const offerRouter = router({
-  create: organizationProcedure.input(createInput).mutation(({ ctx, input }) =>
-    createOffer({
-      db: ctx.db,
-      organizationId: ctx.activeOrganizationId,
-      role: ctx.membership.role,
-      input,
+  create: organizationProcedure
+    .input(createInput)
+    .mutation(async ({ ctx, input }) => {
+      // O papel é verificado primeiro para não consultar a base de dados por
+      // um pedido que já sabemos estar proibido.
+      assertRole(ctx.membership.role, ["owner", "admin", "member"]);
+      await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+      return createOffer({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        role: ctx.membership.role,
+        input,
+      });
     }),
-  ),
 
   update: organizationProcedure
     .input(updateInput)

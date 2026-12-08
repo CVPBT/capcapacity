@@ -553,15 +553,8 @@ function IntroductionStatusBanner({
   const isAccepted = introduction.status === "ACCEPTED";
   const isNegative =
     introduction.status === "DECLINED" || introduction.status === "EXPIRED";
-  const href =
-    isAccepted && introduction.dealId
-      ? `/deals/${introduction.dealId}`
-      : "/company/deals";
-  const actionLabel = isAccepted
-    ? introduction.dealId
-      ? t("viewDeal")
-      : t("createDeal")
-    : t("viewRequest");
+  const href = "/company/deals";
+  const actionLabel = t("viewRequest");
   const title =
     introduction.status === "REQUESTED"
       ? introduction.direction === "outgoing"

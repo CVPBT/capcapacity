@@ -7,10 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DealDialog } from "@/features/deals/components/deal-dialog";
-import { TermsSummary } from "@/features/deals/components/terms-summary";
+import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import type {
-  DealTerms,
   IntroRequestTarget,
   ListingSummary,
 } from "@/features/deals/types";
@@ -18,16 +17,15 @@ import type {
 type Props = {
   target: IntroRequestTarget;
   ownListing: ListingSummary;
-  terms: DealTerms;
   onConfirm: (message: string) => Promise<ActionResult>;
 };
 
 /**
- * Pedido de introdução a uma publicação concreta. O alvo não transporta
- * contactos; a mensagem fica oculta ao destinatário até ambas as partes
- * aceitarem os termos.
+ * Pedido de introdução a uma publicação concreta. O contrato já foi assinado
+ * pela empresa; aqui só se confirma que os termos foram lidos. O alvo não
+ * transporta contactos.
  */
-function IntroRequestDialog({ target, ownListing, terms, onConfirm }: Props) {
+function IntroRequestDialog({ target, ownListing, onConfirm }: Props) {
   const t = useTranslations("Deals.introductions.dialog");
   const tCommon = useTranslations("Deals.common");
   const tDeals = useTranslations("Deals");
@@ -59,7 +57,7 @@ function IntroRequestDialog({ target, ownListing, terms, onConfirm }: Props) {
     event.preventDefault();
     const trimmed = message.trim();
     const nextMessageError = trimmed ? null : t("messageRequired");
-    const nextTermsError = termsAccepted ? null : tDeals("terms.required");
+    const nextTermsError = termsAccepted ? null : t("termsAcknowledgeRequired");
 
     setMessageError(nextMessageError);
     setTermsError(nextTermsError);
@@ -201,7 +199,12 @@ function IntroRequestDialog({ target, ownListing, terms, onConfirm }: Props) {
             ) : null}
           </div>
 
-          <TermsSummary terms={terms} />
+          <div className="rounded-lg border border-border bg-surface-subtle p-4">
+            <p className="text-sm leading-relaxed text-foreground">
+              {t("termsReminder")}
+            </p>
+            <FullTermsLink className="mt-2" />
+          </div>
 
           <div>
             <label
@@ -224,7 +227,7 @@ function IntroRequestDialog({ target, ownListing, terms, onConfirm }: Props) {
                 aria-describedby={termsError ? termsErrorId : undefined}
                 className="mt-0.5 size-4 shrink-0 accent-primary"
               />
-              <span>{tDeals("terms.accept")}</span>
+              <span>{t("termsAcknowledge")}</span>
             </label>
             {termsError ? (
               <p

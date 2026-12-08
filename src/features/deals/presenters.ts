@@ -48,6 +48,16 @@ export type ServerIntroduction = {
   toTermsAcceptedAt: DateLike | null;
   fromTermsVersion: string | null;
   toTermsVersion: string | null;
+  termsAcknowledgedAt?: DateLike | null;
+  termsAcknowledgedByUserId?: string | null;
+  fromOrganizationContract?: {
+    termsVersion: string;
+    acceptedAt: DateLike;
+  } | null;
+  toOrganizationContract?: {
+    termsVersion: string;
+    acceptedAt: DateLike;
+  } | null;
   contactRevealedAt: DateLike | null;
   expiresAt: DateLike;
   createdAt: DateLike;
@@ -250,6 +260,23 @@ function listingOf(dto: {
   return null;
 }
 
+function toOrganizationContract(
+  contract:
+    | {
+        termsVersion: string;
+        acceptedAt: DateLike;
+      }
+    | null
+    | undefined,
+) {
+  return contract
+    ? {
+        termsVersion: contract.termsVersion,
+        acceptedAt: iso(contract.acceptedAt),
+      }
+    : null;
+}
+
 export function toIntroduction(dto: ServerIntroduction): Introduction {
   return {
     id: dto.id,
@@ -266,6 +293,12 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
     status: INTRODUCTION_STATUS[dto.status],
     fromTermsAcceptedAt: iso(dto.fromTermsAcceptedAt),
     toTermsAcceptedAt: iso(dto.toTermsAcceptedAt),
+    termsAcknowledgedAt: iso(dto.termsAcknowledgedAt ?? null),
+    termsAcknowledgedByUserId: dto.termsAcknowledgedByUserId ?? null,
+    fromOrganizationContract: toOrganizationContract(
+      dto.fromOrganizationContract,
+    ),
+    toOrganizationContract: toOrganizationContract(dto.toOrganizationContract),
     contactRevealedAt: iso(dto.contactRevealedAt),
     contact: toContactDetails(dto.contact),
     expiresAt: iso(dto.expiresAt),

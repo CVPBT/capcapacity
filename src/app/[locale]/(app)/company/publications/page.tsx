@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { ArrowRight, FilePlus2, Package, Plus, Search } from "lucide-react";
+import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -12,6 +13,9 @@ import { ListingSkeleton } from "@/features/listings/components/listing-skeleton
 import { ListingStatusBadge } from "@/features/listings/components/listing-status-badge";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
+import { auth } from "@/server/auth";
+import { getPrisma } from "@/server/db/client";
+import { hasActiveContract } from "@/server/modules/contracts/service";
 
 const statusRail: Record<string, string> = {
   ACTIVE: "bg-accent",
@@ -47,6 +51,17 @@ export default function PublicationsPage({ searchParams }: Props) {
 
 async function PublicationsContent({ searchParams }: Props) {
   const t = await getTranslations("Listings");
+  const session = await auth.api.getSession({ headers: await headers() });
+  const organizationId = session?.session.activeOrganizationId ?? null;
+  const canCreate = organizationId
+    ? await hasActiveContract(getPrisma(), organizationId)
+    : false;
+  const offerCreateHref = canCreate
+    ? "/company/offers/new"
+    : `/company/contract?returnTo=${encodeURIComponent("/company/offers/new")}`;
+  const needCreateHref = canCreate
+    ? "/company/needs/new"
+    : `/company/contract?returnTo=${encodeURIComponent("/company/needs/new")}`;
   const caller = await createCaller();
   const [offers, needs] = await Promise.all([
     caller.offer.listMine().catch(() => []),
@@ -98,7 +113,7 @@ async function PublicationsContent({ searchParams }: Props) {
           title={t("publishOfferTitle")}
           description={t("publishOfferBody")}
           cta={t("publishOfferCta")}
-          href="/company/offers/new"
+          href={offerCreateHref}
         />
         <PublishCard
           icon={Search}
@@ -106,7 +121,7 @@ async function PublicationsContent({ searchParams }: Props) {
           title={t("publishNeedTitle")}
           description={t("publishNeedBody")}
           cta={t("publishNeedCta")}
-          href="/company/needs/new"
+          href={needCreateHref}
         />
       </section>
 
@@ -170,14 +185,14 @@ async function PublicationsContent({ searchParams }: Props) {
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Link
-                href="/company/offers/new"
+                href={offerCreateHref}
                 className={buttonVariants({ size: "sm" })}
               >
                 <Plus aria-hidden="true" className="size-3.5" />
                 {t("createOffer")}
               </Link>
               <Link
-                href="/company/needs/new"
+                href={needCreateHref}
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 <Plus aria-hidden="true" className="size-3.5" />
