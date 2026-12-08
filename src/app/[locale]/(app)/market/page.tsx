@@ -91,7 +91,7 @@ async function MarketContent({ params, searchParams }: Props) {
               </Link>
             ) : null}
             <Link
-              href={isAuthenticated ? "/company/publish" : "/sign-up"}
+              href={isAuthenticated ? "/company/publications" : "/sign-up"}
               className={buttonVariants({ size: "sm" })}
             >
               {isAuthenticated ? t("publishCta") : t("publishCtaGuest")}

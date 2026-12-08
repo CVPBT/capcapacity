@@ -11,7 +11,6 @@ import { toIntroduction } from "@/features/deals/presenters";
 import type {
   DealTerms,
   Introduction,
-  IntroductionDirection,
   OrganizationSummary,
 } from "@/features/deals/types";
 import { Link } from "@/i18n/navigation";
@@ -25,7 +24,15 @@ type Props = {
 
 type Notice = { kind: "success" | "error"; message: string };
 
-const DIRECTIONS: IntroductionDirection[] = ["inbox", "outbox"];
+const FOLDERS = ["inbox", "outbox", "in_progress"] as const;
+
+type Folder = (typeof FOLDERS)[number];
+
+const folderKey: Record<Folder, "inbox" | "outbox" | "inProgress"> = {
+  inbox: "inbox",
+  outbox: "outbox",
+  in_progress: "inProgress",
+};
 
 function IntroductionsView({
   initialIntroductions,
@@ -38,13 +45,27 @@ function IntroductionsView({
   const acceptIntroduction = trpc.intro.accept.useMutation();
   const declineIntroductionMutation = trpc.intro.decline.useMutation();
   const [introductions, setIntroductions] = useState(initialIntroductions);
-  const [direction, setDirection] = useState<IntroductionDirection>("inbox");
+  const [folder, setFolder] = useState<Folder>("inbox");
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  const counts: Record<IntroductionDirection, number> = {
-    inbox: introductions.filter((item) => item.direction === "inbox").length,
-    outbox: introductions.filter((item) => item.direction === "outbox").length,
+  // As pastas são mutuamente exclusivas: uma introdução aceite sai de
+  // "recebidas"/"enviadas" e passa para "em progresso".
+  const counts: Record<Folder, number> = {
+    inbox: introductions.filter(
+      (item) => item.direction === "inbox" && item.status !== "accepted",
+    ).length,
+    outbox: introductions.filter(
+      (item) => item.direction === "outbox" && item.status !== "accepted",
+    ).length,
+    in_progress: introductions.filter((item) => item.status === "accepted")
+      .length,
   };
+
+  const visibleIntroductions = introductions.filter((item) =>
+    folder === "in_progress"
+      ? item.status === "accepted"
+      : item.direction === folder && item.status !== "accepted",
+  );
 
   function replaceIntroduction(updated: Introduction) {
     setIntroductions((current) =>
@@ -73,6 +94,9 @@ function IntroductionsView({
 
       replaceIntroduction(toIntroduction(updated));
       await invalidateManagedDeals();
+      // A introdução aceite passa a viver em "Em progresso"; muda de pasta
+      // para o cartão continuar visível com os contactos revelados.
+      setFolder("in_progress");
       setNotice({ kind: "success", message: t("notices.accepted") });
 
       return { ok: true };
@@ -102,25 +126,25 @@ function IntroductionsView({
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <fieldset className="inline-flex w-fit items-center gap-0.5 rounded-md border border-border bg-surface-subtle p-0.5">
           <legend className="sr-only">{t("folderLabel")}</legend>
-          {DIRECTIONS.map((item) => (
+          {FOLDERS.map((item) => (
             <button
               key={item}
               type="button"
-              aria-pressed={direction === item}
-              onClick={() => setDirection(item)}
+              aria-pressed={folder === item}
+              onClick={() => setFolder(item)}
               className={cn(
                 "inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none",
-                direction === item
+                folder === item
                   ? "bg-surface text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {t(item)}
+              {t(folderKey[item])}
               <span
                 aria-hidden="true"
                 className={cn(
                   "grid min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] font-semibold tabular-nums",
-                  direction === item
+                  folder === item
                     ? "bg-primary text-primary-foreground"
                     : "bg-border text-muted-foreground",
                 )}
@@ -159,10 +183,8 @@ function IntroductionsView({
       ) : null}
 
       <IntroList
-        introductions={introductions.filter(
-          (item) => item.direction === direction,
-        )}
-        direction={direction}
+        introductions={visibleIntroductions}
+        folder={folder}
         viewerOrganizationId={currentOrganization.id}
         terms={terms}
         onAccept={accept}

@@ -101,13 +101,13 @@ async function DashboardContent({ params }: Props) {
           icon={FileText}
           label={t("dashboard.kpiOffers")}
           value={String(activeOffers.length)}
-          href="/company/offers"
+          href="/company/publications?type=offer"
         />
         <Kpi
           icon={Building2}
           label={t("dashboard.kpiNeeds")}
           value={String(activeNeeds.length)}
-          href="/company/needs"
+          href="/company/publications?type=need"
         />
         <Kpi
           icon={Radar}

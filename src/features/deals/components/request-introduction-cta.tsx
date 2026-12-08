@@ -94,7 +94,7 @@ function RequestIntroductionCta({ ownListing, target }: Props) {
         <span>
           {tIntroductions("notices.requested")}{" "}
           <Link
-            href="/introductions"
+            href="/company/introductions"
             className="font-medium underline underline-offset-4"
           >
             {t("common.viewIntroductions")}

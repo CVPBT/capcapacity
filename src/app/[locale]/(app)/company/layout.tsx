@@ -32,7 +32,7 @@ function CompanyNavFallback() {
       aria-hidden="true"
       className="flex gap-2 overflow-hidden border-b border-border pb-3 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:pr-4 lg:pb-0"
     >
-      {["overview", "publish", "profile", "team", "offers", "needs"].map(
+      {["overview", "publications", "introductions", "profile", "team"].map(
         (item) => (
           <span
             key={item}

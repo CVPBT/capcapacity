@@ -101,7 +101,7 @@ export default async function DealPage({ params }: Props) {
         className="gap-y-5 pb-6"
         actions={
           <Link
-            href="/introductions"
+            href="/company/introductions"
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <ArrowLeft aria-hidden="true" className="size-4" />

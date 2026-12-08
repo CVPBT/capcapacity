@@ -556,7 +556,7 @@ function IntroductionStatusBanner({
   const href =
     isAccepted && introduction.dealId
       ? `/deals/${introduction.dealId}`
-      : "/introductions";
+      : "/company/introductions";
   const actionLabel = isAccepted
     ? introduction.dealId
       ? t("viewDeal")

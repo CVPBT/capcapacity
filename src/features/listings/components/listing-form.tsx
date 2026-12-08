@@ -312,7 +312,10 @@ export default function ListingForm({
       : "DRAFT";
 
   const quotaFull = quota ? quota.used >= quota.limit : false;
-  const listHref = kind === "offer" ? "/company/offers" : "/company/needs";
+  const listHref =
+    kind === "offer"
+      ? "/company/publications?type=offer"
+      : "/company/publications?type=need";
 
   function clearError(fieldId: string) {
     setErrors((current) => {
