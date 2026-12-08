@@ -806,10 +806,15 @@
       "required": "Sign the platform contract to continue."
     },
     "listingContact": {
-      "title": "Contact through matches",
-      "body": "Contacts are shared through the matching flow. Open your matches to propose a deal to this company.",
-      "cta": "View matches",
-      "note": "Managed deals keep both companies in control of when contacts are shared."
+      "title": "Contact this company",
+      "body": "Send an interest message to this company. Contacts are shared only after it accepts; both companies must have signed the platform contract.",
+      "note": "Managed deals keep both companies in control of when contacts are shared.",
+      "interestCta": "I’m interested",
+      "noListingTitle": "You need an active listing",
+      "noListingBody": "Create an active offer or need to contact this company.",
+      "createOffer": "Create offer",
+      "createNeed": "Create need",
+      "ownListing": "This is your listing."
     },
     "status": {
       "introduction": {

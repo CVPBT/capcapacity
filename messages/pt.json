@@ -806,10 +806,15 @@
       "required": "Assine o contrato da plataforma para continuar."
     },
     "listingContact": {
-      "title": "Contacto através das correspondências",
-      "body": "Os contactos são partilhados no fluxo de correspondências. Abra as suas correspondências para propor um negócio a esta empresa.",
-      "cta": "Ver correspondências",
-      "note": "Os negócios geridos deixam ambas as empresas controlar quando os contactos são partilhados."
+      "title": "Contactar esta empresa",
+      "body": "Envia uma mensagem de interesse a esta empresa. Os contactos só são partilhados depois de ela aceitar; ambas as empresas têm de ter o contrato da plataforma assinado.",
+      "note": "Os negócios geridos deixam ambas as empresas controlar quando os contactos são partilhados.",
+      "interestCta": "Tenho interesse",
+      "noListingTitle": "Precisas de uma publicação ativa",
+      "noListingBody": "Cria uma oferta ou necessidade ativa para contactar esta empresa.",
+      "createOffer": "Criar oferta",
+      "createNeed": "Criar necessidade",
+      "ownListing": "Esta é a tua publicação."
     },
     "status": {
       "introduction": {

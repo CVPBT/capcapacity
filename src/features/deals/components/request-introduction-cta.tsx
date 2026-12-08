@@ -13,10 +13,12 @@ import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type Props = {
-  /** Listing of the signed-in company that matched the target. */
+  /** Active listing of the signed-in company used for the request. */
   ownListing: ListingSummary;
   /** Counterpart listing and organization. Never contains contacts. */
   target: IntroRequestTarget;
+  /** Optional label for the trigger; the dialog title stays unchanged. */
+  triggerLabel?: string;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * este componente com um contrato ativo; o pedido confirma apenas que os
  * termos foram lidos, não volta a assinar o contrato.
  */
-function RequestIntroductionCta({ ownListing, target }: Props) {
+function RequestIntroductionCta({ ownListing, target, triggerLabel }: Props) {
   const t = useTranslations("Deals");
   const tIntroductions = useTranslations("Deals.introductions");
   const [sent, setSent] = useState(false);
@@ -75,6 +77,7 @@ function RequestIntroductionCta({ ownListing, target }: Props) {
       target={target}
       ownListing={ownListing}
       onConfirm={request}
+      triggerLabel={triggerLabel}
     />
   );
 }

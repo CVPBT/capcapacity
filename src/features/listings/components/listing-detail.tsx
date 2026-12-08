@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { MarketInterestCta } from "@/features/deals/components/market-interest-cta";
+import type { IntroRequestTarget } from "@/features/deals/types";
 import {
   asRecord,
   distanceFor,
@@ -21,7 +22,6 @@ import {
   monogram,
 } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
-import { authClient } from "@/lib/auth-client";
 import {
   type AvailabilityType,
   formatAvailabilityDate,
@@ -53,6 +53,7 @@ export type ListingDetailData = {
     attributeDefinitions: AttributeDefinition[];
   };
   organization: {
+    id: string;
     name: string;
     slug: string;
     profile: {
@@ -86,8 +87,6 @@ export default function ListingDetail({
   const t = useTranslations("Public");
   const tDeals = useTranslations("Deals.listingContact");
   const availabilityT = useTranslations("Listings");
-  const { data: session } = authClient.useSession();
-  const isAuthenticated = Boolean(session?.user);
   const attributes = asRecord(listing.attributes);
   const definitions = listing.category.attributeDefinitions;
   const verified = DEMO_MODE && isVerifiedListing(listing.id);
@@ -97,12 +96,16 @@ export default function ListingDetail({
   const marketPath =
     kind === "offer" ? "/market?tab=offers" : "/market?tab=needs";
   const detailPath = kind === "offer" ? "/offers" : "/needs";
-  const contactPath = `/matches?listing=${kind}:${listing.id}`;
-  const signInPath = `/sign-in?next=${encodeURIComponent(
-    `${detailPath}/${listing.id}`,
-  )}`;
-  const contactHref = isAuthenticated ? contactPath : signInPath;
   const kindLabel = kind === "offer" ? t("offers") : t("needs");
+  const interestTarget: IntroRequestTarget = {
+    listing: { kind, id: listing.id, title: listing.title },
+    organization: {
+      id: company.id,
+      name: company.name,
+      slug: company.slug,
+      location: profile?.location ?? null,
+    },
+  };
   const published = new Intl.DateTimeFormat(
     locale === "pt" ? "pt-PT" : "en-GB",
     { dateStyle: "long" },
@@ -197,16 +200,9 @@ export default function ListingDetail({
             </div>
           </header>
 
-          <Link
-            href={contactHref}
-            className={buttonVariants({
-              size: "lg",
-              className: "w-full lg:hidden",
-            })}
-          >
-            <LockKeyhole aria-hidden="true" className="size-4" />
-            {isAuthenticated ? tDeals("cta") : t("contactGuestCta")}
-          </Link>
+          <div className="lg:hidden">
+            <MarketInterestCta target={interestTarget} />
+          </div>
 
           <section className="flex flex-col gap-4">
             <div className="flex items-baseline justify-between gap-4">
@@ -381,11 +377,9 @@ export default function ListingDetail({
             </div>
 
             <div className="flex flex-col gap-2">
-              <h2 className="text-h3">
-                {isAuthenticated ? tDeals("title") : t("contactGuestTitle")}
-              </h2>
+              <h2 className="text-h3">{tDeals("title")}</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                {isAuthenticated ? tDeals("body") : t("contactGuestBody")}
+                {tDeals("body")}
               </p>
             </div>
 
@@ -403,13 +397,10 @@ export default function ListingDetail({
               </a>
             ) : null}
 
-            <Link href={contactHref} className={buttonVariants({ size: "lg" })}>
-              <LockKeyhole aria-hidden="true" className="size-4" />
-              {isAuthenticated ? tDeals("cta") : t("contactGuestCta")}
-            </Link>
+            <MarketInterestCta target={interestTarget} />
 
             <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-              {isAuthenticated ? tDeals("note") : t("contactLockedNote")}
+              {tDeals("note")}
             </p>
           </div>
         </aside>

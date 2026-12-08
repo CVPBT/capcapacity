@@ -383,6 +383,7 @@ export async function getNeedById(args: { db: Db; id: string }) {
       },
       organization: {
         select: {
+          id: true,
           name: true,
           slug: true,
           profile: {

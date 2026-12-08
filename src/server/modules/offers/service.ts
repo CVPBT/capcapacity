@@ -383,6 +383,7 @@ export async function getOfferById(args: { db: Db; id: string }) {
       },
       organization: {
         select: {
+          id: true,
           name: true,
           slug: true,
           profile: {

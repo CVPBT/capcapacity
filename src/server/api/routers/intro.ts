@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { organizationProcedure, router } from "@/server/api/trpc";
-import { CURRENT_TERMS_VERSION } from "@/server/modules/contracts/service";
+import {
+  CURRENT_TERMS_VERSION,
+  requireActiveContract,
+} from "@/server/modules/contracts/service";
 import {
   acceptIntroduction,
   declineIntroduction,
   getIntroduction,
+  getIntroductionRequestContext,
   listIntroductions,
   requestIntroduction,
 } from "@/server/modules/deals/intro";
@@ -18,6 +22,18 @@ const introductionStatusSchema = z.enum([
   "EXPIRED",
 ]);
 
+const exactlyOneTarget = (value: { offerId?: string; needId?: string }) =>
+  Number(Boolean(value.offerId)) + Number(Boolean(value.needId)) === 1;
+
+const targetListingInput = z
+  .object({
+    offerId: idSchema.optional(),
+    needId: idSchema.optional(),
+  })
+  .refine(exactlyOneTarget, {
+    message: "Indica exatamente uma oferta ou uma necessidade.",
+  });
+
 const requestInput = z
   .object({
     offerId: idSchema.optional(),
@@ -30,11 +46,9 @@ const requestInput = z
     acceptTerms: z.literal(true).optional(),
     termsVersion: termsVersionSchema.optional(),
   })
-  .refine(
-    (value) =>
-      Number(Boolean(value.offerId)) + Number(Boolean(value.needId)) === 1,
-    { message: "Indica exatamente uma oferta ou uma necessidade." },
-  );
+  .refine(exactlyOneTarget, {
+    message: "Indica exatamente uma oferta ou uma necessidade.",
+  });
 
 export const introRouter = router({
   terms: organizationProcedure.query(() => ({
@@ -52,6 +66,18 @@ export const introRouter = router({
         input,
       }),
     ),
+
+  requestContext: organizationProcedure
+    .input(targetListingInput)
+    .query(async ({ ctx, input }) => {
+      await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+      return getIntroductionRequestContext({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        input,
+      });
+    }),
 
   list: organizationProcedure
     .input(

@@ -110,6 +110,14 @@ export type IntroductionWithContact = IntroductionDto & {
   contact: ProtectedContact | null;
 };
 
+export type IntroductionRequestContext = {
+  isOwnListing: boolean;
+  canRequest: boolean;
+  /** Best active listing the viewer can use; null when none exists. */
+  ownListing: { id: string; title: string; kind: "offer" | "need" } | null;
+  reason: "OWN_LISTING" | "NO_ACTIVE_LISTING" | null;
+};
+
 const listingCategorySelect = {
   category: {
     select: {
@@ -124,6 +132,15 @@ const listingCategorySelect = {
       },
     },
   },
+} as const;
+
+const targetListingSelect = {
+  id: true,
+  organizationId: true,
+  status: true,
+  categoryId: true,
+  attributes: true,
+  ...listingCategorySelect,
 } as const;
 
 function effectiveStatus(record: {
@@ -271,7 +288,9 @@ function buildActiveIntroductionKey(args: {
 }
 
 // Valida que o requerente tem uma listagem ativa que corresponde à listagem
-// alvo, usando a mesma pontuação do matching. O cliente não escolhe a
+// alvo, usando a mesma pontuação do matching. Quando não existe uma
+// correspondência pontuada (ou a categoria não tem critérios), usa a
+// listagem ativa mais recente do tipo oposto. O cliente não escolhe a
 // organização nem o par: só indica a listagem alvo.
 async function findRequesterListingMatch(args: {
   db: Db;
@@ -282,66 +301,90 @@ async function findRequesterListingMatch(args: {
     attributes: Prisma.JsonValue | null;
     definitions: ScoringDefinition[];
   };
-}): Promise<string> {
+}): Promise<{
+  id: string;
+  title: string;
+  kind: "offer" | "need";
+} | null> {
   const { db, organizationId, target } = args;
+  const ownKind = target.kind === "offer" ? "need" : "offer";
 
-  if (target.definitions.length === 0) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message:
-        "A categoria da publicação não tem critérios de correspondência definidos.",
-    });
-  }
+  if (target.definitions.length > 0) {
+    const ownListings =
+      ownKind === "need"
+        ? await db.need.findMany({
+            where: {
+              organizationId,
+              status: "ACTIVE",
+              categoryId: target.categoryId,
+            },
+            select: { id: true, title: true, attributes: true },
+          })
+        : await db.offer.findMany({
+            where: {
+              organizationId,
+              status: "ACTIVE",
+              categoryId: target.categoryId,
+            },
+            select: { id: true, title: true, attributes: true },
+          });
 
-  const ownListings =
-    target.kind === "offer"
-      ? await db.need.findMany({
-          where: {
-            organizationId,
-            status: "ACTIVE",
-            categoryId: target.categoryId,
-          },
-          select: { id: true, attributes: true },
-        })
-      : await db.offer.findMany({
-          where: {
-            organizationId,
-            status: "ACTIVE",
-            categoryId: target.categoryId,
-          },
-          select: { id: true, attributes: true },
-        });
+    let best: { id: string; title: string; ranking: number } | null = null;
 
-  let best: { id: string; ranking: number } | null = null;
+    for (const own of ownListings) {
+      const score =
+        target.kind === "offer"
+          ? scorePair(
+              { attributes: target.attributes },
+              { attributes: own.attributes },
+              target.definitions,
+            )
+          : scorePair(
+              { attributes: own.attributes },
+              { attributes: target.attributes },
+              target.definitions,
+            );
 
-  for (const own of ownListings) {
-    const score =
-      target.kind === "offer"
-        ? scorePair(
-            { attributes: target.attributes },
-            { attributes: own.attributes },
-            target.definitions,
-          )
-        : scorePair(
-            { attributes: own.attributes },
-            { attributes: target.attributes },
-            target.definitions,
-          );
+      if (score && (!best || score.rankingScore > best.ranking)) {
+        best = { id: own.id, title: own.title, ranking: score.rankingScore };
+      }
+    }
 
-    if (score && (!best || score.rankingScore > best.ranking)) {
-      best = { id: own.id, ranking: score.rankingScore };
+    if (best) {
+      return { id: best.id, title: best.title, kind: ownKind };
     }
   }
 
-  if (!best) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message:
-        "Não existe uma publicação ativa da tua empresa que corresponda a esta publicação.",
-    });
-  }
+  const fallback =
+    ownKind === "need"
+      ? await db.need.findFirst({
+          where: { organizationId, status: "ACTIVE" },
+          select: { id: true, title: true },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        })
+      : await db.offer.findFirst({
+          where: { organizationId, status: "ACTIVE" },
+          select: { id: true, title: true },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        });
 
-  return best.id;
+  return fallback ? { ...fallback, kind: ownKind } : null;
+}
+
+async function loadTargetListing(args: {
+  db: Db;
+  offerId?: string;
+  needId?: string;
+}) {
+  return args.offerId
+    ? args.db.offer.findUnique({
+        where: { id: args.offerId },
+        select: targetListingSelect,
+      })
+    : args.db.need.findUnique({
+        where: { id: args.needId },
+        select: targetListingSelect,
+      });
 }
 
 export async function requestIntroduction(args: {
@@ -381,29 +424,11 @@ export async function requestIntroduction(args: {
     });
   }
 
-  const listing = input.offerId
-    ? await db.offer.findUnique({
-        where: { id: input.offerId },
-        select: {
-          id: true,
-          organizationId: true,
-          status: true,
-          categoryId: true,
-          attributes: true,
-          ...listingCategorySelect,
-        },
-      })
-    : await db.need.findUnique({
-        where: { id: input.needId },
-        select: {
-          id: true,
-          organizationId: true,
-          status: true,
-          categoryId: true,
-          attributes: true,
-          ...listingCategorySelect,
-        },
-      });
+  const listing = await loadTargetListing({
+    db,
+    offerId: input.offerId,
+    needId: input.needId,
+  });
 
   if (!listing || listing.status !== "ACTIVE") {
     throw new TRPCError({ code: "NOT_FOUND" });
@@ -416,7 +441,7 @@ export async function requestIntroduction(args: {
     });
   }
 
-  const requesterListingId = await findRequesterListingMatch({
+  const requesterListing = await findRequesterListingMatch({
     db,
     organizationId,
     target: {
@@ -426,6 +451,15 @@ export async function requestIntroduction(args: {
       definitions: listing.category.attributeDefinitions as ScoringDefinition[],
     },
   });
+
+  if (!requesterListing) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "NO_ACTIVE_LISTING",
+    });
+  }
+
+  const requesterListingId = requesterListing.id;
 
   const rate = checkRateLimit(
     `managed-deals:intro:${organizationId}:${listing.organizationId}`,
@@ -534,6 +568,63 @@ export async function requestIntroduction(args: {
   const contracts = await loadContracts(db, [introduction]);
 
   return toIntroductionDto(introduction, organizationId, contracts);
+}
+
+// Estado do CTA de interesse numa listagem do mercado. O router valida o
+// contrato antes de chamar este serviço: aqui só se resolve a listagem alvo
+// e a melhor listagem ativa do requerente.
+export async function getIntroductionRequestContext(args: {
+  db: Db;
+  organizationId: string;
+  input: { offerId?: string; needId?: string };
+}): Promise<IntroductionRequestContext> {
+  const { db, organizationId, input } = args;
+  const wantsOffer = Boolean(input.offerId);
+  const wantsNeed = Boolean(input.needId);
+
+  if (wantsOffer === wantsNeed) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Indica exatamente uma oferta ou uma necessidade.",
+    });
+  }
+
+  const listing = await loadTargetListing({
+    db,
+    offerId: input.offerId,
+    needId: input.needId,
+  });
+
+  if (!listing || listing.status !== "ACTIVE") {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  if (listing.organizationId === organizationId) {
+    return {
+      isOwnListing: true,
+      canRequest: false,
+      ownListing: null,
+      reason: "OWN_LISTING",
+    };
+  }
+
+  const ownListing = await findRequesterListingMatch({
+    db,
+    organizationId,
+    target: {
+      kind: input.offerId ? "offer" : "need",
+      categoryId: listing.categoryId,
+      attributes: listing.attributes,
+      definitions: listing.category.attributeDefinitions as ScoringDefinition[],
+    },
+  });
+
+  return {
+    isOwnListing: false,
+    canRequest: Boolean(ownListing),
+    ownListing,
+    reason: ownListing ? null : "NO_ACTIVE_LISTING",
+  };
 }
 
 export async function listIntroductions(args: {

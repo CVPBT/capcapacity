@@ -18,6 +18,7 @@ type Props = {
   target: IntroRequestTarget;
   ownListing: ListingSummary;
   onConfirm: (message: string) => Promise<ActionResult>;
+  triggerLabel?: string;
 };
 
 /**
@@ -25,7 +26,12 @@ type Props = {
  * pela empresa; aqui só se confirma que os termos foram lidos. O alvo não
  * transporta contactos.
  */
-function IntroRequestDialog({ target, ownListing, onConfirm }: Props) {
+function IntroRequestDialog({
+  target,
+  ownListing,
+  onConfirm,
+  triggerLabel,
+}: Props) {
   const t = useTranslations("Deals.introductions.dialog");
   const tCommon = useTranslations("Deals.common");
   const tDeals = useTranslations("Deals");
@@ -99,7 +105,7 @@ function IntroRequestDialog({ target, ownListing, onConfirm }: Props) {
     <>
       <Button type="button" size="sm" onClick={() => setOpen(true)}>
         <Plus aria-hidden="true" />
-        {t("title")}
+        {triggerLabel ?? t("title")}
       </Button>
 
       <DealDialog
