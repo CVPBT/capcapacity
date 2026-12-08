@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { MarketInterestCta } from "@/features/deals/components/market-interest-cta";
 import type { IntroRequestTarget } from "@/features/deals/types";
+import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import {
   asRecord,
   distanceFor,
@@ -61,6 +62,11 @@ export type ListingDetailData = {
       website: string | null;
       location: string | null;
     } | null;
+  };
+  reputation: {
+    average: number | null;
+    count: number;
+    published: boolean;
   };
 };
 
@@ -256,6 +262,7 @@ export default function ListingDetail({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-h3">{company.name}</h3>
+                    <ListingReputation reputation={listing.reputation} />
                     {verified ? (
                       <Badge variant="success">
                         <ShieldCheck aria-hidden="true" className="size-3" />

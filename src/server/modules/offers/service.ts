@@ -11,7 +11,13 @@ import {
   AttributeValidationError,
   validateAttributes,
 } from "@/server/modules/categories/attributes";
+import { canSeeCompanyWebsite } from "@/server/modules/companies/contact-access";
 import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
+import {
+  getCompanyFeedbackSummaries,
+  type PublicReputation,
+  toPublicReputation,
+} from "@/server/modules/feedback/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -52,6 +58,7 @@ const publicListingSelect = {
   },
   organization: {
     select: {
+      id: true,
       name: true,
       slug: true,
       profile: { select: { location: true } },
@@ -63,10 +70,16 @@ type PublicOfferRow = Prisma.OfferGetPayload<{
   select: typeof publicListingSelect;
 }>;
 
-export type PublicOffer = PublicOfferRow & { kind: "offer" };
+export type PublicOffer = PublicOfferRow & {
+  kind: "offer";
+  reputation: PublicReputation;
+};
 
-function toPublicOffer(row: PublicOfferRow): PublicOffer {
-  return { kind: "offer", ...row };
+function toPublicOffer(
+  row: PublicOfferRow,
+  reputation: PublicReputation,
+): PublicOffer {
+  return { kind: "offer", ...row, reputation };
 }
 
 function assertCanWrite(role: string) {
@@ -346,9 +359,19 @@ export async function listPublicOffers(args: {
 
   const visible = items.filter((item) => item.organization !== null);
   const next = visible.length > limit ? visible[limit] : undefined;
+  const page = visible.slice(0, limit);
+  const summaries = await getCompanyFeedbackSummaries(
+    db,
+    page.map((item) => item.organization.id),
+  );
 
   return {
-    items: visible.slice(0, limit).map(toPublicOffer),
+    items: page.map((item) =>
+      toPublicOffer(
+        item,
+        toPublicReputation(summaries.get(item.organization.id)),
+      ),
+    ),
     nextCursor: next?.id ?? null,
   };
 }
@@ -359,10 +382,25 @@ export async function getPublicOfferById(args: { db: Db; id: string }) {
     select: publicListingSelect,
   });
 
-  return offer?.organization ? toPublicOffer(offer) : null;
+  if (!offer?.organization) {
+    return null;
+  }
+
+  const summaries = await getCompanyFeedbackSummaries(args.db, [
+    offer.organization.id,
+  ]);
+
+  return toPublicOffer(
+    offer,
+    toPublicReputation(summaries.get(offer.organization.id)),
+  );
 }
 
-export async function getOfferById(args: { db: Db; id: string }) {
+export async function getOfferById(args: {
+  db: Db;
+  id: string;
+  viewerOrganizationId?: string | null;
+}) {
   const offer = await args.db.offer.findFirst({
     where: { id: args.id, status: "ACTIVE" },
     include: {
@@ -394,7 +432,32 @@ export async function getOfferById(args: { db: Db; id: string }) {
     },
   });
 
-  return offer?.organization ? offer : null;
+  if (!offer?.organization) {
+    return null;
+  }
+
+  const [summaries, canSeeWebsite] = await Promise.all([
+    getCompanyFeedbackSummaries(args.db, [offer.organization.id]),
+    canSeeCompanyWebsite(
+      args.db,
+      args.viewerOrganizationId,
+      offer.organization.id,
+    ),
+  ]);
+
+  return {
+    ...offer,
+    organization: {
+      ...offer.organization,
+      profile: offer.organization.profile
+        ? {
+            ...offer.organization.profile,
+            website: canSeeWebsite ? offer.organization.profile.website : null,
+          }
+        : null,
+    },
+    reputation: toPublicReputation(summaries.get(offer.organization.id)),
+  };
 }
 
 export function getOfferForOrganization(args: {

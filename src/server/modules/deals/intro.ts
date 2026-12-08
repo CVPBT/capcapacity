@@ -23,6 +23,8 @@ import {
   InvalidStateTransitionError,
 } from "@/server/modules/deals/state";
 import {
+  type CompanyFeedbackSummary,
+  getCompanyFeedbackSummaries,
   getIntroductionFeedbackState,
   type IntroductionFeedbackState,
 } from "@/server/modules/feedback/service";
@@ -39,6 +41,14 @@ const INTRODUCTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_LIST_SIZE = 100;
 const REQUEST_RATE_LIMIT = 5;
 const REQUEST_RATE_WINDOW_MS = 10 * 60 * 1000;
+
+const organizationBlindSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  createdAt: true,
+  metadata: true,
+} as const satisfies Prisma.OrganizationSelect;
 
 const introductionSelect = {
   id: true,
@@ -63,17 +73,45 @@ const introductionSelect = {
   offer: { select: { id: true, title: true } },
   need: { select: { id: true, title: true } },
   deal: { select: { id: true } },
-  fromOrganization: { select: { id: true, name: true, slug: true } },
-  toOrganization: { select: { id: true, name: true, slug: true } },
+  fromOrganization: { select: organizationBlindSelect },
+  toOrganization: { select: organizationBlindSelect },
 } as const satisfies Prisma.IntroductionSelect;
 
 type IntroductionRecord = Prisma.IntroductionGetPayload<{
   select: typeof introductionSelect;
 }>;
 
+type IntroductionOrganizationRecord = IntroductionRecord["fromOrganization"];
+
 export type IntroductionOrganizationContract = {
   termsVersion: string;
   acceptedAt: Date;
+};
+
+/**
+ * Reputação pública de uma empresa sem qualquer identificador. Reutiliza a
+ * forma de `CompanyFeedbackSummary`, mas remove `organizationId`: o perfil
+ * cego nunca pode conter o id da organização de origem.
+ */
+export type BlindCompanyReputation = Omit<
+  CompanyFeedbackSummary,
+  "organizationId"
+>;
+
+/**
+ * Perfil mínimo de uma empresa que ainda não foi apresentada. Só inclui
+ * atributos que não identificam a empresa: setor, dimensão, país (nunca a
+ * localização exata), certificações, antiguidade e reputação agregada.
+ */
+export type BlindCompanyProfile = {
+  sector: string | null;
+  companySize: string | null;
+  /** ISO 3166-1 alpha-2 code; null when the company has not set one. */
+  country: string | null;
+  certifications: string[];
+  memberSince: Date;
+  acceptedContactsCount: number;
+  reputation: BlindCompanyReputation;
 };
 
 export type IntroductionDto = {
@@ -88,10 +126,16 @@ export type IntroductionDto = {
   dealId: string | null;
   /** True when the viewer's organization already reviewed this contact. */
   viewerFeedbackSubmitted: boolean;
-  requestedByUserId: string;
+  requestedByUserId: string | null;
   fromOrganization: PublicOrganization;
   toOrganization: PublicOrganization;
   counterpart: PublicOrganization;
+  /**
+   * Perfil cego da contraparte. Só existe em pedidos recebidos ainda não
+   * aceites; em pedidos enviados e introduções aceites ambas as identidades
+   * são reais.
+   */
+  counterpartBlind: BlindCompanyProfile | null;
   fromTermsAcceptedAt: Date | null;
   toTermsAcceptedAt: Date | null;
   fromTermsVersion: string | null;
@@ -193,15 +237,240 @@ function contractSummary(
     : null;
 }
 
+const BLIND_SECTORS = new Set(["cnc", "storage", "equipment", "other"]);
+
+// Os valores atuais do formulário são intervalos ("11-50"), mas o perfil cego
+// expõe a chave estável que a UI traduz com `Company.size*`.
+const COMPANY_SIZE_ALIASES = new Map<string, string>([
+  ["micro", "micro"],
+  ["small", "small"],
+  ["medium", "medium"],
+  ["large", "large"],
+  ["enterprise", "enterprise"],
+  ["1-10", "micro"],
+  ["11-50", "small"],
+  ["51-200", "medium"],
+  ["201-500", "large"],
+  ["500+", "enterprise"],
+]);
+
+function parseOrganizationMetadata(
+  metadata: string | null,
+): Record<string, unknown> {
+  if (!metadata) {
+    return {};
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(metadata);
+
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Metadados inválidos equivalem a um perfil vazio.
+  }
+
+  return {};
+}
+
+function normalizeSector(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const sector = value.trim().toLowerCase();
+  return BLIND_SECTORS.has(sector) ? sector : null;
+}
+
+function normalizeCompanySize(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const size = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2013\u2014]/g, "-");
+  return COMPANY_SIZE_ALIASES.get(size) ?? null;
+}
+
+function normalizeCountry(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const country = value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(country) ? country : null;
+}
+
+function normalizeCertifications(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const certifications = value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0 && item.length <= 80);
+
+  return [...new Set(certifications)].slice(0, 20);
+}
+
+function emptyBlindReputation(): BlindCompanyReputation {
+  return {
+    count: 0,
+    published: false,
+    averageOverall: null,
+    dimensions: {
+      communication: null,
+      quality: null,
+      timeliness: null,
+    },
+  };
+}
+
+function toBlindReputation(
+  summary: CompanyFeedbackSummary,
+): BlindCompanyReputation {
+  // Projeção explícita: nunca espalhar o agregado, para que campos futuros
+  // (incluindo identificadores) não passem para o perfil cego.
+  return {
+    count: summary.count,
+    published: summary.published,
+    averageOverall: summary.averageOverall,
+    dimensions: {
+      communication: summary.dimensions.communication,
+      quality: summary.dimensions.quality,
+      timeliness: summary.dimensions.timeliness,
+    },
+  };
+}
+
+/**
+ * Constrói os perfis cegos em lote: uma query por lado para contar contactos
+ * aceites e uma agregação de reputação para todas as organizações. A lista de
+ * introduções nunca faz N+1 por cartão.
+ */
+async function buildBlindProfiles(
+  db: Db,
+  organizations: IntroductionOrganizationRecord[],
+): Promise<Map<string, BlindCompanyProfile>> {
+  const uniqueOrganizations = new Map<string, IntroductionOrganizationRecord>(
+    organizations.map((organization) => [organization.id, organization]),
+  );
+  const ids = [...uniqueOrganizations.keys()];
+  const profiles = new Map<string, BlindCompanyProfile>();
+
+  if (ids.length === 0) {
+    return profiles;
+  }
+
+  const [fromCounts, toCounts, feedbackSummaries] = await Promise.all([
+    db.introduction.groupBy({
+      by: ["fromOrganizationId"],
+      where: { status: "ACCEPTED", fromOrganizationId: { in: ids } },
+      _count: { _all: true },
+    }),
+    db.introduction.groupBy({
+      by: ["toOrganizationId"],
+      where: { status: "ACCEPTED", toOrganizationId: { in: ids } },
+      _count: { _all: true },
+    }),
+    getCompanyFeedbackSummaries(db, ids),
+  ]);
+  const acceptedContacts = new Map<string, number>(ids.map((id) => [id, 0]));
+
+  for (const row of fromCounts) {
+    acceptedContacts.set(
+      row.fromOrganizationId,
+      (acceptedContacts.get(row.fromOrganizationId) ?? 0) + row._count._all,
+    );
+  }
+
+  for (const row of toCounts) {
+    acceptedContacts.set(
+      row.toOrganizationId,
+      (acceptedContacts.get(row.toOrganizationId) ?? 0) + row._count._all,
+    );
+  }
+
+  for (const organization of uniqueOrganizations.values()) {
+    const metadata = parseOrganizationMetadata(organization.metadata);
+    const feedback = feedbackSummaries.get(organization.id);
+
+    profiles.set(organization.id, {
+      sector: normalizeSector(metadata.sector),
+      companySize: normalizeCompanySize(metadata.companySize),
+      certifications: normalizeCertifications(metadata.certifications),
+      country: normalizeCountry(metadata.country),
+      memberSince: organization.createdAt,
+      acceptedContactsCount: acceptedContacts.get(organization.id) ?? 0,
+      reputation: feedback
+        ? toBlindReputation(feedback)
+        : emptyBlindReputation(),
+    });
+  }
+
+  return profiles;
+}
+
+function isBlindIntroduction(
+  record: IntroductionRecord,
+  organizationId: string,
+): boolean {
+  return (
+    record.fromOrganizationId !== organizationId &&
+    effectiveStatus(record) !== "ACCEPTED"
+  );
+}
+
+function loadBlindProfiles(
+  db: Db,
+  records: IntroductionRecord[],
+  organizationId: string,
+): Promise<Map<string, BlindCompanyProfile>> {
+  return buildBlindProfiles(
+    db,
+    records
+      .filter((record) => isBlindIntroduction(record, organizationId))
+      .map((record) => record.fromOrganization),
+  );
+}
+
+function toPublicOrganization(organization: {
+  id: string;
+  name: string;
+  slug: string;
+}): PublicOrganization {
+  return {
+    id: organization.id,
+    name: organization.name,
+    slug: organization.slug,
+  };
+}
+
+function redactedOrganization(): PublicOrganization {
+  return { id: "", name: "", slug: "" };
+}
+
 function toIntroductionDto(
   record: IntroductionRecord,
   organizationId: string,
   contracts: Map<string, ActiveContractSummary>,
   feedbackState: Map<string, IntroductionFeedbackState> | null = null,
+  blindProfiles: Map<string, BlindCompanyProfile> = new Map(),
 ): IntroductionDto {
   const isFrom = record.fromOrganizationId === organizationId;
-  const counterpart = isFrom ? record.toOrganization : record.fromOrganization;
   const status = effectiveStatus(record);
+  // Pedidos recebidos ainda não aceites nunca expõem o remetente. Pedidos
+  // enviados e contactos aceites mostram as duas identidades reais.
+  const isBlind = isBlindIntroduction(record, organizationId);
+  const fromOrganization = isBlind
+    ? redactedOrganization()
+    : toPublicOrganization(record.fromOrganization);
+  const toOrganization = toPublicOrganization(record.toOrganization);
+  const counterpart = isFrom ? toOrganization : fromOrganization;
   const viewerFeedbackSubmitted =
     status === "ACCEPTED" &&
     (feedbackState?.get(record.id)?.viewerSubmitted ?? false);
@@ -220,16 +489,21 @@ function toIntroductionDto(
     need: record.need ? { id: record.need.id, title: record.need.title } : null,
     dealId: record.deal?.id ?? null,
     viewerFeedbackSubmitted,
-    requestedByUserId: record.requestedByUserId,
-    fromOrganization: record.fromOrganization,
-    toOrganization: record.toOrganization,
+    requestedByUserId: isBlind ? null : record.requestedByUserId,
+    fromOrganization,
+    toOrganization,
     counterpart,
+    counterpartBlind: isBlind
+      ? (blindProfiles.get(record.fromOrganizationId) ?? null)
+      : null,
     fromTermsAcceptedAt: record.fromTermsAcceptedAt,
     toTermsAcceptedAt: record.toTermsAcceptedAt,
     fromTermsVersion: record.fromTermsVersion,
     toTermsVersion: record.toTermsVersion,
     termsAcknowledgedAt: record.termsAcknowledgedAt,
-    termsAcknowledgedByUserId: record.termsAcknowledgedByUserId,
+    termsAcknowledgedByUserId: isBlind
+      ? null
+      : record.termsAcknowledgedByUserId,
     fromOrganizationContract: contractSummary(
       contracts,
       record.fromOrganizationId,
@@ -672,17 +946,24 @@ export async function listIntroductions(args: {
     orderBy: { createdAt: "desc" },
     take: MAX_LIST_SIZE,
   });
-  const [contracts, feedbackState] = await Promise.all([
+  const [contracts, feedbackState, blindProfiles] = await Promise.all([
     loadContracts(db, records),
     getIntroductionFeedbackState(
       db,
       organizationId,
       records.map((record) => record.id),
     ),
+    loadBlindProfiles(db, records, organizationId),
   ]);
 
   return records.map((record) =>
-    toIntroductionDto(record, organizationId, contracts, feedbackState),
+    toIntroductionDto(
+      record,
+      organizationId,
+      contracts,
+      feedbackState,
+      blindProfiles,
+    ),
   );
 }
 
@@ -709,9 +990,10 @@ export async function getIntroduction(args: {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
-  const contracts = await loadContracts(db, [record]);
-  const feedbackState = await getIntroductionFeedbackState(db, organizationId, [
-    record.id,
+  const [contracts, feedbackState, blindProfiles] = await Promise.all([
+    loadContracts(db, [record]),
+    getIntroductionFeedbackState(db, organizationId, [record.id]),
+    loadBlindProfiles(db, [record], organizationId),
   ]);
   const bothContracts =
     contracts.has(record.fromOrganizationId) &&
@@ -747,7 +1029,13 @@ export async function getIntroduction(args: {
   );
 
   return {
-    ...toIntroductionDto(record, organizationId, contracts, feedbackState),
+    ...toIntroductionDto(
+      record,
+      organizationId,
+      contracts,
+      feedbackState,
+      blindProfiles,
+    ),
     contact,
   };
 }
@@ -941,7 +1229,16 @@ export async function declineIntroduction(args: {
     where: { id: introductionId },
     select: introductionSelect,
   });
-  const contracts = await loadContracts(db, [record]);
+  const [contracts, blindProfiles] = await Promise.all([
+    loadContracts(db, [record]),
+    loadBlindProfiles(db, [record], organizationId),
+  ]);
 
-  return toIntroductionDto(record, organizationId, contracts);
+  return toIntroductionDto(
+    record,
+    organizationId,
+    contracts,
+    null,
+    blindProfiles,
+  );
 }

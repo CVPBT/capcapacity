@@ -5,5 +5,11 @@ import { getPublicCompany } from "@/server/modules/companies/service";
 export const companyRouter = router({
   bySlug: protectedProcedure
     .input(z.object({ slug: z.string().min(1) }))
-    .query(({ ctx, input }) => getPublicCompany(ctx.db, input.slug)),
+    .query(({ ctx, input }) =>
+      getPublicCompany(
+        ctx.db,
+        input.slug,
+        ctx.session.session.activeOrganizationId,
+      ),
+    ),
 });

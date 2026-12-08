@@ -7,8 +7,11 @@ import { getPrisma } from "@/server/db/client";
 import { acceptContract } from "@/server/modules/contracts/service";
 import { listIntroductions } from "@/server/modules/deals/intro";
 import {
+  getCompanyFeedbackSummaries,
   getCompanyFeedbackSummary,
+  getFeedbackForAdmin,
   getIntroductionFeedbackState,
+  listFeedbackForAdmin,
   listPendingFeedback,
   type SubmitFeedbackInput,
   submitFeedback,
@@ -24,6 +27,7 @@ type TestOrganization = {
   userId: string;
   role: string;
   name: string;
+  slug: string;
   offerId: string;
 };
 
@@ -73,6 +77,7 @@ async function createOrganization(
   const id = randomUUID();
   const userId = randomUUID();
   const name = `Empresa feedback ${label} ${id.slice(0, 6)}`;
+  const slug = `feedback-${label.toLowerCase()}-${randomUUID()}`;
   const role = options.role ?? "owner";
 
   await db.user.create({
@@ -86,7 +91,7 @@ async function createOrganization(
     data: {
       id,
       name,
-      slug: `feedback-${label.toLowerCase()}-${randomUUID()}`,
+      slug,
     },
   });
   await db.member.create({
@@ -114,7 +119,7 @@ async function createOrganization(
     });
   }
 
-  return { id, userId, role, name, offerId: offer.id };
+  return { id, userId, role, name, slug, offerId: offer.id };
 }
 
 function createIntroduction(
@@ -407,6 +412,68 @@ describe("feedback pós-contacto", () => {
     expect(published).not.toHaveProperty("reviews");
   });
 
+  it("agrega reputações em lote por organização sem N+1", async () => {
+    const author = await createOrganization("Lote autor");
+    const quiet = await createOrganization("Lote sem feedback");
+    const below = await createOrganization("Lote abaixo do limite");
+    const above = await createOrganization("Lote publicado");
+
+    const belowFirst = await createIntroduction(author, below);
+    const belowSecond = await createIntroduction(author, below);
+    await submit(author, belowFirst.id, { overall: 2 });
+    await submit(author, belowSecond.id, { overall: 3 });
+
+    const aboveIntroductions = await Promise.all([
+      createIntroduction(author, above),
+      createIntroduction(author, above),
+      createIntroduction(author, above),
+    ]);
+    await submit(author, aboveIntroductions[0].id, { overall: 4 });
+    await submit(author, aboveIntroductions[1].id, { overall: 5 });
+    await submit(author, aboveIntroductions[2].id, { overall: 3 });
+
+    const empty = await getCompanyFeedbackSummaries(db, []);
+
+    expect(empty.size).toBe(0);
+
+    const summaries = await getCompanyFeedbackSummaries(db, [
+      quiet.id,
+      below.id,
+      above.id,
+      below.id,
+    ]);
+
+    expect(summaries.size).toBe(3);
+    expect(summaries.get(quiet.id)).toEqual({
+      organizationId: quiet.id,
+      count: 0,
+      published: false,
+      averageOverall: null,
+      dimensions: {
+        communication: null,
+        quality: null,
+        timeliness: null,
+      },
+    });
+    expect(summaries.get(below.id)).toMatchObject({
+      organizationId: below.id,
+      count: 2,
+      published: false,
+      averageOverall: null,
+      dimensions: {
+        communication: null,
+        quality: null,
+        timeliness: null,
+      },
+    });
+    expect(summaries.get(above.id)).toMatchObject({
+      organizationId: above.id,
+      count: 3,
+      published: true,
+      averageOverall: 4,
+    });
+  });
+
   it("expõe submit, pending e companySummary pelo router", async () => {
     const author = await createOrganization("Router autor");
     const subject = await createOrganization("Router sujeito");
@@ -440,5 +507,247 @@ describe("feedback pós-contacto", () => {
 
     expect(summary.count).toBe(1);
     expect(summary.published).toBe(false);
+  });
+});
+
+describe("feedback na área de administração", () => {
+  it("lista autor, sujeito, classificações e comentário privado", async () => {
+    const token = randomUUID().slice(0, 8);
+    const author = await createOrganization(`Admin autor ${token}`);
+    const subject = await createOrganization(`Admin sujeito ${token}`);
+    const introduction = await createIntroduction(author, subject);
+
+    await submit(author, introduction.id, {
+      overall: 4,
+      communication: 3,
+      quality: 5,
+      timeliness: 2,
+      wouldRecommend: true,
+      comment: "  Comentário privado para moderação.  ",
+    });
+
+    const page = await listFeedbackForAdmin(db, { organization: token });
+
+    expect(page).toMatchObject({ total: 1, page: 1, pageCount: 1 });
+    expect(page.items).toHaveLength(1);
+
+    const item = page.items[0];
+
+    expect(item).toBeDefined();
+
+    if (!item) {
+      throw new Error("Feedback de teste não foi listado.");
+    }
+
+    expect(item).toMatchObject({
+      introductionId: introduction.id,
+      overall: 4,
+      communication: 3,
+      quality: 5,
+      timeliness: 2,
+      wouldRecommend: true,
+      comment: "Comentário privado para moderação.",
+      authorOrganization: {
+        id: author.id,
+        name: author.name,
+        slug: author.slug,
+      },
+      subjectOrganization: {
+        id: subject.id,
+        name: subject.name,
+        slug: subject.slug,
+      },
+    });
+    expect(item.createdAt).toBeInstanceOf(Date);
+
+    expect(await getFeedbackForAdmin(db, item.id)).toEqual(item);
+    expect(await getFeedbackForAdmin(db, randomUUID())).toBeNull();
+  });
+
+  it("filtra por organização (autor ou sujeito), classificação e pagina", async () => {
+    const token = randomUUID().slice(0, 8);
+    const author = await createOrganization(`Filtro autor ${token}`);
+    const subjectA = await createOrganization(`Filtro sujeito alfa ${token}`);
+    const subjectB = await createOrganization(`Filtro sujeito beta ${token}`);
+    const [first, second, third] = await Promise.all([
+      createIntroduction(author, subjectA),
+      createIntroduction(author, subjectA),
+      createIntroduction(author, subjectB),
+    ]);
+
+    await submit(author, first.id, { overall: 5, comment: "Nota cinco" });
+    await submit(author, second.id, { overall: 2, comment: "Nota dois alfa" });
+    await submit(author, third.id, { overall: 2, comment: "Nota dois beta" });
+
+    const byAuthor = await listFeedbackForAdmin(db, {
+      organization: author.name,
+    });
+
+    expect(byAuthor.total).toBe(3);
+
+    const bySubjectSlug = await listFeedbackForAdmin(db, {
+      organization: subjectB.slug,
+    });
+
+    expect(bySubjectSlug.total).toBe(1);
+    expect(bySubjectSlug.items[0]?.subjectOrganization.id).toBe(subjectB.id);
+
+    const twos = await listFeedbackForAdmin(db, {
+      organization: token,
+      rating: 2,
+    });
+
+    expect(twos.total).toBe(2);
+    expect(twos.items.every((entry) => entry.overall === 2)).toBe(true);
+
+    const fives = await listFeedbackForAdmin(db, {
+      organization: token,
+      rating: 5,
+    });
+
+    expect(fives.total).toBe(1);
+    expect(fives.items[0]?.comment).toBe("Nota cinco");
+
+    const firstPage = await listFeedbackForAdmin(db, {
+      organization: token,
+      page: 1,
+      pageSize: 2,
+    });
+
+    expect(firstPage).toMatchObject({ total: 3, page: 1, pageCount: 2 });
+    expect(firstPage.items).toHaveLength(2);
+
+    const secondPage = await listFeedbackForAdmin(db, {
+      organization: token,
+      page: 2,
+      pageSize: 2,
+    });
+
+    expect(secondPage).toMatchObject({ total: 3, page: 2, pageCount: 2 });
+    expect(secondPage.items).toHaveLength(1);
+    expect(firstPage.items.map((entry) => entry.id)).not.toContain(
+      secondPage.items[0]?.id,
+    );
+
+    const beyondLastPage = await listFeedbackForAdmin(db, {
+      organization: token,
+      page: 99,
+      pageSize: 2,
+    });
+
+    expect(beyondLastPage.page).toBe(2);
+  });
+
+  it("não expõe metadados de contacto na listagem de administração", async () => {
+    const token = randomUUID().slice(0, 8);
+    const author = await createOrganization(`Privacidade autor ${token}`);
+    const subject = await createOrganization(`Privacidade sujeito ${token}`);
+    const introduction = await createIntroduction(author, subject);
+
+    await submit(author, introduction.id, {
+      overall: 3,
+      comment: "Visível apenas na moderação",
+    });
+
+    const page = await listFeedbackForAdmin(db, { organization: token });
+    const item = page.items[0];
+
+    expect(item).toBeDefined();
+
+    if (!item) {
+      throw new Error("Feedback de teste não foi listado.");
+    }
+
+    expect(Object.keys(item).sort()).toEqual(
+      [
+        "authorOrganization",
+        "comment",
+        "communication",
+        "createdAt",
+        "id",
+        "introductionId",
+        "overall",
+        "quality",
+        "subjectOrganization",
+        "timeliness",
+        "wouldRecommend",
+      ].sort(),
+    );
+    expect(Object.keys(item.authorOrganization).sort()).toEqual([
+      "id",
+      "name",
+      "slug",
+    ]);
+    expect(Object.keys(item.subjectOrganization).sort()).toEqual([
+      "id",
+      "name",
+      "slug",
+    ]);
+
+    const serialized = JSON.stringify(page);
+
+    expect(serialized).not.toContain(`user-${author.userId}@test.local`);
+    expect(serialized).not.toContain(`user-${subject.userId}@test.local`);
+    expect(serialized).not.toContain(author.userId);
+    expect(serialized).not.toContain(subject.userId);
+    expect(serialized).not.toContain("Utilizador");
+  });
+
+  it("mantém o agregado público anónimo, sem autor nem comentário", async () => {
+    const token = randomUUID().slice(0, 8);
+    const subject = await createOrganization(`Resumo sujeito ${token}`);
+    const authors = await Promise.all([
+      createOrganization(`Resumo autor um ${token}`),
+      createOrganization(`Resumo autor dois ${token}`),
+      createOrganization(`Resumo autor três ${token}`),
+    ]);
+    const comments = [
+      `Segredo um ${token}`,
+      `Segredo dois ${token}`,
+      `Segredo três ${token}`,
+    ];
+
+    for (let index = 0; index < authors.length; index += 1) {
+      const author = authors[index];
+      const introduction = await createIntroduction(author, subject);
+
+      await submit(author, introduction.id, {
+        overall: 5,
+        comment: comments[index],
+      });
+    }
+
+    const summary = await getCompanyFeedbackSummary(db, subject.id);
+
+    expect(Object.keys(summary).sort()).toEqual(
+      [
+        "averageOverall",
+        "count",
+        "dimensions",
+        "organizationId",
+        "published",
+      ].sort(),
+    );
+    expect(summary).toMatchObject({
+      organizationId: subject.id,
+      count: 3,
+      published: true,
+      averageOverall: 5,
+    });
+
+    const serialized = JSON.stringify(summary);
+
+    for (const author of authors) {
+      expect(serialized).not.toContain(author.id);
+      expect(serialized).not.toContain(author.name);
+      expect(serialized).not.toContain(author.userId);
+    }
+
+    for (const comment of comments) {
+      expect(serialized).not.toContain(comment);
+    }
+
+    expect(summary).not.toHaveProperty("authorOrganization");
+    expect(summary).not.toHaveProperty("comment");
   });
 });

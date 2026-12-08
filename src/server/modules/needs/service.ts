@@ -11,7 +11,13 @@ import {
   AttributeValidationError,
   validateAttributes,
 } from "@/server/modules/categories/attributes";
+import { canSeeCompanyWebsite } from "@/server/modules/companies/contact-access";
 import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
+import {
+  getCompanyFeedbackSummaries,
+  type PublicReputation,
+  toPublicReputation,
+} from "@/server/modules/feedback/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -52,6 +58,7 @@ const publicListingSelect = {
   },
   organization: {
     select: {
+      id: true,
       name: true,
       slug: true,
       profile: { select: { location: true } },
@@ -63,10 +70,16 @@ type PublicNeedRow = Prisma.NeedGetPayload<{
   select: typeof publicListingSelect;
 }>;
 
-export type PublicNeed = PublicNeedRow & { kind: "need" };
+export type PublicNeed = PublicNeedRow & {
+  kind: "need";
+  reputation: PublicReputation;
+};
 
-function toPublicNeed(row: PublicNeedRow): PublicNeed {
-  return { kind: "need", ...row };
+function toPublicNeed(
+  row: PublicNeedRow,
+  reputation: PublicReputation,
+): PublicNeed {
+  return { kind: "need", ...row, reputation };
 }
 
 function assertCanWrite(role: string) {
@@ -346,9 +359,19 @@ export async function listPublicNeeds(args: {
 
   const visible = items.filter((item) => item.organization !== null);
   const next = visible.length > limit ? visible[limit] : undefined;
+  const page = visible.slice(0, limit);
+  const summaries = await getCompanyFeedbackSummaries(
+    db,
+    page.map((item) => item.organization.id),
+  );
 
   return {
-    items: visible.slice(0, limit).map(toPublicNeed),
+    items: page.map((item) =>
+      toPublicNeed(
+        item,
+        toPublicReputation(summaries.get(item.organization.id)),
+      ),
+    ),
     nextCursor: next?.id ?? null,
   };
 }
@@ -359,10 +382,25 @@ export async function getPublicNeedById(args: { db: Db; id: string }) {
     select: publicListingSelect,
   });
 
-  return need?.organization ? toPublicNeed(need) : null;
+  if (!need?.organization) {
+    return null;
+  }
+
+  const summaries = await getCompanyFeedbackSummaries(args.db, [
+    need.organization.id,
+  ]);
+
+  return toPublicNeed(
+    need,
+    toPublicReputation(summaries.get(need.organization.id)),
+  );
 }
 
-export async function getNeedById(args: { db: Db; id: string }) {
+export async function getNeedById(args: {
+  db: Db;
+  id: string;
+  viewerOrganizationId?: string | null;
+}) {
   const need = await args.db.need.findFirst({
     where: { id: args.id, status: "ACTIVE" },
     include: {
@@ -394,7 +432,32 @@ export async function getNeedById(args: { db: Db; id: string }) {
     },
   });
 
-  return need?.organization ? need : null;
+  if (!need?.organization) {
+    return null;
+  }
+
+  const [summaries, canSeeWebsite] = await Promise.all([
+    getCompanyFeedbackSummaries(args.db, [need.organization.id]),
+    canSeeCompanyWebsite(
+      args.db,
+      args.viewerOrganizationId,
+      need.organization.id,
+    ),
+  ]);
+
+  return {
+    ...need,
+    organization: {
+      ...need.organization,
+      profile: need.organization.profile
+        ? {
+            ...need.organization.profile,
+            website: canSeeWebsite ? need.organization.profile.website : null,
+          }
+        : null,
+    },
+    reputation: toPublicReputation(summaries.get(need.organization.id)),
+  };
 }
 
 export function getNeedForOrganization(args: {

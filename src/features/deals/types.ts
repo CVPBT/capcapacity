@@ -95,6 +95,38 @@ export type OrganizationSummary = {
   location: string | null;
 };
 
+/** Reputação pública agregada, sem qualquer identificador da organização. */
+export type BlindCompanyReputation = {
+  count: number;
+  published: boolean;
+  /** Null until the publication threshold is met. */
+  averageOverall: number | null;
+  dimensions: {
+    communication: number | null;
+    quality: number | null;
+    timeliness: number | null;
+  };
+};
+
+/**
+ * Perfil mínimo de uma empresa antes de a identidade ser revelada. Nunca
+ * inclui nome, slug, website, descrição nem localização exata.
+ */
+export type BlindCompanyProfile = {
+  /** Raw key translated with `Company.sector*`. */
+  sector: string | null;
+  /** Raw key translated with `Company.size*`. */
+  companySize: string | null;
+  /** ISO 3166-1 alpha-2 code (e.g. "PT"); null when unknown. */
+  country: string | null;
+  certifications: string[];
+  /** ISO timestamp of the organization creation. */
+  memberSince: string;
+  /** Accepted introductions where the organization is a party. */
+  acceptedContactsCount: number;
+  reputation: BlindCompanyReputation;
+};
+
 export type UserSummary = {
   id: string;
   name: string;
@@ -180,6 +212,11 @@ export type Introduction = {
   updatedAt: string;
   /** Direction from the point of view of the signed-in company. */
   direction: IntroductionDirection;
+  /**
+   * Blind counterpart profile for received requests that are not accepted.
+   * Null when the real identity is already known (sent or accepted).
+   */
+  counterpartBlind: BlindCompanyProfile | null;
   /** Set once an accepted introduction has a deal room. */
   dealId: string | null;
   /** True when the viewer's organization already left feedback. */

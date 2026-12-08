@@ -22,19 +22,21 @@ datasource db {
 // ─────────────────────────────────────────────────────────────
 
 model User {
-  id                String                 @id
-  name              String
-  email             String
-  emailVerified     Boolean                @default(false)
-  image             String?
-  locale            String? // additional field (i18n): "pt" | "en"
-  createdAt         DateTime               @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime               @updatedAt @db.Timestamptz(3)
-  sessions          Session[]
-  accounts          Account[]
-  members           Member[]
-  invitations       Invitation[]
-  contractsAccepted OrganizationContract[] @relation("OrganizationContractAcceptedBy")
+  id                   String                 @id
+  name                 String
+  email                String
+  emailVerified        Boolean                @default(false)
+  image                String?
+  locale               String? // additional field (i18n): "pt" | "en"
+  createdAt            DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime               @updatedAt @db.Timestamptz(3)
+  sessions             Session[]
+  accounts             Account[]
+  members              Member[]
+  invitations          Invitation[]
+  contractsAccepted    OrganizationContract[] @relation("OrganizationContractAcceptedBy")
+  dealReportsReported  DealReport[]           @relation("DealReportReporter")
+  dealReportsConfirmed DealReport[]           @relation("DealReportConfirmer")
 
   @@unique([email])
   @@map("user")
@@ -108,14 +110,16 @@ model Organization {
   needEmbeddings  NeedEmbedding[]
 
   // Deals geridos (Fase 1)
-  introductionsFrom Introduction[]        @relation("IntroductionFromOrganization")
-  introductionsTo   Introduction[]        @relation("IntroductionToOrganization")
-  dealsAsBuyer      Deal[]                @relation("DealBuyerOrganization")
-  dealsAsSupplier   Deal[]                @relation("DealSupplierOrganization")
-  reviewsAuthored   Review[]              @relation("ReviewAuthorOrganization")
-  reviewsReceived   Review[]              @relation("ReviewSubjectOrganization")
-  feedbackAuthored  OpportunityFeedback[] @relation("OpportunityFeedbackAuthorOrganization")
-  feedbackReceived  OpportunityFeedback[] @relation("OpportunityFeedbackSubjectOrganization")
+  introductionsFrom        Introduction[]        @relation("IntroductionFromOrganization")
+  introductionsTo          Introduction[]        @relation("IntroductionToOrganization")
+  dealsAsBuyer             Deal[]                @relation("DealBuyerOrganization")
+  dealsAsSupplier          Deal[]                @relation("DealSupplierOrganization")
+  reviewsAuthored          Review[]              @relation("ReviewAuthorOrganization")
+  reviewsReceived          Review[]              @relation("ReviewSubjectOrganization")
+  feedbackAuthored         OpportunityFeedback[] @relation("OpportunityFeedbackAuthorOrganization")
+  feedbackReceived         OpportunityFeedback[] @relation("OpportunityFeedbackSubjectOrganization")
+  dealReportsAsReporter    DealReport[]          @relation("DealReportReporterOrganization")
+  dealReportsAsCounterpart DealReport[]          @relation("DealReportCounterpartOrganization")
 
   @@unique([slug])
   @@map("organization")
@@ -515,6 +519,27 @@ enum CommissionInvoiceStatus {
   @@map("commission_invoice_status")
 }
 
+// Fase 1 manual: a empresa declara um negócio fechado a partir de uma
+// introdução aceite. O snapshot da comissão fica no registo para que alterações
+// futuras à política não reescrevam o passado.
+enum DealReportStatus {
+  REPORTED
+  CONFIRMED
+  DISPUTED
+  CANCELLED
+
+  @@map("deal_report_status")
+}
+
+enum DealReportInvoiceStatus {
+  PENDING
+  INVOICED
+  PAID
+  WAIVED
+
+  @@map("deal_report_invoice_status")
+}
+
 model Introduction {
   id                        String                @id @default(cuid())
   offerId                   String?
@@ -550,6 +575,7 @@ model Introduction {
   updatedAt                 DateTime              @updatedAt @db.Timestamptz(3)
   deal                      Deal?
   feedback                  OpportunityFeedback[]
+  dealReport                DealReport?
 
   @@index([fromOrganizationId, status, createdAt(sort: Desc)])
   @@index([toOrganizationId, status, createdAt(sort: Desc)])
@@ -557,6 +583,44 @@ model Introduction {
   @@index([needId])
   @@index([status, expiresAt])
   @@map("introductions")
+}
+
+// Registo de um negócio fechado reportado por uma das partes de uma
+// introdução aceite. A contraparte confirma (ou disputa); a plataforma fatura
+// manualmente. As relações são Restrict para preservar a prova contratual e
+// financeira mesmo quando uma organização ou utilizador é eliminado.
+model DealReport {
+  id                        String                  @id @default(cuid())
+  introductionId            String                  @unique
+  introduction              Introduction            @relation(fields: [introductionId], references: [id], onDelete: Restrict)
+  reporterOrganizationId    String
+  reporterOrganization      Organization            @relation("DealReportReporterOrganization", fields: [reporterOrganizationId], references: [id], onDelete: Restrict)
+  reporterUserId            String
+  reporterUser              User                    @relation("DealReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  counterpartOrganizationId String
+  counterpartOrganization   Organization            @relation("DealReportCounterpartOrganization", fields: [counterpartOrganizationId], references: [id], onDelete: Restrict)
+  amount                    Decimal                 @db.Decimal(14, 2)
+  currency                  String                  @default("EUR")
+  closedAt                  DateTime                @db.Timestamptz(3)
+  status                    DealReportStatus        @default(REPORTED)
+  commissionRate            Decimal                 @db.Decimal(5, 4)
+  commissionAmount          Decimal                 @db.Decimal(14, 2)
+  invoiceStatus             DealReportInvoiceStatus @default(PENDING)
+  invoiceNumber             String?
+  invoicedAt                DateTime?               @db.Timestamptz(3)
+  paidAt                    DateTime?               @db.Timestamptz(3)
+  notes                     String?
+  confirmedAt               DateTime?               @db.Timestamptz(3)
+  confirmedByUserId         String?
+  confirmedByUser           User?                   @relation("DealReportConfirmer", fields: [confirmedByUserId], references: [id], onDelete: SetNull)
+  createdAt                 DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime                @updatedAt @db.Timestamptz(3)
+
+  @@index([reporterOrganizationId, createdAt(sort: Desc)])
+  @@index([counterpartOrganizationId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([invoiceStatus, createdAt(sort: Desc)])
+  @@map("deal_reports")
 }
 
 model Deal {

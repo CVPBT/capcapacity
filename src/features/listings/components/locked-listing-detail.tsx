@@ -10,6 +10,7 @@ import {
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
+import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import { Link } from "@/i18n/navigation";
 
 type AttributeDefinition = {
@@ -40,6 +41,11 @@ export type PublicListingDetailData = {
     name: string;
     slug: string;
     profile: { location: string | null } | null;
+  };
+  reputation: {
+    average: number | null;
+    count: number;
+    published: boolean;
   };
 };
 
@@ -103,6 +109,7 @@ export default function LockedListingDetail({ kind, listing, locale }: Props) {
             <span className="inline-flex items-center gap-1.5">
               <Building2 aria-hidden="true" className="size-4" />
               {company.name}
+              <ListingReputation reputation={listing.reputation} />
             </span>
             {location ? (
               <span className="inline-flex items-center gap-1.5">

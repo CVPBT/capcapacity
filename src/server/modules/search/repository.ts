@@ -1,4 +1,9 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
+import {
+  getCompanyFeedbackSummaries,
+  type PublicReputation,
+  toPublicReputation,
+} from "@/server/modules/feedback/service";
 import type { ParsedSearchQuery } from "./query";
 import { capacityValueSql, filterClause } from "./sql-filters";
 import {
@@ -38,6 +43,7 @@ const listingSelect = {
   },
   organization: {
     select: {
+      id: true,
       name: true,
       slug: true,
       profile: { select: { location: true } },
@@ -53,7 +59,11 @@ type ListingRow = {
   organization: SearchListingItem["organization"];
 };
 
-function toItem(kind: SearchKind, row: ListingRow): SearchListingItem {
+function toItem(
+  kind: SearchKind,
+  row: ListingRow,
+  reputation: PublicReputation,
+): SearchListingItem {
   return {
     kind,
     id: row.id,
@@ -61,6 +71,7 @@ function toItem(kind: SearchKind, row: ListingRow): SearchListingItem {
     publishedAt: row.publishedAt,
     category: row.category,
     organization: row.organization,
+    reputation,
   };
 }
 
@@ -86,14 +97,19 @@ async function hydrate(
 
   // Dados órfãos (organização apagada fora do fluxo normal) não devem
   // rebentar o mercado; são omitidos da projeção pública.
-  const byId = new Map(
-    rows.filter((row) => row.organization !== null).map((row) => [row.id, row]),
+  const visible = rows.filter((row) => row.organization !== null);
+  const byId = new Map(visible.map((row) => [row.id, row]));
+  const summaries = await getCompanyFeedbackSummaries(
+    db,
+    visible.map((row) => row.organization.id),
   );
 
   return ids
     .map((id) => byId.get(id))
     .filter((row): row is NonNullable<typeof row> => row !== undefined)
-    .map((row) => toItem(kind, row));
+    .map((row) =>
+      toItem(kind, row, toPublicReputation(summaries.get(row.organization.id))),
+    );
 }
 
 function tableFor(kind: SearchKind): Prisma.Sql {

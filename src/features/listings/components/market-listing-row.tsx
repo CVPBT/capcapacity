@@ -3,6 +3,7 @@
 import { ArrowUpRight, MapPin, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 
@@ -14,6 +15,11 @@ type ListingRowItem = {
     name: string;
     slug: string;
     profile: { location: string | null } | null;
+  };
+  reputation: {
+    average: number | null;
+    count: number;
+    published: boolean;
   };
 };
 
@@ -96,8 +102,9 @@ export function MarketListingRow({
               {monogram(org.name)}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">
-                {org.name}
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-sm font-medium">{org.name}</span>
+                <ListingReputation reputation={item.reputation} />
               </span>
               {org.profile?.location ? (
                 <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">

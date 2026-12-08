@@ -6,6 +6,9 @@ import { Link, usePathname } from "@/i18n/navigation";
 
 const items = [
   { href: "/admin", namespace: "Admin.nav", key: "overview" },
+  { href: "/admin/companies", namespace: "Admin.nav", key: "companies" },
+  { href: "/admin/commissions", namespace: "Admin.nav", key: "commissions" },
+  { href: "/admin/feedback", namespace: "Admin.nav", key: "feedback" },
   { href: "/admin/categories", namespace: "Admin.nav", key: "categories" },
   { href: "/admin/moderation", namespace: "Admin.nav", key: "moderation" },
 ] as const;

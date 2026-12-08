@@ -39,6 +39,11 @@ type ListingItem = {
     slug: string;
     profile: { location: string | null } | null;
   };
+  reputation: {
+    average: number | null;
+    count: number;
+    published: boolean;
+  };
 };
 
 type SortOption =

@@ -8,8 +8,8 @@ import {
   Save,
   ShieldCheck,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { type ReactNode, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { countryOptions } from "@/features/company/countries";
 import { monogram } from "@/features/listings/format";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -53,6 +54,11 @@ function readArray(metadata: Record<string, unknown>, key: string): string[] {
   return Array.isArray(value) ? value.map(String) : [];
 }
 
+function readCountry(metadata: Record<string, unknown>): string {
+  const value = readText(metadata, "country").trim().toUpperCase();
+  return value.length === 2 && /^[A-Z]{2}$/.test(value) ? value : "";
+}
+
 export default function CompanyProfileForm({
   initial,
 }: {
@@ -60,8 +66,10 @@ export default function CompanyProfileForm({
 }) {
   const t = useTranslations("Company");
   const teamT = useTranslations("Team");
+  const locale = useLocale();
   const router = useRouter();
   const updateProfile = trpc.organization.updateProfile.useMutation();
+  const countries = useMemo(() => countryOptions(locale), [locale]);
 
   const canEdit = initial.role === "owner" || initial.role === "admin";
 
@@ -75,6 +83,7 @@ export default function CompanyProfileForm({
   const [companySize, setCompanySize] = useState(
     readText(initial.metadata, "companySize"),
   );
+  const [country, setCountry] = useState(readCountry(initial.metadata));
   const [nif, setNif] = useState(readText(initial.metadata, "nif"));
   const [cae, setCae] = useState(readText(initial.metadata, "cae"));
   const [contactName, setContactName] = useState(
@@ -136,6 +145,7 @@ export default function CompanyProfileForm({
         metadata: {
           sector: sector || undefined,
           companySize: companySize || undefined,
+          country: country || undefined,
           nif: nif.trim() || undefined,
           cae: cae.trim() || undefined,
           contactName: contactName.trim() || undefined,
@@ -234,6 +244,22 @@ export default function CompanyProfileForm({
                     <option value="51-200">{t("sizeMedium")}</option>
                     <option value="201-500">{t("sizeLarge")}</option>
                     <option value="500+">{t("sizeEnterprise")}</option>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="companyCountry">{t("country")}</Label>
+                  <Select
+                    id="companyCountry"
+                    value={country}
+                    onChange={(event) => setCountry(event.target.value)}
+                  >
+                    <option value="">{t("countryPlaceholder")}</option>
+                    {countries.map((option) => (
+                      <option key={option.code} value={option.code}>
+                        {option.name}
+                      </option>
+                    ))}
                   </Select>
                 </div>
 

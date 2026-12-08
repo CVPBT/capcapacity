@@ -1,4 +1,5 @@
 import type {
+  BlindCompanyProfile,
   CommissionPolicy,
   ContactDetails,
   DealDetail,
@@ -31,6 +32,26 @@ type ServerOrganization = {
   slug: string;
 };
 
+export type ServerBlindCompanyProfile = {
+  sector: string | null;
+  companySize: string | null;
+  /** ISO 3166-1 alpha-2 code; never the free-text location. */
+  country: string | null;
+  certifications: string[];
+  memberSince: DateLike;
+  acceptedContactsCount: number;
+  reputation: {
+    count: number;
+    published: boolean;
+    averageOverall: number | null;
+    dimensions: {
+      communication: number | null;
+      quality: number | null;
+      timeliness: number | null;
+    };
+  };
+};
+
 export type ServerIntroduction = {
   id: string;
   direction: "inbox" | "outbox";
@@ -41,10 +62,11 @@ export type ServerIntroduction = {
   need: { id: string; title: string } | null;
   dealId: string | null;
   viewerFeedbackSubmitted?: boolean;
-  requestedByUserId: string;
+  requestedByUserId: string | null;
   fromOrganization: ServerOrganization;
   toOrganization: ServerOrganization;
   counterpart: ServerOrganization;
+  counterpartBlind?: ServerBlindCompanyProfile | null;
   fromTermsAcceptedAt: DateLike | null;
   toTermsAcceptedAt: DateLike | null;
   fromTermsVersion: string | null;
@@ -278,6 +300,38 @@ function toOrganizationContract(
     : null;
 }
 
+/**
+ * Projeta o perfil cego campo a campo. Não faz spread do DTO: se o servidor
+ * enviar por engano um identificador, este adaptador não o deixa chegar ao
+ * cliente.
+ */
+export function toBlindCompanyProfile(
+  profile: ServerBlindCompanyProfile | null | undefined,
+): BlindCompanyProfile | null {
+  if (!profile) {
+    return null;
+  }
+
+  return {
+    sector: profile.sector,
+    companySize: profile.companySize,
+    country: profile.country,
+    certifications: [...profile.certifications],
+    memberSince: iso(profile.memberSince),
+    acceptedContactsCount: profile.acceptedContactsCount,
+    reputation: {
+      count: profile.reputation.count,
+      published: profile.reputation.published,
+      averageOverall: profile.reputation.averageOverall,
+      dimensions: {
+        communication: profile.reputation.dimensions.communication,
+        quality: profile.reputation.dimensions.quality,
+        timeliness: profile.reputation.dimensions.timeliness,
+      },
+    },
+  };
+}
+
 export function toIntroduction(dto: ServerIntroduction): Introduction {
   return {
     id: dto.id,
@@ -307,6 +361,11 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
     updatedAt: iso(dto.updatedAt),
     direction: dto.direction,
     dealId: dto.dealId,
+    // Defensive: only received, non-accepted introductions can be blind.
+    counterpartBlind:
+      dto.direction === "inbox" && dto.status !== "ACCEPTED"
+        ? toBlindCompanyProfile(dto.counterpartBlind)
+        : null,
     // Defensive: only accepted contacts can have feedback.
     viewerFeedbackSubmitted:
       dto.status === "ACCEPTED" && Boolean(dto.viewerFeedbackSubmitted),

@@ -119,6 +119,10 @@ export const offerRouter = router({
     .query(async ({ ctx, input }) => {
       await requireActiveContract(ctx.db, ctx.activeOrganizationId);
 
-      return getOfferById({ db: ctx.db, id: input.id });
+      return getOfferById({
+        db: ctx.db,
+        id: input.id,
+        viewerOrganizationId: ctx.activeOrganizationId,
+      });
     }),
 });

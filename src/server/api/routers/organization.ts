@@ -22,6 +22,11 @@ function parseMetadata(value: string | null): Record<string, unknown> {
 const metadataSchema = z.object({
   sector: z.string().max(80).optional(),
   companySize: z.string().max(40).optional(),
+  country: z
+    .string()
+    .length(2)
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
   nif: z.string().max(20).optional(),
   cae: z.string().max(20).optional(),
   contactName: z.string().max(120).optional(),

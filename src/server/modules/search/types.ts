@@ -6,6 +6,8 @@
  * telefone ou `metadata` da organização.
  */
 
+import type { PublicReputation } from "@/server/modules/feedback/service";
+
 export const SEARCH_KINDS = ["offer", "need"] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 
@@ -58,10 +60,13 @@ export type SearchListingItem = {
     attributeDefinitions: SearchAttributeDefinition[];
   };
   organization: {
+    id: string;
     name: string;
     slug: string;
     profile: { location: string | null } | null;
   };
+  /** Agregado público; nunca inclui autores, comentários ou avaliações. */
+  reputation: PublicReputation;
 };
 
 export type SearchFacetValue = {

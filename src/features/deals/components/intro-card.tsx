@@ -5,6 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ReportDealForm } from "@/features/commissions/components/report-deal-form";
+import {
+  BlindCompanyProfile,
+  blindCompanyLabelKey,
+} from "@/features/deals/components/blind-company-profile";
 import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, initials } from "@/features/deals/format";
@@ -50,6 +55,7 @@ function IntroCard({
 }: Props) {
   const t = useTranslations("Deals");
   const tIntroductions = useTranslations("Deals.introductions");
+  const tBlind = useTranslations("Deals.blindProfile");
   const tFeedback = useTranslations("Feedback");
   const locale = useLocale();
   const titleId = useId();
@@ -62,6 +68,23 @@ function IntroCard({
   const counterpart = isViewerFrom
     ? introduction.toOrganization
     : introduction.fromOrganization;
+  // Received requests stay blind until accepted. Sent requests and accepted
+  // introductions already know the counterpart identity.
+  const isBlind =
+    introduction.direction === "inbox" && introduction.status !== "accepted";
+  const counterpartName = isBlind
+    ? tBlind(
+        blindCompanyLabelKey(introduction.counterpartBlind?.sector ?? null),
+      )
+    : counterpart.name;
+  const fromOrganizationName =
+    isBlind && !isViewerFrom
+      ? counterpartName
+      : introduction.fromOrganization.name;
+  const toOrganizationName =
+    isBlind && isViewerFrom
+      ? counterpartName
+      : introduction.toOrganization.name;
   const canRespond =
     introduction.direction === "inbox" && introduction.status === "requested";
   const listingKind = introduction.listing?.kind;
@@ -124,7 +147,7 @@ function IntroCard({
                 isViewerFrom
                   ? "introductions.toLabel"
                   : "introductions.fromLabel",
-                { organization: counterpart.name },
+                { organization: counterpartName },
               )}
             </span>
           </div>
@@ -185,11 +208,11 @@ function IntroCard({
             <h3 className="label-tech">{t("introductions.termsTitle")}</h3>
             <ul className="mt-2 flex flex-col gap-1.5 text-xs">
               <ContractState
-                organizationName={introduction.fromOrganization.name}
+                organizationName={fromOrganizationName}
                 contract={introduction.fromOrganizationContract}
               />
               <ContractState
-                organizationName={introduction.toOrganization.name}
+                organizationName={toOrganizationName}
                 contract={introduction.toOrganizationContract}
               />
             </ul>
@@ -199,21 +222,34 @@ function IntroCard({
 
         <div className="flex flex-col gap-4 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
           <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground"
-            >
-              {initials(counterpart.name)}
-            </span>
+            {isBlind ? (
+              <span
+                aria-hidden="true"
+                className="grid size-9 shrink-0 place-items-center rounded-sm border border-border-strong bg-surface-subtle text-muted-foreground"
+              >
+                <Lock className="size-3.5" />
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground"
+              >
+                {initials(counterpart.name)}
+              </span>
+            )}
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{counterpart.name}</p>
-              {counterpart.location ? (
+              <p className="truncate text-sm font-medium">{counterpartName}</p>
+              {!isBlind && counterpart.location ? (
                 <p className="text-xs text-muted-foreground">
                   {counterpart.location}
                 </p>
               ) : null}
             </div>
           </div>
+
+          {isBlind && introduction.counterpartBlind ? (
+            <BlindCompanyProfile profile={introduction.counterpartBlind} />
+          ) : null}
 
           {introduction.status === "accepted" ||
           introduction.status === "requested" ? (
@@ -222,18 +258,24 @@ function IntroCard({
 
           {introduction.status === "accepted" &&
           introduction.contactRevealedAt ? (
-            introduction.viewerFeedbackSubmitted ? (
-              <p className="flex items-center gap-1.5 rounded-lg border border-success/25 bg-success-subtle p-3 text-xs font-semibold text-success">
-                <CircleCheck aria-hidden="true" className="size-3.5" />
-                {tFeedback("card.sent")}
-              </p>
-            ) : (
-              <FeedbackDialog
+            <>
+              <ReportDealForm
                 introductionId={introduction.id}
-                counterpartName={counterpart.name}
-                onSubmitted={() => onFeedbackSubmitted(introduction.id)}
+                counterpartName={counterpartName}
               />
-            )
+              {introduction.viewerFeedbackSubmitted ? (
+                <p className="flex items-center gap-1.5 rounded-lg border border-success/25 bg-success-subtle p-3 text-xs font-semibold text-success">
+                  <CircleCheck aria-hidden="true" className="size-3.5" />
+                  {tFeedback("card.sent")}
+                </p>
+              ) : (
+                <FeedbackDialog
+                  introductionId={introduction.id}
+                  counterpartName={counterpartName}
+                  onSubmitted={() => onFeedbackSubmitted(introduction.id)}
+                />
+              )}
+            </>
           ) : null}
 
           <div className="flex flex-col gap-2">
@@ -244,7 +286,7 @@ function IntroCard({
                   size="sm"
                   className="w-full"
                   aria-label={t("introductions.acceptLabel", {
-                    organization: introduction.fromOrganization.name,
+                    organization: counterpartName,
                   })}
                   onClick={() => void acceptIntroduction()}
                   disabled={acceptPending}
@@ -257,7 +299,7 @@ function IntroCard({
                   variant="outline"
                   className="w-full"
                   aria-label={t("introductions.declineLabel", {
-                    organization: introduction.fromOrganization.name,
+                    organization: counterpartName,
                   })}
                   onClick={() => void declineIntroduction()}
                   disabled={declinePending}

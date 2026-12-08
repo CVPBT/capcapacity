@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { requireActiveContract } from "@/server/modules/contracts/service";
 import { assertCanWriteManagedDeals } from "@/server/modules/deals/access";
 import { isUniqueConstraintError } from "@/server/modules/deals/errors";
@@ -48,6 +48,14 @@ export type CompanyFeedbackSummary = {
   dimensions: FeedbackDimensionAverages;
 };
 
+/** Projeção compacta usada nos cartões e no detalhe das listagens. */
+export type PublicReputation = {
+  /** Null until the publication threshold is met. */
+  average: number | null;
+  count: number;
+  published: boolean;
+};
+
 export type PendingFeedbackItem = {
   introductionId: string;
   direction: "inbox" | "outbox";
@@ -55,6 +63,48 @@ export type PendingFeedbackItem = {
   counterpart: { id: string; name: string; slug: string };
   listing: { kind: "offer" | "need"; id: string; title: string } | null;
   updatedAt: Date;
+};
+
+export const ADMIN_FEEDBACK_PAGE_SIZE = 25;
+const MAX_ADMIN_FEEDBACK_PAGE_SIZE = 100;
+
+export type AdminFeedbackOrganization = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+/** Registo interno de moderação, com autor, sujeito e comentário privado. */
+export type AdminFeedbackItem = {
+  id: string;
+  introductionId: string;
+  overall: number;
+  communication: number | null;
+  quality: number | null;
+  timeliness: number | null;
+  wouldRecommend: boolean | null;
+  comment: string | null;
+  createdAt: Date;
+  authorOrganization: AdminFeedbackOrganization;
+  subjectOrganization: AdminFeedbackOrganization;
+};
+
+export type AdminFeedbackFilters = {
+  /** Nome ou slug do autor ou do sujeito. */
+  organization?: string | null;
+  /** Classificação geral exata. Valores fora do intervalo 1-5 são ignorados. */
+  rating?: number | null;
+  page?: number;
+  pageSize?: number;
+};
+
+export type AdminFeedbackPage = {
+  items: AdminFeedbackItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** Zero quando não existe feedback para os filtros. */
+  pageCount: number;
 };
 
 function assertRating(value: number, field: string): number {
@@ -266,17 +316,40 @@ export async function getIntroductionFeedbackState(
   return state;
 }
 
+function emptyFeedbackSummary(organizationId: string): CompanyFeedbackSummary {
+  return {
+    organizationId,
+    count: 0,
+    published: false,
+    averageOverall: null,
+    dimensions: {
+      communication: null,
+      quality: null,
+      timeliness: null,
+    },
+  };
+}
+
 /**
- * Agregado público de reputação. Abaixo do limite de publicações devolve
- * apenas a contagem e `published: false`; as médias não são sequer expostas
- * para que nenhum consumidor as possa mostrar por engano.
+ * Agregados públicos de reputação para vários anunciantes numa única query.
+ * Abaixo do limite de publicações devolve apenas a contagem e `published:
+ * false`; as médias não são sequer expostas para que nenhum consumidor as
+ * possa mostrar por engano.
  */
-export async function getCompanyFeedbackSummary(
+export async function getCompanyFeedbackSummaries(
   db: Db,
-  organizationId: string,
-): Promise<CompanyFeedbackSummary> {
-  const aggregate = await db.opportunityFeedback.aggregate({
-    where: { subjectOrganizationId: organizationId },
+  organizationIds: string[],
+): Promise<Map<string, CompanyFeedbackSummary>> {
+  const ids = [...new Set(organizationIds)];
+  const summaries = new Map(ids.map((id) => [id, emptyFeedbackSummary(id)]));
+
+  if (ids.length === 0) {
+    return summaries;
+  }
+
+  const grouped = await db.opportunityFeedback.groupBy({
+    by: ["subjectOrganizationId"],
+    where: { subjectOrganizationId: { in: ids } },
     _count: { _all: true },
     _avg: {
       overall: true,
@@ -286,21 +359,47 @@ export async function getCompanyFeedbackSummary(
     },
   });
 
-  const count = aggregate._count._all;
-  const published = count >= FEEDBACK_PUBLICATION_THRESHOLD;
+  for (const row of grouped) {
+    const count = row._count._all;
+    const published = count >= FEEDBACK_PUBLICATION_THRESHOLD;
 
+    summaries.set(row.subjectOrganizationId, {
+      organizationId: row.subjectOrganizationId,
+      count,
+      published,
+      averageOverall: published ? roundAverage(row._avg.overall) : null,
+      dimensions: {
+        communication: published ? roundAverage(row._avg.communication) : null,
+        quality: published ? roundAverage(row._avg.quality) : null,
+        timeliness: published ? roundAverage(row._avg.timeliness) : null,
+      },
+    });
+  }
+
+  return summaries;
+}
+
+/**
+ * Agregado público de reputação de uma organização. Reutiliza o caminho em
+ * lote para garantir exatamente as mesmas regras e arredondamentos.
+ */
+export async function getCompanyFeedbackSummary(
+  db: Db,
+  organizationId: string,
+): Promise<CompanyFeedbackSummary> {
+  const summaries = await getCompanyFeedbackSummaries(db, [organizationId]);
+
+  return summaries.get(organizationId) ?? emptyFeedbackSummary(organizationId);
+}
+
+/** Converte o agregado interno na projeção pública mínima dos cartões. */
+export function toPublicReputation(
+  summary: CompanyFeedbackSummary | undefined,
+): PublicReputation {
   return {
-    organizationId,
-    count,
-    published,
-    averageOverall: published ? roundAverage(aggregate._avg.overall) : null,
-    dimensions: {
-      communication: published
-        ? roundAverage(aggregate._avg.communication)
-        : null,
-      quality: published ? roundAverage(aggregate._avg.quality) : null,
-      timeliness: published ? roundAverage(aggregate._avg.timeliness) : null,
-    },
+    average: summary?.averageOverall ?? null,
+    count: summary?.count ?? 0,
+    published: summary?.published ?? false,
   };
 }
 
@@ -365,5 +464,122 @@ export async function listPendingFeedback(
       listing,
       updatedAt: record.updatedAt,
     };
+  });
+}
+
+const adminFeedbackSelect = {
+  id: true,
+  introductionId: true,
+  overall: true,
+  communication: true,
+  quality: true,
+  timeliness: true,
+  wouldRecommend: true,
+  comment: true,
+  createdAt: true,
+  authorOrganization: { select: { id: true, name: true, slug: true } },
+  subjectOrganization: { select: { id: true, name: true, slug: true } },
+} as const satisfies Prisma.OpportunityFeedbackSelect;
+
+function normalizeAdminPage(page: number | undefined): number {
+  if (page === undefined || !Number.isFinite(page)) {
+    return 1;
+  }
+
+  return Math.max(1, Math.floor(page));
+}
+
+function normalizeAdminPageSize(pageSize: number | undefined): number {
+  if (pageSize === undefined || !Number.isFinite(pageSize)) {
+    return ADMIN_FEEDBACK_PAGE_SIZE;
+  }
+
+  return Math.min(
+    MAX_ADMIN_FEEDBACK_PAGE_SIZE,
+    Math.max(1, Math.floor(pageSize)),
+  );
+}
+
+function buildAdminFeedbackWhere(
+  filters: AdminFeedbackFilters,
+): Prisma.OpportunityFeedbackWhereInput {
+  const organization = filters.organization?.trim();
+  const rating = filters.rating;
+  const validRating =
+    typeof rating === "number" &&
+    Number.isInteger(rating) &&
+    rating >= 1 &&
+    rating <= 5;
+
+  return {
+    ...(validRating ? { overall: rating } : {}),
+    ...(organization
+      ? {
+          OR: [
+            {
+              authorOrganization: {
+                name: { contains: organization, mode: "insensitive" },
+              },
+            },
+            {
+              authorOrganization: {
+                slug: { contains: organization, mode: "insensitive" },
+              },
+            },
+            {
+              subjectOrganization: {
+                name: { contains: organization, mode: "insensitive" },
+              },
+            },
+            {
+              subjectOrganization: {
+                slug: { contains: organization, mode: "insensitive" },
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+}
+
+/**
+ * Lista o feedback para inspeção de moderação. Inclui o comentário privado e
+ * as organizações autor/sujeito, mas nunca metadados de contacto dos membros.
+ * A autorização pertence à página `/admin` (allowlist verificada no servidor).
+ */
+export async function listFeedbackForAdmin(
+  db: Db,
+  filters: AdminFeedbackFilters = {},
+): Promise<AdminFeedbackPage> {
+  const requestedPage = normalizeAdminPage(filters.page);
+  const pageSize = normalizeAdminPageSize(filters.pageSize);
+  const where = buildAdminFeedbackWhere(filters);
+
+  const total = await db.opportunityFeedback.count({ where });
+  const pageCount = Math.ceil(total / pageSize);
+  const page = pageCount === 0 ? 1 : Math.min(requestedPage, pageCount);
+
+  const items = await db.opportunityFeedback.findMany({
+    where,
+    select: adminFeedbackSelect,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+  });
+
+  return { items, total, page, pageSize, pageCount };
+}
+
+/**
+ * Detalhe interno de um registo de feedback. Mantém a mesma projeção da
+ * listagem: sem emails, membros ou outros metadados de contacto.
+ */
+export async function getFeedbackForAdmin(
+  db: Db,
+  feedbackId: string,
+): Promise<AdminFeedbackItem | null> {
+  return db.opportunityFeedback.findUnique({
+    where: { id: feedbackId },
+    select: adminFeedbackSelect,
   });
 }
