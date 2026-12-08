@@ -75,7 +75,6 @@ async function MarketContent({ params, searchParams }: Props) {
       <PageHeader
         eyebrow={t("eyebrow")}
         title={t("title")}
-        description={t("subtitle")}
         className="gap-y-5 pb-6"
         actions={
           <>
@@ -111,7 +110,6 @@ function MarketSkeleton() {
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-96 max-w-full" />
       </div>
       <Skeleton className="h-10 w-80" />
       <div className="grid gap-3 sm:grid-cols-3">

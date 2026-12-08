@@ -97,9 +97,6 @@ async function DashboardContent({ params }: Props) {
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-border pb-5">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-h1 text-balance">{profile.name}</h2>
-          <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            {t("dashboard.subtitle")}
-          </p>
         </div>
 
         <Badge variant="outline">{roleLabel}</Badge>
@@ -241,7 +238,6 @@ function DashboardSkeleton() {
       <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
         <div className="flex min-w-0 flex-col gap-2">
           <Skeleton className="h-10 w-64 max-w-full" />
-          <Skeleton className="h-4 w-96 max-w-full" />
         </div>
         <Skeleton className="h-6 w-16 shrink-0" />
       </div>

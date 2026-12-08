@@ -161,9 +161,6 @@ export default function CompanyProfileForm({
           <h2 className="max-w-[24ch] text-h1 text-balance">
             {t("editTitle")}
           </h2>
-          <p className="max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            {t("subtitle")}
-          </p>
         </div>
 
         {canEdit ? (

@@ -70,9 +70,6 @@ export default function ModerationManager() {
     <div className="flex flex-col gap-6">
       <div className="flex max-w-[65ch] flex-col gap-1">
         <h2 className="text-h2">{t("title")}</h2>
-        <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-          {t("subtitle")}
-        </p>
       </div>
 
       <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">

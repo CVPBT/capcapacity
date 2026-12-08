@@ -101,7 +101,6 @@ export default async function AdminOverviewPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-[60ch] flex-col gap-1">
           <h2 className="text-h2">{t("title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link

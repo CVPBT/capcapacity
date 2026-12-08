@@ -59,12 +59,7 @@ export default async function CompanyDealsPage({ params }: Props) {
   if (!hasContract) {
     return (
       <div className="flex flex-col gap-8">
-        <PageHeader
-          title={t("title")}
-          description={t("subtitle")}
-          titleAs="h2"
-          className="gap-y-5 pb-6"
-        />
+        <PageHeader title={t("title")} titleAs="h2" className="gap-y-5 pb-6" />
 
         <ContractGate returnTo="/company/deals" />
       </div>
@@ -96,12 +91,7 @@ export default async function CompanyDealsPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
-        title={t("title")}
-        description={t("subtitle")}
-        titleAs="h2"
-        className="gap-y-5 pb-6"
-      />
+      <PageHeader title={t("title")} titleAs="h2" className="gap-y-5 pb-6" />
 
       <IntroductionsView
         initialIntroductions={introductions.map(toIntroduction)}

@@ -100,7 +100,7 @@ export default async function CompanyContractPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={t("title")} description={t("subtitle")} titleAs="h2" />
+      <PageHeader title={t("title")} titleAs="h2" />
 
       <Card className="max-w-2xl">
         <CardHeader>

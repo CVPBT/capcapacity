@@ -43,9 +43,6 @@ export default async function AdminLayout({ children, params }: Props) {
             </span>
           </p>
         </div>
-        <p className="max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
-          {t("subtitle")}
-        </p>
       </header>
 
       <AdminNav />
