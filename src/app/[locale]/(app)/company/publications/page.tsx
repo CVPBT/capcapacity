@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { FilePlus2, Plus, Search } from "lucide-react";
+import { ArrowRight, FilePlus2, Package, Plus, Search } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
@@ -8,12 +8,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import ArchiveButton from "@/features/listings/components/archive-button";
-import { ListingQuota } from "@/features/listings/components/listing-quota";
 import { ListingSkeleton } from "@/features/listings/components/listing-skeleton";
 import { ListingStatusBadge } from "@/features/listings/components/listing-status-badge";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
-import { FREE_PLAN_LIMITS } from "@/server/modules/billing/limits";
 
 const statusRail: Record<string, string> = {
   ACTIVE: "bg-accent",
@@ -89,92 +87,68 @@ async function PublicationsContent({ searchParams }: Props) {
       ? publications
       : publications.filter((item) => item.kind === filter);
 
-  const limit = FREE_PLAN_LIMITS.listingsPerKind;
-  const usedOffers = offers.filter(
-    (offer) => offer.status !== "ARCHIVED",
-  ).length;
-  const usedNeeds = needs.filter((need) => need.status !== "ARCHIVED").length;
-
   return (
     <>
-      <PageHeader
-        title={t("publicationsTitle")}
-        description={t("publicationsSubtitle")}
-        titleAs="h2"
-        actions={
-          <>
-            <Link
-              href="/company/offers/new"
-              className={buttonVariants({ size: "sm" })}
-            >
-              <Plus aria-hidden="true" className="size-3.5" />
-              {t("createOffer")}
-            </Link>
-            <Link
-              href="/company/needs/new"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              <Plus aria-hidden="true" className="size-3.5" />
-              {t("createNeed")}
-            </Link>
-          </>
-        }
-      />
+      <PageHeader title={t("publicationsTitle")} titleAs="h2" />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <nav
-          aria-label={t("publicationFiltersLabel")}
-          className="inline-flex w-fit items-center gap-0.5 rounded-md border border-border bg-surface-subtle p-0.5"
-        >
-          {FILTERS.map((item) => {
-            const active = filter === item;
+      <section className="grid gap-4 md:grid-cols-2">
+        <PublishCard
+          icon={Package}
+          tone="availability"
+          title={t("publishOfferTitle")}
+          description={t("publishOfferBody")}
+          cta={t("publishOfferCta")}
+          href="/company/offers/new"
+        />
+        <PublishCard
+          icon={Search}
+          tone="demand"
+          title={t("publishNeedTitle")}
+          description={t("publishNeedBody")}
+          cta={t("publishNeedCta")}
+          href="/company/needs/new"
+        />
+      </section>
 
-            return (
-              <Link
-                key={item}
-                href={
-                  item === "all"
-                    ? "/company/publications"
-                    : `/company/publications?type=${item}`
-                }
-                aria-current={active ? "page" : undefined}
+      <nav
+        aria-label={t("publicationFiltersLabel")}
+        className="inline-flex w-fit items-center gap-0.5 rounded-md border border-border bg-surface-subtle p-0.5"
+      >
+        {FILTERS.map((item) => {
+          const active = filter === item;
+
+          return (
+            <Link
+              key={item}
+              href={
+                item === "all"
+                  ? "/company/publications"
+                  : `/company/publications?type=${item}`
+              }
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none",
+                active
+                  ? "bg-surface text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t(filterKey[item])}
+              <span
+                aria-hidden="true"
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none",
+                  "grid min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] font-semibold tabular-nums",
                   active
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-border text-muted-foreground",
                 )}
               >
-                {t(filterKey[item])}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] font-semibold tabular-nums",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-border text-muted-foreground",
-                  )}
-                >
-                  {counts[item]}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <ListingQuota
-            used={usedOffers}
-            limit={limit}
-            label={t("quotaOffers", { used: usedOffers, limit })}
-          />
-          <ListingQuota
-            used={usedNeeds}
-            limit={limit}
-            label={t("quotaNeeds", { used: usedNeeds, limit })}
-          />
-        </div>
-      </div>
+                {counts[item]}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
 
       {visible.length === 0 ? (
         <EmptyState
@@ -274,23 +248,61 @@ async function PublicationsContent({ searchParams }: Props) {
   );
 }
 
+function PublishCard({
+  icon: Icon,
+  tone,
+  title,
+  description,
+  cta,
+  href,
+}: {
+  icon: typeof Package;
+  tone: "availability" | "demand";
+  title: string;
+  description: string;
+  cta: string;
+  href: string;
+}) {
+  return (
+    <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span
+          className={
+            tone === "availability"
+              ? "grid size-9 shrink-0 place-items-center rounded-md border border-accent/40 bg-accent-subtle text-accent-foreground"
+              : "grid size-9 shrink-0 place-items-center rounded-md border border-primary/25 bg-primary/10 text-primary"
+          }
+        >
+          <Icon aria-hidden="true" className="size-4.5" strokeWidth={1.5} />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-base leading-snug">{title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        </div>
+      </div>
+      <div className="mt-auto pt-1">
+        <Link href={href} className={buttonVariants({ size: "sm" })}>
+          {cta}
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 function PublicationsFallback() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-72" />
-        </div>
-        <div className="flex gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-8 w-32" />
-        </div>
+      <div className="border-b border-border pb-5">
+        <Skeleton className="h-8 w-48" />
       </div>
-      <div className="flex justify-between gap-4">
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-4 w-52" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-36" />
+        <Skeleton className="h-36" />
       </div>
+      <Skeleton className="h-9 w-64" />
       <ListingSkeleton count={4} />
     </div>
   );
