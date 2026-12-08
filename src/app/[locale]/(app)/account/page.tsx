@@ -40,6 +40,10 @@ function AccountSkeleton() {
 async function AccountContent({ locale }: { locale: string }) {
   const session = await requireSession(locale);
   const caller = await createCaller();
+
+  // Remove sessões expiradas/duplicadas antes de listar as sessões no cliente.
+  await caller.me.pruneSessions();
+
   const me = await caller.me.get();
 
   return (
