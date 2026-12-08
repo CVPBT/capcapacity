@@ -36,13 +36,13 @@ export default async function MarketPage({ params, searchParams }: Props) {
 async function MarketContent({ params, searchParams }: Props) {
   const { locale } = await params;
   const t = await getTranslations("Market");
-  const nav = await getTranslations("Nav");
   const session = await auth.api.getSession({ headers: await headers() });
   const isAuthenticated = Boolean(session?.user);
   const requestedTab = await searchParams;
   const tab = Array.isArray(requestedTab.tab)
     ? requestedTab.tab[0]
     : requestedTab.tab;
+  const activeTab = tab === "needs" ? "needs" : "offers";
 
   // Compatibilidade com o antigo separador “Para ti”: as correspondências
   // passaram para a área autenticada em `/matches`.
@@ -79,22 +79,23 @@ async function MarketContent({ params, searchParams }: Props) {
         className="gap-y-5 pb-6"
         actions={
           <>
-            {isAuthenticated ? (
-              <Link
-                href="/matches"
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "sm",
-                })}
-              >
-                {nav("matches")}
-              </Link>
-            ) : null}
             <Link
-              href={isAuthenticated ? "/company/publications" : "/sign-up"}
-              className={buttonVariants({ size: "sm" })}
+              href="/market?tab=offers"
+              className={buttonVariants({
+                variant: activeTab === "offers" ? "default" : "outline",
+                size: "sm",
+              })}
             >
-              {isAuthenticated ? t("publishCta") : t("publishCtaGuest")}
+              {t("offers")}
+            </Link>
+            <Link
+              href="/market?tab=needs"
+              className={buttonVariants({
+                variant: activeTab === "needs" ? "default" : "outline",
+                size: "sm",
+              })}
+            >
+              {t("needs")}
             </Link>
           </>
         }
