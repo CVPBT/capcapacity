@@ -1,16 +1,16 @@
 "use client";
 
-import {
-  ArrowLeft,
-  Building2,
-  CalendarDays,
-  LockKeyhole,
-  MapPin,
-} from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ArrowLeft, Building2, CalendarDays, MapPin } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { regionName } from "@/features/company/regions";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
 import { ListingReputation } from "@/features/listings/components/listing-reputation";
+import {
+  MarketBlindCompany,
+  type MarketBlindCompanyProfile,
+} from "@/features/listings/components/market-blind-company";
+import { asRecord, formatAttributeValue } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 
 type AttributeDefinition = {
@@ -21,27 +21,37 @@ type AttributeDefinition = {
   isRequired: boolean;
 };
 
+type MarketOrganization =
+  | {
+      id: string;
+      identified: true;
+      name: string;
+      slug: string;
+      profile: { city: string | null; region: string | null } | null;
+    }
+  | {
+      id: string;
+      identified: false;
+      blindProfile: MarketBlindCompanyProfile;
+    };
+
 /**
- * Resumo público de uma listagem. É a única forma que o servidor devolve sem
- * contrato ativo: nunca inclui descrição, valores de atributos, disponibilidade
- * nem dados do perfil da empresa.
+ * Public summary of a listing for viewers without an active contract. The
+ * listing and its attribute values are public; the company identity is not.
  */
 export type PublicListingDetailData = {
   id: string;
   kind: "offer" | "need";
   title: string;
   publishedAt: string | Date | null;
+  attributes: unknown;
   category: {
     id: string;
     name: string;
     slug: string;
     attributeDefinitions: AttributeDefinition[];
   };
-  organization: {
-    name: string;
-    slug: string;
-    profile: { location: string | null } | null;
-  };
+  organization: MarketOrganization;
   reputation: {
     average: number | null;
     count: number;
@@ -55,12 +65,20 @@ type Props = {
   locale: string;
 };
 
-export default function LockedListingDetail({ kind, listing, locale }: Props) {
+export default function LockedListingDetail({ kind, listing }: Props) {
   const t = useTranslations("Public");
-  const tGate = useTranslations("Contracts.gate");
+  const locale = useLocale();
   const definitions = listing.category.attributeDefinitions;
   const company = listing.organization;
-  const location = company.profile?.location ?? null;
+  const attributes = asRecord(listing.attributes);
+  const region =
+    company.identified && company.profile?.region
+      ? regionName(company.profile.region, locale)
+      : null;
+  const cityRegion =
+    company.identified && company.profile
+      ? [company.profile.city, region].filter(Boolean).join(" · ")
+      : "";
 
   const marketPath =
     kind === "offer" ? "/market?tab=offers" : "/market?tab=needs";
@@ -106,31 +124,35 @@ export default function LockedListingDetail({ kind, listing, locale }: Props) {
           <h1 className="mt-5 max-w-[24ch] text-h1">{listing.title}</h1>
 
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <Building2 aria-hidden="true" className="size-4" />
-              {company.name}
-              <ListingReputation reputation={listing.reputation} />
-            </span>
-            {location ? (
+            {company.identified ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 aria-hidden="true" className="size-4" />
+                {company.name}
+                <ListingReputation reputation={listing.reputation} />
+              </span>
+            ) : null}
+            {company.identified && cityRegion ? (
               <span className="inline-flex items-center gap-1.5">
                 <MapPin aria-hidden="true" className="size-4" />
-                {location}
+                {cityRegion}
               </span>
             ) : null}
           </div>
+
+          {!company.identified ? (
+            <MarketBlindCompany
+              profile={company.blindProfile}
+              reputation={listing.reputation}
+              className="mt-5 max-w-xl"
+            />
+          ) : null}
         </header>
 
         <ContractGate returnTo={`${detailPath}/${listing.id}`} />
 
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <LockKeyhole
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-              <h2 className="text-h3">{t("technicalAttributes")}</h2>
-            </div>
+            <h2 className="text-h3">{t("technicalAttributes")}</h2>
             <span className="text-xs text-muted-foreground tabular-nums">
               {t("attributeCount", { count: definitions.length })}
             </span>
@@ -149,8 +171,14 @@ export default function LockedListingDetail({ kind, listing, locale }: Props) {
                   ) : null}
                 </dt>
                 <dd className="text-sm font-medium text-foreground tabular-nums">
-                  <span aria-hidden="true">•••</span>
-                  <span className="sr-only">{tGate("badge")}</span>
+                  {formatAttributeValue({
+                    dataType: definition.dataType,
+                    unit: definition.unit,
+                    value: attributes[definition.key],
+                    locale,
+                    yes: t("yes"),
+                    no: t("no"),
+                  })}
                 </dd>
               </div>
             ))}

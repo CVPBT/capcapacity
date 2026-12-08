@@ -68,7 +68,13 @@ export const organizationRouter = router({
       z.object({
         description: z.string().max(2000).optional(),
         website: z.string().max(200).optional(),
-        location: z.string().max(200).optional(),
+        city: z.string().max(200).optional(),
+        region: z
+          .string()
+          .max(6)
+          .regex(/^[A-Z]{2}-[A-Z0-9]{1,3}$/)
+          .nullable()
+          .optional(),
         metadata: metadataSchema.optional(),
       }),
     )

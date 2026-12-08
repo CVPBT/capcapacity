@@ -34,7 +34,8 @@ export type VectorSearchItem = {
   organizationId: string;
   organizationName: string;
   organizationSlug: string;
-  location: string | null;
+  city: string | null;
+  region: string | null;
   attributes: unknown;
   createdAt: Date;
   score: number;
@@ -58,7 +59,8 @@ type RawVectorRow = {
   organizationId: string;
   organizationName: string;
   organizationSlug: string;
-  location: string | null;
+  city: string | null;
+  region: string | null;
   attributes: unknown;
   createdAt: Date;
   score: number | string;
@@ -139,7 +141,8 @@ export async function vectorSearch(
         listing."organizationId",
         org."name" AS "organizationName",
         org."slug" AS "organizationSlug",
-        profile."location",
+        profile."city",
+        profile."region",
         listing."attributes",
         listing."createdAt",
         1 - (

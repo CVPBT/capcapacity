@@ -68,7 +68,8 @@ async function createOrganization(
     slug?: string;
     metadata?: Record<string, unknown>;
     profile?: {
-      location?: string;
+      city?: string;
+      region?: string;
       website?: string;
       description?: string;
     };
@@ -104,7 +105,8 @@ async function createOrganization(
     await db.companyProfile.create({
       data: {
         organizationId: id,
-        location: options.profile.location ?? null,
+        city: options.profile.city ?? null,
+        region: options.profile.region ?? null,
         website: options.profile.website ?? null,
         description: options.profile.description ?? null,
       },
@@ -243,7 +245,8 @@ describe("perfil cego das introduções", () => {
         contactEmail: "secreto@example.com",
       },
       profile: {
-        location: "Rua Secreta 12, 4000-000 Porto",
+        city: "Rua Secreta 12, 4000-000 Porto",
+        region: "PT-13",
         website: "https://segredo.example",
         description: "Descrição secreta que não pode ser revelada.",
       },
@@ -303,6 +306,8 @@ describe("perfil cego das introduções", () => {
       },
     });
     expect(item?.counterpartBlind?.memberSince).toEqual(sender.createdAt);
+    expect(item?.counterpartBlind).not.toHaveProperty("city");
+    expect(item?.counterpartBlind).not.toHaveProperty("region");
     expect(item?.counterpartBlind).not.toHaveProperty("location");
     expect(item?.counterpartBlind).not.toHaveProperty("website");
     expect(item?.counterpartBlind).not.toHaveProperty("description");
@@ -349,8 +354,9 @@ describe("perfil cego das introduções", () => {
     ]);
   });
 
-  it("não infere o país a partir da localização livre", async () => {
-    const location = "Rua da Localização Exata 42, 3800-000 Aveiro";
+  it("não infere país, cidade ou região no perfil cego", async () => {
+    const city = "Rua da Localização Exata 42, 3800-000 Aveiro";
+    const region = "PT-01";
     const website = "https://localizacao-exata.example";
     const description =
       "Descrição completa que nunca pode aparecer no perfil cego.";
@@ -358,7 +364,7 @@ describe("perfil cego das introduções", () => {
       name: "Empresa Sem País Lda",
       slug: `empresa-sem-pais-${randomUUID()}`,
       metadata: { sector: "other" },
-      profile: { location, website, description },
+      profile: { city, region, website, description },
     });
     const receiver = await createOrganization("país em falta recetora");
     const offer = await createOffer({
@@ -375,11 +381,15 @@ describe("perfil cego das introduções", () => {
     const item = list.find((entry) => entry.id === pending.id);
 
     expect(item?.counterpartBlind?.country).toBeNull();
+    expect(item?.counterpartBlind).not.toHaveProperty("city");
+    expect(item?.counterpartBlind).not.toHaveProperty("region");
+    expect(item?.counterpartBlind).not.toHaveProperty("location");
     expectNoSecret(JSON.stringify(item), [
       sender.id,
       sender.name,
       sender.slug,
-      location,
+      city,
+      region,
       website,
       description,
     ]);
@@ -391,7 +401,7 @@ describe("perfil cego das introduções", () => {
     });
     const target = await createOrganization("enviado alvo", {
       name: "Alvo Escolhido S.A.",
-      profile: { location: "Lisboa" },
+      profile: { city: "Lisboa", region: "PT-11" },
     });
     const senderCaller = callerFor(sender);
 

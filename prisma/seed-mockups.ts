@@ -2,6 +2,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
+import { regionForCity } from "../src/features/company/regions";
 import type { Prisma } from "../src/generated/prisma/client";
 import { PrismaClient } from "../src/generated/prisma/client";
 
@@ -259,7 +260,7 @@ type SeedCompany = {
   name: string;
   description: string;
   website?: string;
-  location: string;
+  city: string;
   metadata?: Record<string, unknown>;
 };
 
@@ -270,7 +271,7 @@ const companies: SeedCompany[] = [
     description:
       "Oficina de maquinagem de precisão especializada em fresagem e torneamento CNC para componentes industriais. Trabalhamos com alumínio, aço e aço inox, com controlo dimensional em todas as encomendas.",
     website: "https://oficinademo.pt",
-    location: "Braga",
+    city: "Braga",
     metadata: {
       sector: "cnc",
       companySize: "11-50",
@@ -288,7 +289,7 @@ const companies: SeedCompany[] = [
     description:
       "Produção metalomecânica para séries pequenas e médias. Torneamento CNC, fresagem e montagem de subconjuntos para a indústria automóvel e de máquinas.",
     website: "https://metalurgicadoave.pt",
-    location: "Guimarães",
+    city: "Guimarães",
     metadata: {
       sector: "cnc",
       companySize: "51-200",
@@ -306,7 +307,7 @@ const companies: SeedCompany[] = [
     description:
       "Maquinagem de alta precisão em 5 eixos para os setores aeronáutico, médico e ferramentas. Certificação AS9100 e ISO 9001.",
     website: "https://precisaonorte.pt",
-    location: "Porto",
+    city: "Porto",
   },
   {
     slug: "armazens-norte",
@@ -314,7 +315,7 @@ const companies: SeedCompany[] = [
     description:
       "Armazenagem industrial com 12.000 m² em três unidades, incluindo câmaras de temperatura controlada, gestão de stock e picking.",
     website: "https://armazensnorte.pt",
-    location: "Maia",
+    city: "Maia",
   },
   {
     slug: "logistica-douro",
@@ -322,7 +323,7 @@ const companies: SeedCompany[] = [
     description:
       "Operador logístico com armazém seco e temperatura controlada, cross-docking e distribuição no Norte de Portugal.",
     website: "https://logisticadouro.pt",
-    location: "Vila Nova de Gaia",
+    city: "Vila Nova de Gaia",
   },
   {
     slug: "maquinaria-lima",
@@ -330,21 +331,21 @@ const companies: SeedCompany[] = [
     description:
       "Aluguer de equipamento industrial e de construção: empilhadores, prensas, geradores e ferramentas profissionais.",
     website: "https://maquinarialima.pt",
-    location: "Leiria",
+    city: "Leiria",
   },
   {
     slug: "construcoes-silva",
     name: "Construções Silva",
     description:
       "Construção e reabilitação industrial. Procura capacidade produtiva e equipamento para obras no Centro e Norte.",
-    location: "Aveiro",
+    city: "Aveiro",
   },
   {
     slug: "ceramica-do-vouga",
     name: "Cerâmica do Vouga",
     description:
       "Fabricante de cerâmica técnica e decorativa. Produção própria e desenvolvimento de moldes para coleções sazonais.",
-    location: "Aveiro",
+    city: "Aveiro",
   },
 ];
 
@@ -637,7 +638,7 @@ type CompanySector = "cnc" | "armazenagem" | "equipamento";
 
 type GeneratedCompanySeed = {
   name: string;
-  location: string;
+  city: string;
   sector: CompanySector;
   activity: string;
 };
@@ -646,99 +647,99 @@ const extraCompanySeeds: GeneratedCompanySeed[] = [
   // Produção CNC
   {
     name: "Metalomecânica de Braga",
-    location: "Braga",
+    city: "Braga",
     sector: "cnc",
     activity: "maquinagem CNC e montagem de subconjuntos metálicos",
   },
   {
     name: "Moldes do Sousa",
-    location: "Paços de Ferreira",
+    city: "Paços de Ferreira",
     sector: "cnc",
     activity: "fabrico de moldes e maquinagem de precisão",
   },
   {
     name: "Estamparia Aveiro",
-    location: "Aveiro",
+    city: "Aveiro",
     sector: "cnc",
     activity: "estampagem metálica e maquinagem de ferramentas",
   },
   {
     name: "Serralharia Central",
-    location: "Coimbra",
+    city: "Coimbra",
     sector: "cnc",
     activity: "serralharia industrial e maquinagem CNC",
   },
   {
     name: "Fundição do Lima",
-    location: "Viana do Castelo",
+    city: "Viana do Castelo",
     sector: "cnc",
     activity: "fundição e acabamento mecânico de peças",
   },
   {
     name: "Corte e Dobra Norte",
-    location: "Barcelos",
+    city: "Barcelos",
     sector: "cnc",
     activity: "corte, dobragem e maquinagem de chapa",
   },
   {
     name: "Precision Tools Porto",
-    location: "Porto",
+    city: "Porto",
     sector: "cnc",
     activity: "ferramentas de precisão e maquinagem CNC",
   },
   {
     name: "Plásticos do Mondego",
-    location: "Coimbra",
+    city: "Coimbra",
     sector: "cnc",
     activity: "injeção de plásticos e maquinagem de moldes",
   },
   {
     name: "Cerâmica de Aveiro",
-    location: "Aveiro",
+    city: "Aveiro",
     sector: "cnc",
     activity: "cerâmica técnica e maquinagem de moldes",
   },
   // Armazenagem
   {
     name: "Armazém Atlântico",
-    location: "Matosinhos",
+    city: "Matosinhos",
     sector: "armazenagem",
     activity: "armazenagem industrial e gestão de stock",
   },
   {
     name: "Logística Ribatejo",
-    location: "Santarém",
+    city: "Santarém",
     sector: "armazenagem",
     activity: "logística, distribuição e armazenagem de mercadorias",
   },
   {
     name: "Embalagens do Douro",
-    location: "Vila Nova de Gaia",
+    city: "Vila Nova de Gaia",
     sector: "armazenagem",
     activity: "fabrico de embalagens e armazenagem de produtos acabados",
   },
   {
     name: "Acabamentos Têxteis",
-    location: "Guimarães",
+    city: "Guimarães",
     sector: "armazenagem",
     activity: "acabamentos têxteis e armazenagem de artigos confecionados",
   },
   // Equipamento
   {
     name: "Equipamentos Beira",
-    location: "Coimbra",
+    city: "Coimbra",
     sector: "equipamento",
     activity: "aluguer de equipamento industrial e de construção",
   },
   {
     name: "Aluguer Sul",
-    location: "Setúbal",
+    city: "Setúbal",
     sector: "equipamento",
     activity: "aluguer de máquinas para obra e indústria",
   },
   {
     name: "Fábrica de Estruturas",
-    location: "Leiria",
+    city: "Leiria",
     sector: "equipamento",
     activity:
       "fabrico de estruturas metálicas e aluguer de equipamento de apoio",
@@ -776,9 +777,9 @@ const generatedCompanies: GeneratedCompany[] = extraCompanySeeds.map((seed) => {
     name: seed.name,
     sector: seed.sector,
     sectorIndex,
-    location: seed.location,
+    city: seed.city,
     website: `https://${slug}.pt`,
-    description: `${seed.name} é uma empresa industrial sediada em ${seed.location}, dedicada a ${seed.activity}.`,
+    description: `${seed.name} é uma empresa industrial sediada em ${seed.city}, dedicada a ${seed.activity}.`,
   };
 });
 
@@ -835,7 +836,7 @@ function buildCncOffer(company: GeneratedCompany, variant: number): SeedOffer {
     title: `${productionType} CNC — ${monthlyCapacity} un/mês`,
     description: `${company.name} disponibiliza capacidade de ${productionType.toLowerCase()} CNC para peças em ${materials.join(
       " e ",
-    )}, em ${company.location}, com controlo dimensional e entrega semanal.`,
+    )}, em ${company.city}, com controlo dimensional e entrega semanal.`,
     attributes: {
       productionType,
       materials,
@@ -860,7 +861,7 @@ function buildStorageOffer(
     companySlug: company.slug,
     categorySlug: "armazenagem",
     title: `Armazém de ${availableArea} m² — ${storageType}`,
-    description: `${company.name} disponibiliza ${availableArea} m² de armazenagem (${storageType.toLowerCase()}) em ${company.location}, com gestão de stock e acesso diário.`,
+    description: `${company.name} disponibiliza ${availableArea} m² de armazenagem (${storageType.toLowerCase()}) em ${company.city}, com gestão de stock e acesso diário.`,
     attributes: {
       availableArea,
       storageType,
@@ -883,7 +884,7 @@ function buildEquipmentOffer(
     companySlug: company.slug,
     categorySlug: "equipamento",
     title: `${equipmentType} para aluguer`,
-    description: `${company.name} disponibiliza ${equipmentType.toLowerCase()} para aluguer em ${company.location}, com assistência e manutenção incluídas.`,
+    description: `${company.name} disponibiliza ${equipmentType.toLowerCase()} para aluguer em ${company.city}, com assistência e manutenção incluídas.`,
     attributes: { equipmentType, availability },
     ageDays: 3 + optionIndex,
   };
@@ -902,7 +903,7 @@ function buildCncNeed(company: GeneratedCompany): SeedNeed {
     title: `Preciso de ${productionType.toLowerCase()} CNC — ${monthlyCapacity} un/mês`,
     description: `${company.name} procura capacidade adicional de ${productionType.toLowerCase()} CNC para peças em ${materials.join(
       " e ",
-    )}, em ${company.location}, para resposta a picos de procura.`,
+    )}, em ${company.city}, para resposta a picos de procura.`,
     attributes: {
       productionType,
       materials,
@@ -1044,7 +1045,8 @@ async function main() {
           create: {
             description: company.description,
             website: company.website,
-            location: company.location,
+            city: company.city,
+            region: regionForCity(company.city),
           },
         },
       },

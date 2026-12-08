@@ -267,7 +267,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 
 - `/legal/privacidade`, `/legal/termos` e `/help` são públicas, em `pt` e `en`, e estão ligadas no footer público (`src/components/shared/site-footer.tsx`).
 - O conteúdo é renderizado a partir de `messages/{pt,en}.json` (sem `dangerouslySetInnerHTML`) e cobre dados, finalidades, retenção, direitos, subcontratantes, cookies, contas, publicações, contactos, uso aceitável, moderação, responsabilidade e lei aplicável.
-- Contactos publicados: `apoio@capcapacity.pt` (geral) e `privacidade@capcapacity.pt` (privacidade). Confirmar a caixa de correio real antes de produção.
+- Contactos publicados: `apoio@capcapacity.tech` (geral) e `privacidade@capcapacity.tech` (privacidade). Confirmar a caixa de correio real antes de produção.
 
 ---
 

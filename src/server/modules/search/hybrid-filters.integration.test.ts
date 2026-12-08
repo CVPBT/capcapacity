@@ -39,7 +39,7 @@ let categoryId: string;
 let portoOfferId: string;
 let lisboaOfferId: string;
 
-async function createOrganization(name: string, location: string) {
+async function createOrganization(name: string, city: string, region: string) {
   const id = randomUUID();
 
   await db.organization.create({
@@ -47,7 +47,7 @@ async function createOrganization(name: string, location: string) {
       id,
       name,
       slug: `hybrid-filters-${suffix}-${organizationIds.length}`,
-      profile: { create: { location } },
+      profile: { create: { city, region } },
     },
   });
 
@@ -97,8 +97,16 @@ beforeAll(async () => {
   });
   categoryId = category.id;
 
-  const orgPorto = await createOrganization("Org hybrid Porto", "Porto");
-  const orgLisboa = await createOrganization("Org hybrid Lisboa", "Lisboa");
+  const orgPorto = await createOrganization(
+    "Org hybrid Porto",
+    "Porto",
+    "PT-13",
+  );
+  const orgLisboa = await createOrganization(
+    "Org hybrid Lisboa",
+    "Lisboa",
+    "PT-11",
+  );
 
   // As duas ofertas têm o mesmo embedding da query. Sem os filtros no SQL
   // vetorial, a oferta de Lisboa entraria como candidata só-vetorial.
@@ -188,14 +196,14 @@ describe("pesquisa híbrida com filtros", () => {
     expect(ids).toContain(lisboaOfferId);
   });
 
-  it("aplica o filtro de localização também aos candidatos vetoriais", async () => {
+  it("aplica o filtro de região também aos candidatos vetoriais", async () => {
     const page = await searchListings({
       db,
       input: {
         kind: "offer",
         q: "frigorifico",
         categoryId,
-        location: "Porto",
+        region: "PT-13",
         limit: 20,
       },
     });

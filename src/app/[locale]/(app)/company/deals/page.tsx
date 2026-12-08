@@ -101,7 +101,8 @@ export default async function CompanyDealsPage({ params }: Props) {
             name: profile.name,
             slug: profile.slug,
           },
-          profile.profile?.location ?? null,
+          profile.profile?.city ?? null,
+          profile.profile?.region ?? null,
         )}
       />
     </div>

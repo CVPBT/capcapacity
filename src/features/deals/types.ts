@@ -92,7 +92,8 @@ export type OrganizationSummary = {
   id: string;
   name: string;
   slug: string;
-  location: string | null;
+  city: string | null;
+  region: string | null;
 };
 
 /** Reputação pública agregada, sem qualquer identificador da organização. */

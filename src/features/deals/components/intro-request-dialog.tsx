@@ -1,11 +1,12 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { regionName } from "@/features/company/regions";
 import { DealDialog } from "@/features/deals/components/deal-dialog";
 import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
@@ -33,6 +34,8 @@ function IntroRequestDialog({
   triggerLabel,
 }: Props) {
   const t = useTranslations("Deals.introductions.dialog");
+  const tPublic = useTranslations("Public");
+  const locale = useLocale();
   const tCommon = useTranslations("Deals.common");
   const tDeals = useTranslations("Deals");
   const [open, setOpen] = useState(false);
@@ -113,7 +116,8 @@ function IntroRequestDialog({
         onClose={close}
         title={t("title")}
         description={t("description", {
-          organization: target.organization.name,
+          organization:
+            target.organization.name || tPublic("blindCompanyLabel"),
         })}
         size="lg"
         initialFocusRef={messageRef}
@@ -146,10 +150,15 @@ function IntroRequestDialog({
                 </p>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {target.organization.name}
-                {target.organization.location
-                  ? ` · ${target.organization.location}`
-                  : null}
+                {[
+                  target.organization.name || tPublic("blindCompanyLabel"),
+                  target.organization.city,
+                  target.organization.region
+                    ? regionName(target.organization.region, locale)
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
 

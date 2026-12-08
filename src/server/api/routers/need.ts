@@ -102,11 +102,23 @@ export const needRouter = router({
         limit: z.number().int().min(1).max(50).default(20),
       }),
     )
-    .query(({ ctx, input }) => listPublicNeeds({ db: ctx.db, ...input })),
+    .query(({ ctx, input }) =>
+      listPublicNeeds({
+        db: ctx.db,
+        ...input,
+        viewerOrganizationId: ctx.activeOrganizationId,
+      }),
+    ),
 
   publicById: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
-    .query(({ ctx, input }) => getPublicNeedById({ db: ctx.db, id: input.id })),
+    .query(({ ctx, input }) =>
+      getPublicNeedById({
+        db: ctx.db,
+        id: input.id,
+        viewerOrganizationId: ctx.activeOrganizationId,
+      }),
+    ),
 
   // O detalhe completo exige contrato ativo: sem ele a resposta é apenas
   // FORBIDDEN/CONTRACT_REQUIRED, nunca uma versão parcial do registo.

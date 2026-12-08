@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReportDealForm } from "@/features/commissions/components/report-deal-form";
+import { regionName } from "@/features/company/regions";
 import {
   BlindCompanyProfile,
   blindCompanyLabelKey,
@@ -239,9 +240,16 @@ function IntroCard({
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{counterpartName}</p>
-              {!isBlind && counterpart.location ? (
+              {!isBlind && (counterpart.city || counterpart.region) ? (
                 <p className="text-xs text-muted-foreground">
-                  {counterpart.location}
+                  {[
+                    counterpart.city,
+                    counterpart.region
+                      ? regionName(counterpart.region, locale)
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               ) : null}
             </div>

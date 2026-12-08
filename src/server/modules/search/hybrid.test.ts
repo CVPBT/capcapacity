@@ -21,7 +21,8 @@ function vectorResult(args: VectorSearchArgs, ids: string[]) {
       organizationId: "org",
       organizationName: "Org",
       organizationSlug: "org",
-      location: null,
+      city: null,
+      region: null,
       attributes: {},
       createdAt: new Date(),
       score: 1 - index / 100,
@@ -122,7 +123,7 @@ describe("hybridSearch", () => {
 
   it("propaga filtros estruturados para o vector search", async () => {
     const filters = {
-      location: "Porto",
+      region: "PT-13",
       minCapacity: 100,
       certifications: ["ISO 9001"],
     };

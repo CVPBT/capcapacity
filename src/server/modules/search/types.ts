@@ -3,9 +3,11 @@
  *
  * A pesquisa corre no servidor sobre todo o catálogo `ACTIVE`; os DTOs abaixo
  * são a única projeção que chega ao cliente. Nunca incluir contactos, email,
- * telefone ou `metadata` da organização.
+ * telefone ou `metadata` da organização. Os valores dos atributos são públicos;
+ * a identidade da empresa segue a regra de contrato ativo.
  */
 
+import type { MarketOrganization } from "@/server/modules/companies/market-profile";
 import type { PublicReputation } from "@/server/modules/feedback/service";
 
 export const SEARCH_KINDS = ["offer", "need"] as const;
@@ -39,7 +41,8 @@ export type SearchAttributeDefinition = {
  * `certifications` usa semântica "qualquer uma das selecionadas".
  */
 export type SearchListingFilters = {
-  location?: string;
+  /** ISO 3166-2 region code, matched exactly. */
+  region?: string;
   type?: string;
   material?: string;
   minCapacity?: number;
@@ -53,18 +56,18 @@ export type SearchListingItem = {
   id: string;
   title: string;
   publishedAt: Date | null;
+  /**
+   * Attribute values are public: they describe the listing, not the company.
+   * The market card formats them with the category definitions.
+   */
+  attributes: unknown;
   category: {
     id: string;
     name: string;
     slug: string;
     attributeDefinitions: SearchAttributeDefinition[];
   };
-  organization: {
-    id: string;
-    name: string;
-    slug: string;
-    profile: { location: string | null } | null;
-  };
+  organization: MarketOrganization;
   /** Agregado público; nunca inclui autores, comentários ou avaliações. */
   reputation: PublicReputation;
 };
@@ -90,7 +93,7 @@ export type SearchCategoryFacet = {
  */
 export type SearchFacets = {
   categories: SearchCategoryFacet[];
-  locations: SearchFacetValue[];
+  regions: SearchFacetValue[];
   types: SearchFacetValue[];
   materials: SearchFacetValue[];
   certifications: SearchFacetValue[];
@@ -117,7 +120,7 @@ export type SearchListingsInput = {
 export function emptySearchFacets(): SearchFacets {
   return {
     categories: [],
-    locations: [],
+    regions: [],
     types: [],
     materials: [],
     certifications: [],

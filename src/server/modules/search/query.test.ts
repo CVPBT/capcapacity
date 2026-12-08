@@ -76,7 +76,7 @@ describe("filtros de listagem", () => {
   it("normaliza espaços, remove vazios e deduplica certificações", () => {
     expect(
       normalizeListingFilters({
-        location: "  Braga  ",
+        region: "  pt-03  ",
         type: " ",
         material: " Aço ",
         minCapacity: 500,
@@ -85,7 +85,7 @@ describe("filtros de listagem", () => {
         availability: " Imediata ",
       }),
     ).toEqual({
-      location: "Braga",
+      region: "PT-03",
       material: "Aço",
       minCapacity: 500,
       certifications: ["ISO 9001", "AS9100"],
@@ -107,7 +107,7 @@ describe("filtros de listagem", () => {
     expect(hasListingFilters({})).toBe(false);
     expect(hasListingFilters({ certifications: [] })).toBe(false);
     expect(hasListingFilters({ temperature: false })).toBe(false);
-    expect(hasListingFilters({ location: "Porto" })).toBe(true);
+    expect(hasListingFilters({ region: "PT-13" })).toBe(true);
     expect(hasListingFilters({ minCapacity: 0 })).toBe(true);
     expect(hasListingFilters({ certifications: ["ISO 9001"] })).toBe(true);
   });

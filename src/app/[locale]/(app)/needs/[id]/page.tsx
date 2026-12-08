@@ -74,15 +74,21 @@ async function NeedContent({ params }: Props) {
   const similar = related.items
     .filter((item) => item.id !== need.id)
     .slice(0, 3)
-    .map((item) => ({
-      id: item.id,
-      title: item.title,
-      category: { name: item.category.name },
-      organization: {
-        name: item.organization.name,
-        slug: item.organization.slug,
-      },
-    }));
+    .flatMap((item) =>
+      item.organization.identified
+        ? [
+            {
+              id: item.id,
+              title: item.title,
+              category: { name: item.category.name },
+              organization: {
+                name: item.organization.name,
+                slug: item.organization.slug,
+              },
+            },
+          ]
+        : [],
+    );
 
   return (
     <ListingDetail

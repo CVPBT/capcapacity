@@ -24,8 +24,8 @@ const categoryIds: string[] = [];
 let categoryId: string;
 let otherCategoryId: string;
 let publishedCategoryId: string;
-let locationA: string;
-let locationB: string;
+let regionA: string;
+let regionB: string;
 
 const ids: Record<string, string> = {};
 
@@ -37,7 +37,8 @@ function daysAgo(days: number): Date {
 
 async function createOrganization(args: {
   name: string;
-  location?: string;
+  city?: string;
+  region?: string;
 }): Promise<string> {
   const id = randomUUID();
 
@@ -46,8 +47,8 @@ async function createOrganization(args: {
       id,
       name: args.name,
       slug: `filters-${suffix}-${organizationIds.length}`,
-      ...(args.location
-        ? { profile: { create: { location: args.location } } }
+      ...(args.city || args.region
+        ? { profile: { create: { city: args.city, region: args.region } } }
         : {}),
     },
   });
@@ -142,8 +143,8 @@ function titles(page: SearchListingsPage): string[] {
 }
 
 beforeAll(async () => {
-  locationA = `Braga ${suffix}`;
-  locationB = `Porto ${suffix}`;
+  regionA = "PT-03";
+  regionB = "PT-13";
 
   categoryId = await createCategory("Filtros principais");
   otherCategoryId = await createCategory("Filtros alternativa");
@@ -151,11 +152,13 @@ beforeAll(async () => {
 
   const orgA = await createOrganization({
     name: "Filtros Empresa A",
-    location: locationA,
+    city: "Braga",
+    region: regionA,
   });
   const orgB = await createOrganization({
     name: "Filtros Empresa B",
-    location: locationB,
+    city: "Porto",
+    region: regionB,
   });
   const orgC = await createOrganization({ name: "Filtros Empresa C" });
   const orgD = await createOrganization({ name: "Filtros Empresa D" });
@@ -311,15 +314,17 @@ afterAll(async () => {
 });
 
 describe("filtros server-side", () => {
-  it("filtra por localização, tipo, material, capacidade, certificações, temperatura e disponibilidade", async () => {
-    const location = await searchListings({
+  it("filtra por região, tipo, material, capacidade, certificações, temperatura e disponibilidade", async () => {
+    const region = await searchListings({
       db,
-      input: { kind: "offer", categoryId, location: locationA, limit: 50 },
+      input: { kind: "offer", categoryId, region: regionA, limit: 50 },
     });
-    expect(location.total).toBe(3);
+    expect(region.total).toBe(3);
     expect(
-      location.items.every(
-        (item) => item.organization.profile?.location === locationA,
+      region.items.every((item) =>
+        item.organization.identified
+          ? item.organization.profile?.region === regionA
+          : item.organization.blindProfile.region === regionA,
       ),
     ).toBe(true);
 
@@ -399,7 +404,7 @@ describe("filtros server-side", () => {
         categoryId,
         q: "fresagem",
         type: "Fresagem",
-        location: locationA,
+        region: regionA,
         limit: 50,
       },
     });
@@ -559,9 +564,9 @@ describe("facetas", () => {
     expect(facetValues(page.facets, "categories")).toEqual({
       [categoryId]: 5,
     });
-    expect(facetValues(page.facets, "locations")).toEqual({
-      [locationA]: 3,
-      [locationB]: 2,
+    expect(facetValues(page.facets, "regions")).toEqual({
+      [regionA]: 3,
+      [regionB]: 2,
     });
     expect(facetValues(page.facets, "types")).toEqual({
       Fresagem: 1,
@@ -593,7 +598,7 @@ describe("facetas", () => {
         kind: "offer",
         categoryId,
         type: "Fresagem",
-        location: locationA,
+        region: regionA,
         limit: 50,
       },
     });
@@ -601,9 +606,9 @@ describe("facetas", () => {
     expect(facetValues(scoped.facets, "categories")).toEqual({
       [categoryId]: 5,
     });
-    expect(facetValues(scoped.facets, "locations")).toEqual({
-      [locationA]: 3,
-      [locationB]: 2,
+    expect(facetValues(scoped.facets, "regions")).toEqual({
+      [regionA]: 3,
+      [regionB]: 2,
     });
 
     const other = await searchListings({
@@ -618,8 +623,8 @@ describe("facetas", () => {
     expect(facetValues(other.facets, "categories")).toEqual({
       [otherCategoryId]: 1,
     });
-    expect(Object.keys(facetValues(other.facets, "locations"))).toEqual([
-      locationA,
+    expect(Object.keys(facetValues(other.facets, "regions"))).toEqual([
+      regionA,
     ]);
   });
 });

@@ -12,6 +12,11 @@ import {
   validateAttributes,
 } from "@/server/modules/categories/attributes";
 import { canSeeCompanyWebsite } from "@/server/modules/companies/contact-access";
+import {
+  marketOrganizationSelect,
+  toMarketOrganization,
+  viewerHasMarketIdentityAccess,
+} from "@/server/modules/companies/market-profile";
 import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
 import {
   getCompanyFeedbackSummaries,
@@ -33,13 +38,14 @@ export type UpdateListingInput = Partial<CreateListingInput>;
 
 type Db = PrismaClient;
 
-// Projeção pública: o mercado só pode mostrar o resumo da listagem. Descrição,
-// valores dos atributos, disponibilidade, website e descrição da empresa ficam
+// Projeção pública: o mercado mostra o resumo e os valores dos atributos da
+// listagem. Descrição, disponibilidade, website e descrição da empresa ficam
 // reservados a quem tem contrato ativo (ver `getNeedById`).
 const publicListingSelect = {
   id: true,
   title: true,
   publishedAt: true,
+  attributes: true,
   category: {
     select: {
       id: true,
@@ -56,30 +62,34 @@ const publicListingSelect = {
       },
     },
   },
-  organization: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      profile: { select: { location: true } },
-    },
-  },
+  organization: marketOrganizationSelect,
 } as const satisfies Prisma.NeedSelect;
 
 type PublicNeedRow = Prisma.NeedGetPayload<{
   select: typeof publicListingSelect;
 }>;
 
-export type PublicNeed = PublicNeedRow & {
+export type PublicNeed = Omit<PublicNeedRow, "organization"> & {
   kind: "need";
+  organization: ReturnType<typeof toMarketOrganization>;
   reputation: PublicReputation;
 };
 
 function toPublicNeed(
   row: PublicNeedRow,
+  organization: ReturnType<typeof toMarketOrganization>,
   reputation: PublicReputation,
 ): PublicNeed {
-  return { kind: "need", ...row, reputation };
+  return {
+    kind: "need",
+    id: row.id,
+    title: row.title,
+    publishedAt: row.publishedAt,
+    attributes: row.attributes,
+    category: row.category,
+    organization,
+    reputation,
+  };
 }
 
 function assertCanWrite(role: string) {
@@ -346,16 +356,23 @@ export async function listPublicNeeds(args: {
   categoryId?: string;
   cursor?: string;
   limit: number;
+  viewerOrganizationId?: string | null;
 }) {
   const { db, categoryId, cursor, limit } = args;
 
-  const items = await db.need.findMany({
-    where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
-    select: publicListingSelect,
-    orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
-    take: limit + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-  });
+  const [items, identify] = await Promise.all([
+    db.need.findMany({
+      where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
+      select: publicListingSelect,
+      orderBy: [
+        { publishedAt: { sort: "desc", nulls: "last" } },
+        { id: "asc" },
+      ],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    }),
+    viewerHasMarketIdentityAccess(db, args.viewerOrganizationId),
+  ]);
 
   const visible = items.filter((item) => item.organization !== null);
   const next = visible.length > limit ? visible[limit] : undefined;
@@ -369,6 +386,7 @@ export async function listPublicNeeds(args: {
     items: page.map((item) =>
       toPublicNeed(
         item,
+        toMarketOrganization(item.organization, { identify }),
         toPublicReputation(summaries.get(item.organization.id)),
       ),
     ),
@@ -376,7 +394,11 @@ export async function listPublicNeeds(args: {
   };
 }
 
-export async function getPublicNeedById(args: { db: Db; id: string }) {
+export async function getPublicNeedById(args: {
+  db: Db;
+  id: string;
+  viewerOrganizationId?: string | null;
+}) {
   const need = await args.db.need.findFirst({
     where: { id: args.id, status: "ACTIVE" },
     select: publicListingSelect,
@@ -386,12 +408,19 @@ export async function getPublicNeedById(args: { db: Db; id: string }) {
     return null;
   }
 
-  const summaries = await getCompanyFeedbackSummaries(args.db, [
-    need.organization.id,
+  const [summaries, identify, canSeeWebsite] = await Promise.all([
+    getCompanyFeedbackSummaries(args.db, [need.organization.id]),
+    viewerHasMarketIdentityAccess(args.db, args.viewerOrganizationId),
+    canSeeCompanyWebsite(
+      args.db,
+      args.viewerOrganizationId,
+      need.organization.id,
+    ),
   ]);
 
   return toPublicNeed(
     need,
+    toMarketOrganization(need.organization, { identify, canSeeWebsite }),
     toPublicReputation(summaries.get(need.organization.id)),
   );
 }
@@ -419,25 +448,17 @@ export async function getNeedById(args: {
           },
         },
       },
-      organization: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          profile: {
-            select: { location: true, website: true, description: true },
-          },
-        },
-      },
+      organization: marketOrganizationSelect,
     },
   });
 
-  if (!need?.organization) {
+  if (!need) {
     return null;
   }
 
-  const [summaries, canSeeWebsite] = await Promise.all([
+  const [summaries, identify, canSeeWebsite] = await Promise.all([
     getCompanyFeedbackSummaries(args.db, [need.organization.id]),
+    viewerHasMarketIdentityAccess(args.db, args.viewerOrganizationId),
     canSeeCompanyWebsite(
       args.db,
       args.viewerOrganizationId,
@@ -447,15 +468,10 @@ export async function getNeedById(args: {
 
   return {
     ...need,
-    organization: {
-      ...need.organization,
-      profile: need.organization.profile
-        ? {
-            ...need.organization.profile,
-            website: canSeeWebsite ? need.organization.profile.website : null,
-          }
-        : null,
-    },
+    organization: toMarketOrganization(need.organization, {
+      identify,
+      canSeeWebsite,
+    }),
     reputation: toPublicReputation(summaries.get(need.organization.id)),
   };
 }

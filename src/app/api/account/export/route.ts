@@ -67,7 +67,8 @@ export async function GET() {
                 select: {
                   description: true,
                   website: true,
-                  location: true,
+                  city: true,
+                  region: true,
                 },
               },
               offers: {

@@ -31,7 +31,12 @@ async function createOrganization(args: {
   label: string;
   termsVersion?: string;
   metadata?: Record<string, unknown>;
-  profile?: { description: string; website: string; location: string };
+  profile?: {
+    description: string;
+    website: string;
+    city: string;
+    region: string;
+  };
   extraMembers?: number;
 }): Promise<OrganizationFixture> {
   const id = randomUUID();
@@ -138,7 +143,8 @@ beforeAll(async () => {
     profile: {
       description: "Empresa de teste do painel de administração.",
       website: "https://alfa.example.com",
-      location: "Porto, Portugal",
+      city: "Porto",
+      region: "PT-13",
     },
   });
 
@@ -415,7 +421,8 @@ describe("detalhe administrativo de empresa", () => {
       profile: {
         description: "Empresa de teste do painel de administração.",
         website: "https://alfa.example.com",
-        location: "Porto, Portugal",
+        city: "Porto",
+        region: "PT-13",
       },
       metadata: {
         sector: "Metalurgia",

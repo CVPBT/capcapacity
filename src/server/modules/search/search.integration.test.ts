@@ -165,6 +165,7 @@ beforeAll(async () => {
       id: organizationId,
       name: "Empresa Pesquisa A",
       slug: `search-a-${suffix}`,
+      profile: { create: { city: "Braga", region: "PT-03" } },
       metadata: JSON.stringify({
         contactName: "Contacto Secreto",
         contactEmail: "secreto@example.com",
@@ -180,7 +181,7 @@ beforeAll(async () => {
       id: otherOrganizationId,
       name: "Empresa Pesquisa B",
       slug: `search-b-${suffix}`,
-      profile: { create: { location: "Porto" } },
+      profile: { create: { city: "Porto", region: "PT-13" } },
       metadata: JSON.stringify({
         contactName: "Outro Contacto",
         contactEmail: "outro@example.com",
@@ -503,6 +504,7 @@ describe("leitura reservada a utilizadores autenticados", () => {
       published: false,
     });
     expect(company?.id).toBe(organizationId);
+    expect(company?.identified).toBe(true);
 
     const payload = JSON.stringify({
       search,
@@ -521,7 +523,9 @@ describe("leitura reservada a utilizadores autenticados", () => {
     expect(payload).not.toContain('"metadata"');
 
     expect(await caller.offer.byId({ id: ids.draft })).toBeNull();
-    expect(company?.offers.map((offer) => offer.id)).not.toContain(ids.draft);
+    expect(
+      company?.identified ? company.offers.map((offer) => offer.id) : [],
+    ).not.toContain(ids.draft);
   });
 });
 
@@ -574,11 +578,21 @@ describe("detalhe completo exige contrato ativo", () => {
       kind: "offer",
       id: ids.frio1,
       title: "Câmara frigorífica 200 paletes",
+      attributes: { capacity: 100 },
       organization: {
-        name: "Empresa Pesquisa A",
-        slug: `search-a-${suffix}`,
+        identified: false,
+        blindProfile: {
+          sector: null,
+          companySize: null,
+          region: "PT-03",
+          country: null,
+          certifications: [],
+        },
       },
     });
+    expect(offer?.organization).not.toHaveProperty("name");
+    expect(offer?.organization).not.toHaveProperty("slug");
+    expect(offer?.organization).not.toHaveProperty("profile");
     expect(offer?.category.attributeDefinitions).toEqual([
       expect.objectContaining({ key: "capacity", name: "Capacidade" }),
     ]);
@@ -592,19 +606,28 @@ describe("detalhe completo exige contrato ativo", () => {
     const items = [offer, need, ...list.items, ...needs.items, ...search.items];
 
     for (const item of items) {
+      if (!item) {
+        continue;
+      }
+
       expect(item).not.toHaveProperty("description");
-      expect(item).not.toHaveProperty("attributes");
       expect(item).not.toHaveProperty("availabilityType");
-      expect(item).not.toHaveProperty("website");
+      expect(item).toHaveProperty("attributes");
+      expect(item.organization.identified).toBe(false);
+      expect(item.organization).not.toHaveProperty("name");
+      expect(item.organization).not.toHaveProperty("slug");
+      expect(item.organization).not.toHaveProperty("profile");
+      expect(JSON.stringify(item)).not.toContain("Empresa Pesquisa A");
+      expect(JSON.stringify(item)).not.toContain(`search-a-${suffix}`);
     }
 
     const payload = JSON.stringify({ offer, need, list, needs, search });
 
     expect(payload).not.toContain("Armazenagem a -18 °C");
-    expect(payload).not.toContain('"attributes"');
     expect(payload).not.toContain('"description"');
     expect(payload).not.toContain('"website"');
-    expect(payload).not.toContain('"capacity":100');
+    expect(payload).toContain('"attributes"');
+    expect(payload).toContain('"capacity":100');
   });
 });
 

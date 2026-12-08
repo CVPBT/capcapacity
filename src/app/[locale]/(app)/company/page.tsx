@@ -82,7 +82,7 @@ async function DashboardContent({ params }: Props) {
   const completedProfileFields =
     Number(Boolean(profile.profile?.description)) +
     Number(Boolean(profile.profile?.website)) +
-    Number(Boolean(profile.profile?.location));
+    Number(Boolean(profile.profile?.city));
   const completeness = Math.round((completedProfileFields / 3) * 100);
   const roleLabels: Record<string, string> = {
     owner: teamT("roles.owner"),

@@ -184,10 +184,15 @@ model CompanyProfile {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   description    String?
   website        String?
-  location       String?
+  city           String?
+  /**
+   * ISO 3166-2 subdivision code, e.g. "PT-03".
+   */
+  region         String?
   createdAt      DateTime     @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
 
+  @@index([region])
   @@map("company_profiles")
 }
 

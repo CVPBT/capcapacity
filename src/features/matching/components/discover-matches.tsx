@@ -30,6 +30,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { regionName } from "@/features/company/regions";
 import { RequestIntroductionCta } from "@/features/deals/components/request-introduction-cta";
 import { formatAttributeValue } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
@@ -61,7 +62,8 @@ type MatchItem = {
       id: string;
       name: string;
       slug: string;
-      location?: string | null;
+      city?: string | null;
+      region?: string | null;
     };
   };
   compatibilityScore: number;
@@ -79,6 +81,12 @@ type MatchItem = {
       status: "match" | "partial" | "mismatch" | "unknown";
       required: boolean;
     }>;
+    region: {
+      offerRegion: string | null;
+      needRegion: string | null;
+      sameRegion: boolean | null;
+      bonus: number;
+    };
   };
 };
 
@@ -723,7 +731,8 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
                 </Link>
                 <span aria-hidden="true">·</span>
                 <span>{match.counterpart.category.name}</span>
-                {match.counterpart.organization.location ? (
+                {match.counterpart.organization.city ||
+                match.counterpart.organization.region ? (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex min-w-0 items-center gap-1">
@@ -731,9 +740,19 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
                         aria-hidden="true"
                         className="size-3.5 shrink-0"
                       />
-                      <span className="sr-only">{t("location")}</span>
+                      <span className="sr-only">{t("region")}</span>
                       <span className="truncate">
-                        {match.counterpart.organization.location}
+                        {[
+                          match.counterpart.organization.city,
+                          match.counterpart.organization.region
+                            ? regionName(
+                                match.counterpart.organization.region,
+                                locale,
+                              )
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     </span>
                   </>
@@ -749,6 +768,31 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               {match.counterpart.description}
             </p>
           ) : null}
+
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{t("region")}:</span>
+            <span>
+              {match.explanation.region.sameRegion === null
+                ? t("regionUnknown")
+                : match.explanation.region.sameRegion
+                  ? t("regionSame")
+                  : t("regionDifferent")}
+            </span>
+            {match.explanation.region.offerRegion ? (
+              <span>
+                ({regionName(match.explanation.region.offerRegion, locale)}
+                {match.explanation.region.needRegion &&
+                match.explanation.region.needRegion !==
+                  match.explanation.region.offerRegion
+                  ? ` / ${regionName(
+                      match.explanation.region.needRegion,
+                      locale,
+                    )}`
+                  : null}
+                )
+              </span>
+            ) : null}
+          </p>
 
           {keyFactors.length > 0 ? (
             <section
@@ -891,7 +935,8 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
                     id: match.counterpart.organization.id,
                     name: match.counterpart.organization.name,
                     slug: match.counterpart.organization.slug,
-                    location: match.counterpart.organization.location ?? null,
+                    city: match.counterpart.organization.city ?? null,
+                    region: match.counterpart.organization.region ?? null,
                   },
                 }}
               />

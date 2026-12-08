@@ -18,6 +18,10 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { countryOptions } from "@/features/company/countries";
+import {
+  regionBelongsToCountry,
+  regionOptions,
+} from "@/features/company/regions";
 import { monogram } from "@/features/listings/format";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -32,7 +36,8 @@ type CompanyProfile = {
   profile: {
     description: string | null;
     website: string | null;
-    location: string | null;
+    city: string | null;
+    region: string | null;
   } | null;
   metadata: Record<string, unknown>;
 };
@@ -78,12 +83,17 @@ export default function CompanyProfileForm({
     initial.profile?.description ?? "",
   );
   const [website, setWebsite] = useState(initial.profile?.website ?? "");
-  const [location, setLocation] = useState(initial.profile?.location ?? "");
+  const [city, setCity] = useState(initial.profile?.city ?? "");
+  const [region, setRegion] = useState(initial.profile?.region ?? "");
   const [sector, setSector] = useState(readText(initial.metadata, "sector"));
   const [companySize, setCompanySize] = useState(
     readText(initial.metadata, "companySize"),
   );
   const [country, setCountry] = useState(readCountry(initial.metadata));
+  const regions = useMemo(
+    () => regionOptions(country, locale),
+    [country, locale],
+  );
   const [nif, setNif] = useState(readText(initial.metadata, "nif"));
   const [cae, setCae] = useState(readText(initial.metadata, "cae"));
   const [contactName, setContactName] = useState(
@@ -104,7 +114,7 @@ export default function CompanyProfileForm({
 
   const completeness =
     (description ? 20 : 0) +
-    (location ? 15 : 0) +
+    (city ? 15 : 0) +
     (website ? 10 : 0) +
     (sector ? 15 : 0) +
     (companySize ? 10 : 0) +
@@ -141,7 +151,8 @@ export default function CompanyProfileForm({
       await updateProfile.mutateAsync({
         description: description.trim(),
         website: website.trim(),
-        location: location.trim(),
+        city: city.trim(),
+        region: region || null,
         metadata: {
           sector: sector || undefined,
           companySize: companySize || undefined,
@@ -252,7 +263,17 @@ export default function CompanyProfileForm({
                   <Select
                     id="companyCountry"
                     value={country}
-                    onChange={(event) => setCountry(event.target.value)}
+                    onChange={(event) => {
+                      const nextCountry = event.target.value;
+                      setCountry(nextCountry);
+
+                      if (
+                        region &&
+                        !regionBelongsToCountry(region, nextCountry)
+                      ) {
+                        setRegion("");
+                      }
+                    }}
                   >
                     <option value="">{t("countryPlaceholder")}</option>
                     {countries.map((option) => (
@@ -263,13 +284,31 @@ export default function CompanyProfileForm({
                   </Select>
                 </div>
 
+                {regions.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="companyRegion">{t("region")}</Label>
+                    <Select
+                      id="companyRegion"
+                      value={region}
+                      onChange={(event) => setRegion(event.target.value)}
+                    >
+                      <option value="">{t("regionPlaceholder")}</option>
+                      {regions.map((option) => (
+                        <option key={option.code} value={option.code}>
+                          {option.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                ) : null}
+
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="companyLocation">{t("location")}</Label>
+                  <Label htmlFor="companyCity">{t("city")}</Label>
                   <Input
-                    id="companyLocation"
+                    id="companyCity"
                     maxLength={200}
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
+                    value={city}
+                    onChange={(event) => setCity(event.target.value)}
                   />
                 </div>
 

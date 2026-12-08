@@ -2,16 +2,23 @@
 
 import { PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { regionName } from "@/features/company/regions";
 import { ListingSkeleton } from "@/features/listings/components/listing-skeleton";
 import { MarketListingRow } from "@/features/listings/components/market-listing-row";
-import { distanceFor, isVerifiedListing } from "@/features/listings/format";
+import {
+  asRecord,
+  distanceFor,
+  formatAttributeValue,
+  isEmpty,
+  isVerifiedListing,
+} from "@/features/listings/format";
 import { DEMO_MODE } from "@/lib/demo";
 import { trpc } from "@/lib/trpc/react";
 
@@ -23,22 +30,39 @@ type AttributeDefinition = {
   isRequired: boolean;
 };
 
+type MarketOrganization =
+  | {
+      id: string;
+      identified: true;
+      name: string;
+      slug: string;
+      profile: { city: string | null; region: string | null } | null;
+    }
+  | {
+      id: string;
+      identified: false;
+      blindProfile: {
+        sector: string | null;
+        companySize: string | null;
+        region: string | null;
+        country: string | null;
+        certifications: string[];
+      };
+    };
+
 type ListingItem = {
   id: string;
   kind: "offer" | "need";
   title: string;
   publishedAt: string | Date | null;
+  attributes: unknown;
   category: {
     id: string;
     name: string;
     slug: string;
     attributeDefinitions: AttributeDefinition[];
   };
-  organization: {
-    name: string;
-    slug: string;
-    profile: { location: string | null } | null;
-  };
+  organization: MarketOrganization;
   reputation: {
     average: number | null;
     count: number;
@@ -111,6 +135,7 @@ function matchPercent(id: string): number {
 
 export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const t = useTranslations("Public");
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -126,7 +151,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const [sort, setSort] = useState<SortOption>(() =>
     parseSort(searchParams.get("sort")),
   );
-  const [location, setLocation] = useState(searchParams.get("location") ?? "");
+  const [region, setRegion] = useState(searchParams.get("region") ?? "");
   const [radius, setRadius] = useState("");
   const [type, setType] = useState(searchParams.get("type") ?? "");
   const [material, setMaterial] = useState(searchParams.get("material") ?? "");
@@ -175,7 +200,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
       current === nextSearch ? current : nextSearch,
     );
     setCategoryId(params.get("category") ?? "");
-    setLocation(params.get("location") ?? "");
+    setRegion(params.get("region") ?? "");
     setType(params.get("type") ?? "");
     setMaterial(params.get("material") ?? "");
     setMinCapacity(params.get("minCapacity") ?? "");
@@ -204,7 +229,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
       categoryId: categoryId || undefined,
       limit: 12,
       sort: serverSortFor(sort),
-      location: location || undefined,
+      region: region || undefined,
       type: type || undefined,
       material: material || undefined,
       minCapacity: validMinCapacity,
@@ -248,7 +273,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     setOrDelete("q", debouncedSearch);
     setOrDelete("category", categoryId);
     setOrDelete("sort", sort === "relevance" ? "" : sort);
-    setOrDelete("location", location);
+    setOrDelete("region", region);
     setOrDelete("type", type);
     setOrDelete("material", material);
     setOrDelete("minCapacity", minCapacity.trim());
@@ -268,7 +293,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     categoryId,
     certifications,
     debouncedSearch,
-    location,
+    region,
     material,
     minCapacity,
     pathname,
@@ -328,7 +353,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const activeFilters = [
     debouncedSearch,
     categoryId,
-    location,
+    region,
     DEMO_MODE ? radius : "",
     type,
     material,
@@ -340,7 +365,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   ].filter(Boolean).length;
 
   const categoryOptions = facets?.categories ?? [];
-  const locationOptions = facets?.locations ?? [];
+  const regionOptions = facets?.regions ?? [];
   const typeOptions = facets?.types ?? [];
   const materialOptions = facets?.materials ?? [];
   const certificationOptions = facets?.certifications ?? [];
@@ -350,7 +375,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     setSearch("");
     setDebouncedSearch("");
     setCategoryId("");
-    setLocation("");
+    setRegion("");
     setRadius("");
     setType("");
     setMaterial("");
@@ -378,13 +403,24 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   // Os cartões do mercado são sempre um resumo público: mostramos apenas os
   // nomes/unidades dos atributos e mascaram os valores até haver contrato.
   function attributeChips(item: ListingItem) {
-    return item.category.attributeDefinitions.slice(0, 3).map((definition) => ({
-      key: definition.key,
-      label: definition.unit
-        ? `${definition.name} (${definition.unit})`
-        : definition.name,
-      value: "•••",
-    }));
+    const attributes = asRecord(item.attributes);
+
+    return item.category.attributeDefinitions
+      .filter((definition) => !isEmpty(attributes[definition.key]))
+      .map((definition) => ({
+        key: definition.key,
+        label: definition.unit
+          ? `${definition.name} (${definition.unit})`
+          : definition.name,
+        value: formatAttributeValue({
+          dataType: definition.dataType,
+          unit: definition.unit,
+          value: attributes[definition.key],
+          locale,
+          yes: t("yes"),
+          no: t("no"),
+        }),
+      }));
   }
 
   function renderFilterControls() {
@@ -405,16 +441,16 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </Select>
         </FilterField>
 
-        <FilterField label={t("filterLocation")} htmlFor="filter-location">
+        <FilterField label={t("filterRegion")} htmlFor="filter-region">
           <Select
-            id="filter-location"
-            value={location}
-            onChange={(event) => setLocation(event.target.value)}
+            id="filter-region"
+            value={region}
+            onChange={(event) => setRegion(event.target.value)}
           >
-            <option value="">{t("allLocations")}</option>
-            {locationOptions.map((option) => (
+            <option value="">{t("allRegions")}</option>
+            {regionOptions.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.value} ({option.count})
+                {regionName(option.value, locale)} ({option.count})
               </option>
             ))}
           </Select>

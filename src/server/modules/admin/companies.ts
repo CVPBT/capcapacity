@@ -72,7 +72,8 @@ export type AdminCompanyDetail = {
   profile: {
     description: string | null;
     website: string | null;
-    location: string | null;
+    city: string | null;
+    region: string | null;
   };
   contractStatus: "active" | "not_signed";
   currentTermsVersion: string;
@@ -321,7 +322,8 @@ export async function getAdminCompanyDetail(
         select: {
           description: true,
           website: true,
-          location: true,
+          city: true,
+          region: true,
         },
       },
     },
@@ -402,7 +404,8 @@ export async function getAdminCompanyDetail(
     profile: organization.profile ?? {
       description: null,
       website: null,
-      location: null,
+      city: null,
+      region: null,
     },
     contractStatus: currentContract ? "active" : "not_signed",
     currentTermsVersion: CURRENT_TERMS_VERSION,

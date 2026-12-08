@@ -1,5 +1,12 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import {
+  type MarketOrganization,
+  type MarketOrganizationRow,
+  marketOrganizationSelect,
+  toMarketOrganization,
+  viewerHasMarketIdentityAccess,
+} from "@/server/modules/companies/market-profile";
+import {
   getCompanyFeedbackSummaries,
   type PublicReputation,
   toPublicReputation,
@@ -25,6 +32,7 @@ const listingSelect = {
   id: true,
   title: true,
   publishedAt: true,
+  attributes: true,
   category: {
     select: {
       id: true,
@@ -41,27 +49,22 @@ const listingSelect = {
       },
     },
   },
-  organization: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      profile: { select: { location: true } },
-    },
-  },
+  organization: marketOrganizationSelect,
 } as const;
 
 type ListingRow = {
   id: string;
   title: string;
   publishedAt: Date | null;
+  attributes: unknown;
   category: SearchListingItem["category"];
-  organization: SearchListingItem["organization"];
+  organization: MarketOrganizationRow;
 };
 
 function toItem(
   kind: SearchKind,
   row: ListingRow,
+  organization: MarketOrganization,
   reputation: PublicReputation,
 ): SearchListingItem {
   return {
@@ -69,8 +72,9 @@ function toItem(
     id: row.id,
     title: row.title,
     publishedAt: row.publishedAt,
+    attributes: row.attributes,
     category: row.category,
-    organization: row.organization,
+    organization,
     reputation,
   };
 }
@@ -79,6 +83,7 @@ async function hydrate(
   db: Db,
   kind: SearchKind,
   ids: string[],
+  viewerOrganizationId?: string | null,
 ): Promise<SearchListingItem[]> {
   if (ids.length === 0) {
     return [];
@@ -99,16 +104,24 @@ async function hydrate(
   // rebentar o mercado; são omitidos da projeção pública.
   const visible = rows.filter((row) => row.organization !== null);
   const byId = new Map(visible.map((row) => [row.id, row]));
-  const summaries = await getCompanyFeedbackSummaries(
-    db,
-    visible.map((row) => row.organization.id),
-  );
+  const [summaries, identify] = await Promise.all([
+    getCompanyFeedbackSummaries(
+      db,
+      visible.map((row) => row.organization.id),
+    ),
+    viewerHasMarketIdentityAccess(db, viewerOrganizationId),
+  ]);
 
   return ids
     .map((id) => byId.get(id))
     .filter((row): row is NonNullable<typeof row> => row !== undefined)
     .map((row) =>
-      toItem(kind, row, toPublicReputation(summaries.get(row.organization.id))),
+      toItem(
+        kind,
+        row,
+        toMarketOrganization(row.organization, { identify }),
+        toPublicReputation(summaries.get(row.organization.id)),
+      ),
     );
 }
 
@@ -168,8 +181,9 @@ export function hydrateListingsByIds(args: {
   db: Db;
   kind: SearchKind;
   ids: string[];
+  viewerOrganizationId?: string | null;
 }): Promise<SearchListingItem[]> {
-  return hydrate(args.db, args.kind, args.ids);
+  return hydrate(args.db, args.kind, args.ids, args.viewerOrganizationId);
 }
 
 async function countBrowseListings(args: {
@@ -200,6 +214,7 @@ export async function browseListings(args: {
   limit: number;
   offset: number;
   sort: SearchSort;
+  viewerOrganizationId?: string | null;
 }): Promise<RepositoryPage> {
   const { db, kind, categoryId, limit, offset, sort } = args;
   const filters = args.filters ?? {};
@@ -223,7 +238,7 @@ export async function browseListings(args: {
 
   const hasMore = rows.length > limit;
   const ids = rows.slice(0, limit).map((row) => row.id);
-  const items = await hydrate(db, kind, ids);
+  const items = await hydrate(db, kind, ids, args.viewerOrganizationId);
 
   return { items, hasMore, total };
 }
@@ -281,6 +296,7 @@ export async function searchListings(args: {
   limit: number;
   offset: number;
   sort: SearchSort;
+  viewerOrganizationId?: string | null;
 }): Promise<RepositoryPage> {
   const { db, kind, query, categoryId, limit, offset, sort } = args;
   const filters = args.filters ?? {};
@@ -337,7 +353,7 @@ export async function searchListings(args: {
 
   const hasMore = rows.length > limit;
   const ids = rows.slice(0, limit).map((row) => row.id);
-  const items = await hydrate(db, kind, ids);
+  const items = await hydrate(db, kind, ids, args.viewerOrganizationId);
 
   return { items, hasMore, total };
 }
@@ -372,7 +388,7 @@ export async function getFacets(args: {
   const table = tableFor(kind);
   const rows = await db.$queryRaw<FacetRow[]>(Prisma.sql`
     WITH active AS (
-      SELECT o."id", o."categoryId", o."attributes", p."location"
+      SELECT o."id", o."categoryId", o."attributes", p."region"
       FROM ${table} o
       LEFT JOIN "company_profiles" p
         ON p."organizationId" = o."organizationId"
@@ -386,9 +402,9 @@ export async function getFacets(args: {
 
       UNION ALL
 
-      SELECT 'location', a."location", a."id"
+      SELECT 'region', a."region", a."id"
       FROM active a
-      WHERE a."location" IS NOT NULL AND a."location" <> ''
+      WHERE a."region" IS NOT NULL AND a."region" <> ''
 
       UNION ALL
 
@@ -464,8 +480,8 @@ export async function getFacets(args: {
           });
         }
         break;
-      case "location":
-        facets.locations.push({ value: row.value, count });
+      case "region":
+        facets.regions.push({ value: row.value, count });
         break;
       case "type":
         facets.types.push({ value: row.value, count });
@@ -485,7 +501,7 @@ export async function getFacets(args: {
   }
 
   facets.categories.sort((a, b) => facetCollator.compare(a.name, b.name));
-  sortFacetValues(facets.locations);
+  sortFacetValues(facets.regions);
   sortFacetValues(facets.types);
   sortFacetValues(facets.materials);
   sortFacetValues(facets.certifications);

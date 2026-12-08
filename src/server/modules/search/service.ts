@@ -59,6 +59,7 @@ async function searchHybridPage(args: {
   filters: SearchListingFilters;
   limit: number;
   offset: number;
+  viewerOrganizationId?: string | null;
 }): Promise<RepositoryPage> {
   const { db, kind, rawQuery, parsedQuery, categoryId, limit, offset } = args;
   const { filters } = args;
@@ -94,6 +95,7 @@ async function searchHybridPage(args: {
           limit: lexicalLimit,
           offset: 0,
           sort: "relevance",
+          viewerOrganizationId: args.viewerOrganizationId,
         });
 
         return lexical.items;
@@ -109,7 +111,12 @@ async function searchHybridPage(args: {
   ]);
 
   const ids = result.items.slice(offset, offset + limit).map((item) => item.id);
-  const items = await hydrateListingsByIds({ db, kind, ids });
+  const items = await hydrateListingsByIds({
+    db,
+    kind,
+    ids,
+    viewerOrganizationId: args.viewerOrganizationId,
+  });
 
   return {
     items,
@@ -124,6 +131,7 @@ async function searchHybridPage(args: {
 export async function searchListings(args: {
   db: Db;
   input: SearchListingsInput;
+  viewerOrganizationId?: string | null;
 }): Promise<SearchListingsPage> {
   const { db, input } = args;
 
@@ -158,7 +166,7 @@ export async function searchListings(args: {
   const rawQuery = input.q?.trim() ?? "";
   const hasQuery = rawQuery.length > 1;
   const filters = normalizeListingFilters({
-    location: input.location,
+    region: input.region,
     type: input.type,
     material: input.material,
     minCapacity: input.minCapacity,
@@ -213,6 +221,7 @@ export async function searchListings(args: {
           filters,
           limit,
           offset,
+          viewerOrganizationId: args.viewerOrganizationId,
         });
       } catch {
         // A pesquisa lexical continua disponível se o modelo/vetor falhar.
@@ -225,6 +234,7 @@ export async function searchListings(args: {
           limit,
           offset,
           sort,
+          viewerOrganizationId: args.viewerOrganizationId,
         });
       }
     } else {
@@ -237,6 +247,7 @@ export async function searchListings(args: {
         limit,
         offset,
         sort,
+        viewerOrganizationId: args.viewerOrganizationId,
       });
     }
   } else {
@@ -248,6 +259,7 @@ export async function searchListings(args: {
       limit,
       offset,
       sort: sort === "relevance" ? "recent" : sort,
+      viewerOrganizationId: args.viewerOrganizationId,
     });
   }
 

@@ -68,12 +68,12 @@ export function buildFilterConditions(
   const conditions: Prisma.Sql[] = [];
   const attributes = attributesSql(alias);
 
-  if (filters.location) {
+  if (filters.region) {
     conditions.push(Prisma.sql`EXISTS (
       SELECT 1
       FROM "company_profiles" p
       WHERE p."organizationId" = ${organizationIdSql(alias)}
-        AND lower(p."location") = lower(${filters.location})
+        AND p."region" = ${filters.region}
     )`);
   }
 

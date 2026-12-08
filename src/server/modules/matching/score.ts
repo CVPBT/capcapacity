@@ -10,6 +10,9 @@ export type ScoringDefinition = {
 
 export type ScoringListing = {
   attributes: unknown;
+  /** ISO 3166-2 region code of the listing's organization. */
+  region?: string | null;
+  city?: string | null;
 };
 
 export type MatchFactorStatus = "match" | "partial" | "mismatch" | "unknown";
@@ -28,6 +31,14 @@ export type MatchFactor = {
   params: Record<string, unknown>;
 };
 
+export type MatchRegionFactor = {
+  offerRegion: string | null;
+  needRegion: string | null;
+  /** null when at least one side has no region. */
+  sameRegion: boolean | null;
+  bonus: number;
+};
+
 export type MatchExplanation = {
   compatibility: number;
   coverage: number;
@@ -35,6 +46,7 @@ export type MatchExplanation = {
   // Ordena os resultados penalizando a baixa cobertura (ver scorePair).
   rankingScore: number;
   factors: MatchFactor[];
+  region: MatchRegionFactor;
 };
 
 export type MatchScore = {
@@ -275,7 +287,15 @@ export function scorePair(
   // Ranking: a compatibilidade pesa sempre pelo menos 60%, e os restantes 40%
   // escalam com a cobertura. Assim um par esparso "perfeito" não ultrapassa um
   // par completo com compatibilidade ligeiramente inferior.
-  const ranking = compatibility * (0.6 + 0.4 * coverage);
+  const baseRanking = compatibility * (0.6 + 0.4 * coverage);
+
+  // Região é apenas um desempate: nunca filtra nem altera a compatibilidade.
+  const offerRegion = offer.region?.trim().toUpperCase() || null;
+  const needRegion = need.region?.trim().toUpperCase() || null;
+  const sameRegion =
+    offerRegion && needRegion ? offerRegion === needRegion : null;
+  const regionBonus = sameRegion ? 0.03 : 0;
+  const ranking = baseRanking + regionBonus;
 
   return {
     compatibilityScore: round(compatibility),
@@ -288,6 +308,12 @@ export function scorePair(
       confidence: round(confidence),
       rankingScore: round(ranking),
       factors,
+      region: {
+        offerRegion,
+        needRegion,
+        sameRegion,
+        bonus: regionBonus,
+      },
     },
   };
 }

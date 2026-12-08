@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { regionName } from "@/features/company/regions";
 import { Link } from "@/i18n/navigation";
 import { requirePlatformAdmin } from "@/server/auth/platform-admin";
 import { getPrisma } from "@/server/db/client";
@@ -202,8 +203,13 @@ export default async function AdminCompanyDetailPage({ params }: Props) {
                   </span>
                 )}
               </ProfileField>
-              <ProfileField label={t("location")}>
-                {company.profile.location ?? t("notProvided")}
+              <ProfileField label={t("region")}>
+                {company.profile.region
+                  ? regionName(company.profile.region, locale)
+                  : t("notProvided")}
+              </ProfileField>
+              <ProfileField label={t("city")}>
+                {company.profile.city ?? t("notProvided")}
               </ProfileField>
               <ProfileField label={t("sector")}>
                 {company.metadata.sector ?? t("notProvided")}

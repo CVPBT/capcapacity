@@ -1,21 +1,36 @@
 "use client";
 
 import { ArrowUpRight, MapPin, ShieldCheck } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { regionName } from "@/features/company/regions";
 import { ListingReputation } from "@/features/listings/components/listing-reputation";
+import {
+  MarketBlindCompany,
+  type MarketBlindCompanyProfile,
+} from "@/features/listings/components/market-blind-company";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
+
+type MarketOrganization =
+  | {
+      id: string;
+      identified: true;
+      name: string;
+      slug: string;
+      profile: { city: string | null; region: string | null } | null;
+    }
+  | {
+      id: string;
+      identified: false;
+      blindProfile: MarketBlindCompanyProfile;
+    };
 
 type ListingRowItem = {
   id: string;
   title: string;
   category: { name: string };
-  organization: {
-    name: string;
-    slug: string;
-    profile: { location: string | null } | null;
-  };
+  organization: MarketOrganization;
   reputation: {
     average: number | null;
     count: number;
@@ -49,8 +64,16 @@ export function MarketListingRow({
   distance = null,
 }: MarketListingRowProps) {
   const t = useTranslations("Public");
-  const tGate = useTranslations("Contracts.gate");
+  const locale = useLocale();
   const org = item.organization;
+  const region =
+    org.identified && org.profile?.region
+      ? regionName(org.profile.region, locale)
+      : null;
+  const cityRegion =
+    org.identified && org.profile
+      ? [org.profile.city, region].filter(Boolean).join(" · ")
+      : "";
 
   return (
     <li className="group rounded-xl border border-border bg-surface p-5 shadow-xs transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-sm sm:p-6">
@@ -84,8 +107,7 @@ export function MarketListingRow({
                 <div key={chip.key} className="min-w-0">
                   <dt className="text-muted-foreground">{chip.label}</dt>
                   <dd className="font-medium text-foreground tabular-nums">
-                    <span aria-hidden="true">{chip.value}</span>
-                    <span className="sr-only">{tGate("badge")}</span>
+                    {chip.value}
                   </dd>
                 </div>
               ))}
@@ -94,31 +116,41 @@ export function MarketListingRow({
         </div>
 
         <div className="flex flex-col gap-4 border-t border-border pt-4 lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-          <Link
-            href={`/companies/${org.slug}`}
-            className="flex w-full min-w-0 max-w-full items-center gap-2.5 text-left hover:text-primary"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground">
-              {monogram(org.name)}
-            </span>
-            <span className="min-w-0">
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-sm font-medium">{org.name}</span>
-                <ListingReputation reputation={item.reputation} />
+          {org.identified ? (
+            <Link
+              href={`/companies/${org.slug}`}
+              className="flex w-full min-w-0 max-w-full items-center gap-2.5 text-left hover:text-primary"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground">
+                {monogram(org.name)}
               </span>
-              {org.profile?.location ? (
-                <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin aria-hidden="true" className="size-3 shrink-0" />
-                  <span className="truncate">
-                    {org.profile.location}
-                    {distance !== null
-                      ? ` · ${t("distance", { km: distance })}`
-                      : null}
+              <span className="min-w-0">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-sm font-medium">
+                    {org.name}
                   </span>
+                  <ListingReputation reputation={item.reputation} />
                 </span>
-              ) : null}
-            </span>
-          </Link>
+                {cityRegion ? (
+                  <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin aria-hidden="true" className="size-3 shrink-0" />
+                    <span className="truncate">
+                      {cityRegion}
+                      {distance !== null
+                        ? ` · ${t("distance", { km: distance })}`
+                        : null}
+                    </span>
+                  </span>
+                ) : null}
+              </span>
+            </Link>
+          ) : (
+            <MarketBlindCompany
+              profile={org.blindProfile}
+              reputation={item.reputation}
+              className="w-full"
+            />
+          )}
 
           <Link
             href={href}

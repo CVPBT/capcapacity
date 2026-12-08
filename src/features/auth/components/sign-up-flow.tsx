@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import AuthPageHeader from "@/features/auth/components/auth-page-header";
+import { regionForCity } from "@/features/company/regions";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeNextPath } from "@/lib/safe-next";
@@ -33,7 +34,7 @@ type Props = {
   next?: string;
 };
 
-const locations = [
+const CITIES = [
   "Braga",
   "Porto",
   "Guimarães",
@@ -81,7 +82,7 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [sector, setSector] = useState("");
-  const [location, setLocation] = useState("");
+  const [city, setCity] = useState("");
   const [website, setWebsite] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -198,7 +199,8 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
 
     try {
       await updateProfile.mutateAsync({
-        location: location || undefined,
+        city: city || undefined,
+        region: regionForCity(city) ?? undefined,
         website: website || undefined,
         metadata: { sector: sector || undefined },
       });
@@ -463,11 +465,11 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
                 <Select
                   id="company-location"
                   required
-                  value={location}
-                  onChange={(event) => setLocation(event.target.value)}
+                  value={city}
+                  onChange={(event) => setCity(event.target.value)}
                 >
                   <option value="">{t("locationPlaceholder")}</option>
-                  {locations.map((value) => (
+                  {CITIES.map((value) => (
                     <option key={value} value={value}>
                       {value}
                     </option>

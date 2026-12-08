@@ -165,12 +165,15 @@ export function normalizeListingFilters(
   filters: SearchListingFilters,
 ): SearchListingFilters {
   const normalized: SearchListingFilters = {};
-  const location = cleanFilterValue(filters.location);
+  const region = cleanFilterValue(filters.region)?.toUpperCase();
   const type = cleanFilterValue(filters.type);
   const material = cleanFilterValue(filters.material);
   const availability = cleanFilterValue(filters.availability);
 
-  if (location) normalized.location = location;
+  if (region && /^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(region)) {
+    normalized.region = region;
+  }
+
   if (type) normalized.type = type;
   if (material) normalized.material = material;
   if (availability) normalized.availability = availability;
@@ -204,7 +207,7 @@ export function normalizeListingFilters(
 
 export function hasListingFilters(filters: SearchListingFilters): boolean {
   return Boolean(
-    filters.location ||
+    filters.region ||
       filters.type ||
       filters.material ||
       filters.availability ||

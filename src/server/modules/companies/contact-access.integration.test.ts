@@ -65,7 +65,7 @@ function callerFor(organization: TestOrganization): Caller {
 
 async function createOrganization(
   label: string,
-  options: { website?: string } = {},
+  options: { website?: string; contract?: boolean } = {},
 ): Promise<TestOrganization> {
   const id = randomUUID();
   const userId = randomUUID();
@@ -80,12 +80,24 @@ async function createOrganization(
     },
   });
   await db.organization.create({
-    data: { id, name: `Empresa contacto ${label}`, slug },
+    data: {
+      id,
+      name: `Empresa contacto ${label}`,
+      slug,
+      metadata: JSON.stringify({
+        sector: "cnc",
+        companySize: "11-50",
+        country: "PT",
+        certifications: ["ISO 9001"],
+      }),
+    },
   });
   await db.companyProfile.create({
     data: {
       organizationId: id,
       website: options.website ?? null,
+      city: "Porto",
+      region: "PT-13",
       description: `Descrição da empresa ${label}`,
     },
   });
@@ -96,7 +108,9 @@ async function createOrganization(
   organizationIds.push(id);
   userIds.push(userId);
 
-  await acceptContract({ db, organizationId: id, userId, role });
+  if (options.contract !== false) {
+    await acceptContract({ db, organizationId: id, userId, role });
+  }
 
   return { id, userId, role, slug };
 }
@@ -139,13 +153,23 @@ async function expectDetailWebsite(args: {
   );
 
   expect(detail).not.toBeNull();
-  expect(detail?.organization.profile?.website ?? null).toBe(
-    args.expectedWebsite,
-  );
 
-  if (args.expectedWebsite === null) {
-    expect(JSON.stringify(detail)).not.toContain(targetWebsite);
+  if (args.expectedWebsite !== null) {
+    expect(detail?.organization.identified).toBe(true);
+    expect(
+      detail?.organization.identified
+        ? (detail.organization.profile?.website ?? null)
+        : null,
+    ).toBe(args.expectedWebsite);
+    return;
   }
+
+  expect(
+    detail?.organization.identified
+      ? (detail.organization.profile?.website ?? null)
+      : null,
+  ).toBeNull();
+  expect(JSON.stringify(detail)).not.toContain(targetWebsite);
 }
 
 async function expectCompanyWebsite(args: {
@@ -156,11 +180,19 @@ async function expectCompanyWebsite(args: {
   const company = await args.caller.company.bySlug({ slug: args.slug });
 
   expect(company).not.toBeNull();
-  expect(company?.profile?.website ?? null).toBe(args.expectedWebsite);
 
-  if (args.expectedWebsite === null) {
-    expect(JSON.stringify(company)).not.toContain(targetWebsite);
+  if (args.expectedWebsite !== null) {
+    expect(company?.identified).toBe(true);
+    expect(
+      company?.identified ? (company.profile?.website ?? null) : null,
+    ).toBe(args.expectedWebsite);
+    return;
   }
+
+  expect(
+    company?.identified ? (company.profile?.website ?? null) : null,
+  ).toBeNull();
+  expect(JSON.stringify(company)).not.toContain(targetWebsite);
 }
 
 beforeAll(async () => {
@@ -168,6 +200,16 @@ beforeAll(async () => {
     data: {
       name: "Categoria contacto",
       slug: `contact-access-${randomUUID()}`,
+      attributeDefinitions: {
+        create: [
+          {
+            name: "Capacidade",
+            key: "capacity",
+            dataType: "INTEGER",
+            isRequired: false,
+          },
+        ],
+      },
     },
     select: { id: true },
   });
@@ -181,6 +223,7 @@ beforeAll(async () => {
       organizationId: target.id,
       categoryId,
       title: "Oferta com website reservado",
+      attributes: { capacity: 200, certifications: ["ISO 9001"] },
       status: "ACTIVE",
     },
     select: { id: true },
@@ -192,6 +235,7 @@ beforeAll(async () => {
       organizationId: target.id,
       categoryId,
       title: "Necessidade com website reservado",
+      attributes: { capacity: 150 },
       status: "ACTIVE",
     },
     select: { id: true },
@@ -349,5 +393,73 @@ describe("website da empresa como canal de contacto", () => {
       kind: "need",
       expectedWebsite: targetWebsite,
     });
+  });
+});
+
+describe("identidade no mercado", () => {
+  it("mostra a identidade ao visualizador com contrato ativo", async () => {
+    const contractViewer = await createOrganization("com-contrato");
+    const caller = callerFor(contractViewer);
+
+    const offer = await caller.offer.publicById({ id: targetOfferId });
+
+    expect(offer?.organization).toMatchObject({
+      identified: true,
+      name: "Empresa contacto alvo",
+      slug: target.slug,
+      profile: { city: "Porto", region: "PT-13", website: null },
+    });
+    expect(offer).toHaveProperty("attributes");
+  });
+
+  it("esconde a identidade de quem não tem contrato, mas mantém os valores", async () => {
+    const noContract = await createOrganization("sem-contrato", {
+      contract: false,
+    });
+    const caller = callerFor(noContract);
+
+    const offer = await caller.offer.publicById({ id: targetOfferId });
+    const list = await caller.offer.listPublic({ limit: 50 });
+    const search = await caller.search.listings({
+      kind: "offer",
+      q: "website reservado",
+      limit: 20,
+    });
+    const company = await caller.company.bySlug({ slug: target.slug });
+
+    const targetItems = [
+      offer,
+      ...list.items.filter((item) => item.id === targetOfferId),
+      ...search.items.filter((item) => item.id === targetOfferId),
+    ];
+
+    for (const item of targetItems) {
+      expect(item?.organization).not.toHaveProperty("name");
+      expect(item?.organization).not.toHaveProperty("slug");
+      expect(item?.organization).not.toHaveProperty("profile");
+      expect(item?.organization).toMatchObject({
+        identified: false,
+        blindProfile: {
+          sector: "cnc",
+          companySize: "small",
+          region: "PT-13",
+          country: "PT",
+          certifications: ["ISO 9001"],
+        },
+      });
+      expect(JSON.stringify(item)).not.toContain(targetWebsite);
+    }
+
+    expect(offer?.attributes).toMatchObject({
+      capacity: 200,
+      certifications: ["ISO 9001"],
+    });
+    expect(company).toMatchObject({
+      identified: false,
+      blindProfile: { region: "PT-13", country: "PT" },
+    });
+    expect(company).not.toHaveProperty("offers");
+    expect(company).not.toHaveProperty("needs");
+    expect(JSON.stringify(company)).not.toContain(targetWebsite);
   });
 });

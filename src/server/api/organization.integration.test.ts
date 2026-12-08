@@ -78,7 +78,8 @@ describe("perfil da organização", () => {
     const caller = callerForActiveOrganization();
 
     await caller.organization.updateProfile({
-      location: "Rua do Porto 10",
+      city: "Porto",
+      region: "PT-13",
       metadata: {
         sector: "cnc",
         companySize: "51-200",
@@ -95,7 +96,8 @@ describe("perfil da organização", () => {
       country: "PT",
       certifications: ["ISO 9001"],
     });
-    expect(profile.profile?.location).toBe("Rua do Porto 10");
+    expect(profile.profile?.city).toBe("Porto");
+    expect(profile.profile?.region).toBe("PT-13");
 
     const stored = await db.organization.findUniqueOrThrow({
       where: { id: organizationId },
@@ -106,6 +108,27 @@ describe("perfil da organização", () => {
       country: "PT",
       sector: "cnc",
     });
+  });
+
+  it("rejeita uma região que não seja um código ISO 3166-2", async () => {
+    const caller = callerForActiveOrganization();
+
+    await expect(
+      caller.organization.updateProfile({ region: "Porto" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      caller.organization.updateProfile({ region: "pt-13" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
+  it("limpa a região quando é removida", async () => {
+    const caller = callerForActiveOrganization();
+
+    await caller.organization.updateProfile({ region: null });
+
+    const profile = await caller.organization.profile();
+
+    expect(profile.profile?.region).toBeNull();
   });
 
   it("rejeita um país que não seja um código ISO alpha-2", async () => {
@@ -125,5 +148,15 @@ describe("perfil da organização", () => {
     const profile = await caller.organization.profile();
 
     expect(profile.metadata.country).toBe("PT");
+  });
+
+  it("permite limpar a região quando o país deixa de ter subdivisões", async () => {
+    const caller = callerForActiveOrganization();
+
+    await caller.organization.updateProfile({ region: null });
+
+    const profile = await caller.organization.profile();
+
+    expect(profile.profile?.region).toBeNull();
   });
 });

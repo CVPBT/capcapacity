@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { regionForCity } from "@/features/company/regions";
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/server/db/client";
 import {
@@ -46,7 +47,7 @@ function vector(dimensions: number, seed = 1): number[] {
 
 async function createOrganization(
   name: string,
-  location?: string,
+  city?: string,
 ): Promise<string> {
   const id = randomUUID();
 
@@ -55,7 +56,13 @@ async function createOrganization(
       id,
       name,
       slug: `test-${randomUUID()}`,
-      ...(location ? { profile: { create: { location } } } : {}),
+      ...(city
+        ? {
+            profile: {
+              create: { city, region: regionForCity(city) },
+            },
+          }
+        : {}),
     },
   });
 
@@ -595,7 +602,7 @@ describe("pipeline de embeddings", () => {
       return result.items.map((item) => item.id).sort();
     }
 
-    expect(await idsFor({ location: "Porto" })).toEqual(
+    expect(await idsFor({ region: "PT-13" })).toEqual(
       [frioPorto.id, cortePorto.id].sort(),
     );
     expect(await idsFor({ type: filterType })).toEqual(
@@ -610,7 +617,7 @@ describe("pipeline de embeddings", () => {
     expect(await idsFor({ availability: "Imediata" })).toEqual([frioPorto.id]);
     expect(
       await idsFor({
-        location: "Porto",
+        region: "PT-13",
         type: filterType,
         minCapacity: 100,
       }),

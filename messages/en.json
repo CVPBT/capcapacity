@@ -423,8 +423,6 @@
     "needs": "Needs",
     "filterCategory": "Filter by category",
     "allCategories": "All categories",
-    "filterLocation": "Filter by location",
-    "allLocations": "All locations",
     "sortBy": "Sort by",
     "sortMatch": "Best match",
     "sortRelevance": "Relevance",
@@ -463,7 +461,6 @@
     "attributes": "Attributes",
     "company": "Company",
     "website": "Website",
-    "location": "Location",
     "email": "Email",
     "phone": "Phone",
     "backToMarket": "Back to market",
@@ -516,7 +513,16 @@
     "contactGuestTitle": "Sign in to see the contact",
     "contactGuestBody": "This company's contact is shared through matches. Sign in or create an account to continue.",
     "contactGuestCta": "Sign in to see contact",
-    "contactLockedNote": "Contacts are only shared with matched companies."
+    "contactLockedNote": "Contacts are only shared with matched companies.",
+    "filterRegion": "Filter by region",
+    "allRegions": "All regions",
+    "region": "Region",
+    "city": "City",
+    "country": "Country",
+    "sector": "Sector",
+    "size": "Size",
+    "blindCompanyLabel": "Company not identified",
+    "blindCompanyBody": "The company identity is revealed with an active contract."
   },
   "Footer": {
     "tagline": "B2B platform for sharing industrial capacity.",
@@ -589,7 +595,6 @@
     "description": "Description",
     "descriptionPlaceholder": "What the company does, installed capacity and areas of expertise.",
     "website": "Website",
-    "location": "Location",
     "save": "Save changes",
     "saving": "Saving…",
     "saved": "Company details updated.",
@@ -614,7 +619,10 @@
       "profileTitle": "Company profile",
       "completeness": "Completeness",
       "completeProfile": "Complete profile"
-    }
+    },
+    "region": "Region",
+    "regionPlaceholder": "Choose a region",
+    "city": "City"
   },
   "Discover": {
     "eyebrow": "Discover",
@@ -670,7 +678,10 @@
       "unknown": "Unconfirmed"
     },
     "contactTitle": "Contact",
-    "location": "Location"
+    "region": "Region",
+    "regionSame": "Same region",
+    "regionDifferent": "Different regions",
+    "regionUnknown": "To confirm"
   },
   "Contracts": {
     "gate": {
@@ -1525,9 +1536,9 @@
         "title": "Questions and notices",
         "body": "Questions about these terms, a platform contract acceptance, an introduced opportunity or a commission invoice can be sent to the support address. Legal notices should identify the organization, the relevant introduction and, where applicable, the deal.",
         "supportLabel": "Support",
-        "supportEmail": "apoio@capcapacity.pt",
+        "supportEmail": "apoio@capcapacity.tech",
         "privacyLabel": "Privacy",
-        "privacyEmail": "privacidade@capcapacity.pt"
+        "privacyEmail": "privacidade@capcapacity.tech"
       }
     },
     "footer": {
@@ -1928,7 +1939,6 @@
       "backToList": "Back to companies",
       "profileTitle": "Profile",
       "website": "Website",
-      "location": "Location",
       "sector": "Sector",
       "size": "Size",
       "certifications": "Certifications",
@@ -1949,7 +1959,9 @@
       "recentIntroductionsEmpty": "No accepted introductions.",
       "statusAccepted": "Accepted",
       "introductionCreated": "Created {date}",
-      "introductionUpdated": "Updated {date}"
+      "introductionUpdated": "Updated {date}",
+      "region": "Region",
+      "city": "City"
     },
     "feedback": {
       "metaTitle": "Feedback — Administration",
@@ -1999,7 +2011,7 @@
       "sections": {
         "controller": {
           "title": "Data controller",
-          "body": "CapCapacity is the controller of the personal data collected on the platform. For privacy questions, contact privacidade@capcapacity.pt."
+          "body": "CapCapacity is the controller of the personal data collected on the platform. For privacy questions, contact privacidade@capcapacity.tech."
         },
         "data": {
           "title": "Data we collect",
@@ -2052,7 +2064,7 @@
           "items": [
             "Access and portability: download a copy at /account.",
             "Erasure: use the delete account option at /account.",
-            "Rectification and other requests: write to privacidade@capcapacity.pt."
+            "Rectification and other requests: write to privacidade@capcapacity.tech."
           ]
         },
         "changes": {
@@ -2061,7 +2073,7 @@
         }
       },
       "contactTitle": "Contact",
-      "contactBody": "To exercise your rights or ask privacy questions, write to privacidade@capcapacity.pt. For general help, see the help page.",
+      "contactBody": "To exercise your rights or ask privacy questions, write to privacidade@capcapacity.tech. For general help, see the help page.",
       "helpCta": "Go to Help"
     },
     "terms": {
@@ -2118,11 +2130,11 @@
         },
         "law": {
           "title": "Governing law",
-          "body": "These terms are governed by Portuguese law. Disputes are submitted to the competent Portuguese courts, without prejudice to mandatory rules. For questions about these terms, contact apoio@capcapacity.pt."
+          "body": "These terms are governed by Portuguese law. Disputes are submitted to the competent Portuguese courts, without prejudice to mandatory rules. For questions about these terms, contact apoio@capcapacity.tech."
         }
       },
       "contactTitle": "Contact",
-      "contactBody": "For questions about these terms, write to apoio@capcapacity.pt. For privacy matters, see the privacy policy.",
+      "contactBody": "For questions about these terms, write to apoio@capcapacity.tech. For privacy matters, see the privacy policy.",
       "helpCta": "Go to Help"
     }
   },
@@ -2164,15 +2176,15 @@
       },
       "moderation": {
         "question": "How do I report a listing or abusive behaviour?",
-        "answer": "Write to apoio@capcapacity.pt with the listing link, a description of the problem and screenshots if possible. Moderation can archive content with a reason recorded in the audit trail."
+        "answer": "Write to apoio@capcapacity.tech with the listing link, a description of the problem and screenshots if possible. Moderation can archive content with a reason recorded in the audit trail."
       }
     },
     "contactTitle": "Contacts",
     "contactBody": "We usually reply within 2 business days. Include your account email and the page link where applicable.",
     "supportLabel": "General support",
-    "supportEmail": "apoio@capcapacity.pt",
+    "supportEmail": "apoio@capcapacity.tech",
     "privacyLabel": "Privacy and data",
-    "privacyEmail": "privacidade@capcapacity.pt",
+    "privacyEmail": "privacidade@capcapacity.tech",
     "responseTime": "Response hours: business days, within 2 days.",
     "legalLinksTitle": "Legal documents",
     "privacyLink": "Privacy policy",

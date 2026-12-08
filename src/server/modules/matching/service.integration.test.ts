@@ -13,7 +13,8 @@ let categoryId: string;
 async function createOrganization(
   name: string,
   contact: { name: string; email: string; phone: string },
-  location?: string,
+  city?: string,
+  region?: string,
 ) {
   const id = randomUUID();
 
@@ -27,7 +28,7 @@ async function createOrganization(
         contactEmail: contact.email,
         contactPhone: contact.phone,
       }),
-      ...(location ? { profile: { create: { location } } } : {}),
+      ...(city || region ? { profile: { create: { city, region } } } : {}),
     },
   });
 
@@ -155,7 +156,8 @@ describe("contactos nas correspondências", () => {
         email: "b@example.com",
         phone: "910000002",
       },
-      "Porto, Portugal",
+      "Porto",
+      "PT-13",
     );
     const { offer, need } = await createPair(orgA, orgB);
 
@@ -172,7 +174,8 @@ describe("contactos nas correspondências", () => {
     expect(pairA?.contact).toBeNull();
     expect(pairA?.counterpart.organization).not.toHaveProperty("metadata");
     expect(pairA?.counterpart.organization).not.toHaveProperty("profile");
-    expect(pairA?.counterpart.organization.location).toBe("Porto, Portugal");
+    expect(pairA?.counterpart.organization.city).toBe("Porto");
+    expect(pairA?.counterpart.organization.region).toBe("PT-13");
     expect(JSON.stringify(matchesA)).not.toContain("b@example.com");
 
     const matchesB = await listMatches({
@@ -187,7 +190,8 @@ describe("contactos nas correspondências", () => {
     expect(pairB).toBeDefined();
     expect(pairB?.contact).toBeNull();
     expect(JSON.stringify(matchesB)).not.toContain("a@example.com");
-    expect(pairB?.counterpart.organization.location).toBeNull();
+    expect(pairB?.counterpart.organization.city).toBeNull();
+    expect(pairB?.counterpart.organization.region).toBeNull();
   });
 
   it("não expõe contactos a empresas sem publicações no par", async () => {
@@ -467,5 +471,111 @@ describe("relevância das correspondências", () => {
         process.env.MATCHING_SEMANTIC_ENABLED = previous.flag;
       }
     }
+  });
+});
+
+describe("desempate por região", () => {
+  it("favorece a mesma região sem excluir as outras", async () => {
+    const category = await db.category.create({
+      data: {
+        name: "Categoria região",
+        slug: `test-${randomUUID()}`,
+        attributeDefinitions: {
+          create: [
+            {
+              name: "Capacidade",
+              key: "capacity",
+              dataType: "NUMBER",
+              isRequired: true,
+            },
+            {
+              name: "Prazo de entrega",
+              key: "leadTimeDays",
+              dataType: "NUMBER",
+              isRequired: false,
+            },
+          ],
+        },
+      },
+    });
+    createdCategoryIds.push(category.id);
+
+    const ownOrg = await createOrganization(
+      "Empresa região própria",
+      { name: "", email: "", phone: "" },
+      "Braga",
+      "PT-03",
+    );
+    const sameOrg = await createOrganization(
+      "Empresa mesma região",
+      { name: "", email: "", phone: "" },
+      "Guimarães",
+      "PT-03",
+    );
+    const otherOrg = await createOrganization(
+      "Empresa outra região",
+      { name: "", email: "", phone: "" },
+      "Lisboa",
+      "PT-11",
+    );
+    const unknownOrg = await createOrganization("Empresa sem região", {
+      name: "",
+      email: "",
+      phone: "",
+    });
+
+    const { offer, need: sameNeed } = await createPair(ownOrg, sameOrg, {
+      categoryId: category.id,
+      offerAttributes: { capacity: 100, leadTimeDays: 10 },
+      needAttributes: { capacity: 100, leadTimeDays: 12 },
+    });
+    const { need: otherNeed } = await createPair(ownOrg, otherOrg, {
+      categoryId: category.id,
+      offerAttributes: { capacity: 100, leadTimeDays: 10 },
+      needAttributes: { capacity: 100, leadTimeDays: 12 },
+    });
+    const { need: unknownNeed } = await createPair(ownOrg, unknownOrg, {
+      categoryId: category.id,
+      offerAttributes: { capacity: 100, leadTimeDays: 10 },
+      needAttributes: { capacity: 100, leadTimeDays: 12 },
+    });
+
+    const matches = await listMatches({
+      db,
+      organizationId: ownOrg,
+      scope: "offer",
+      offerId: offer.id,
+    });
+    const byNeed = new Map(matches.map((match) => [match.needId, match]));
+
+    expect(byNeed.get(sameNeed.id)?.explanation.region).toEqual({
+      offerRegion: "PT-03",
+      needRegion: "PT-03",
+      sameRegion: true,
+      bonus: 0.03,
+    });
+    expect(byNeed.get(otherNeed.id)?.explanation.region).toEqual({
+      offerRegion: "PT-03",
+      needRegion: "PT-11",
+      sameRegion: false,
+      bonus: 0,
+    });
+    expect(byNeed.get(unknownNeed.id)?.explanation.region).toEqual({
+      offerRegion: "PT-03",
+      needRegion: null,
+      sameRegion: null,
+      bonus: 0,
+    });
+    expect(byNeed.get(sameNeed.id)?.compatibilityScore).toBe(
+      byNeed.get(otherNeed.id)?.compatibilityScore,
+    );
+    expect(byNeed.get(sameNeed.id)?.rankingScore).toBeCloseTo(
+      (byNeed.get(otherNeed.id)?.rankingScore ?? 0) + 0.03,
+      3,
+    );
+    expect(matches[0]?.needId).toBe(sameNeed.id);
+    expect(matches.map((match) => match.needId)).toEqual(
+      expect.arrayContaining([sameNeed.id, otherNeed.id, unknownNeed.id]),
+    );
   });
 });

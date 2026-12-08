@@ -32,7 +32,12 @@ export const searchRouter = router({
           .max(SEARCH_MAX_LIMIT)
           .default(SEARCH_DEFAULT_LIMIT),
         sort: z.enum(SEARCH_SORTS).optional(),
-        location: filterText.optional(),
+        region: z
+          .string()
+          .trim()
+          .max(6)
+          .regex(/^[A-Z]{2}-[A-Z0-9]{1,3}$/)
+          .optional(),
         type: filterText.optional(),
         material: filterText.optional(),
         minCapacity: z.number().min(0).max(1_000_000_000_000).optional(),
@@ -41,5 +46,11 @@ export const searchRouter = router({
         availability: filterText.optional(),
       }),
     )
-    .query(({ ctx, input }) => searchListings({ db: ctx.db, input })),
+    .query(({ ctx, input }) =>
+      searchListings({
+        db: ctx.db,
+        input,
+        viewerOrganizationId: ctx.activeOrganizationId,
+      }),
+    ),
 });

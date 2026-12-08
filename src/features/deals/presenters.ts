@@ -35,7 +35,7 @@ type ServerOrganization = {
 export type ServerBlindCompanyProfile = {
   sector: string | null;
   companySize: string | null;
-  /** ISO 3166-1 alpha-2 code; never the free-text location. */
+  /** ISO 3166-1 alpha-2 code; never the city or region. */
   country: string | null;
   certifications: string[];
   memberSince: DateLike;
@@ -233,13 +233,15 @@ function asNumber(value: string | number): number {
 
 export function toOrganizationSummary(
   organization: ServerOrganization,
-  location: string | null = null,
+  city: string | null = null,
+  region: string | null = null,
 ): OrganizationSummary {
   return {
     id: organization.id,
     name: organization.name,
     slug: organization.slug,
-    location,
+    city,
+    region,
   };
 }
 

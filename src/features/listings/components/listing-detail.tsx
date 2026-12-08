@@ -12,9 +12,14 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { regionName } from "@/features/company/regions";
 import { MarketInterestCta } from "@/features/deals/components/market-interest-cta";
 import type { IntroRequestTarget } from "@/features/deals/types";
 import { ListingReputation } from "@/features/listings/components/listing-reputation";
+import {
+  MarketBlindCompany,
+  type MarketBlindCompanyProfile,
+} from "@/features/listings/components/market-blind-company";
 import {
   asRecord,
   distanceFor,
@@ -37,6 +42,25 @@ type AttributeDefinition = {
   isRequired: boolean;
 };
 
+type MarketOrganization =
+  | {
+      id: string;
+      identified: true;
+      name: string;
+      slug: string;
+      profile: {
+        description: string | null;
+        website: string | null;
+        city: string | null;
+        region: string | null;
+      } | null;
+    }
+  | {
+      id: string;
+      identified: false;
+      blindProfile: MarketBlindCompanyProfile;
+    };
+
 export type ListingDetailData = {
   id: string;
   title: string;
@@ -53,16 +77,7 @@ export type ListingDetailData = {
     slug: string;
     attributeDefinitions: AttributeDefinition[];
   };
-  organization: {
-    id: string;
-    name: string;
-    slug: string;
-    profile: {
-      description: string | null;
-      website: string | null;
-      location: string | null;
-    } | null;
-  };
+  organization: MarketOrganization;
   reputation: {
     average: number | null;
     count: number;
@@ -97,7 +112,14 @@ export default function ListingDetail({
   const definitions = listing.category.attributeDefinitions;
   const verified = DEMO_MODE && isVerifiedListing(listing.id);
   const company = listing.organization;
-  const profile = company.profile;
+  const identifiedCompany = company.identified ? company : null;
+  const profile = identifiedCompany?.profile ?? null;
+  const region = identifiedCompany?.profile?.region
+    ? regionName(identifiedCompany.profile.region, locale)
+    : null;
+  const cityRegion = identifiedCompany?.profile
+    ? [identifiedCompany.profile.city, region].filter(Boolean).join(" · ")
+    : "";
 
   const marketPath =
     kind === "offer" ? "/market?tab=offers" : "/market?tab=needs";
@@ -107,9 +129,12 @@ export default function ListingDetail({
     listing: { kind, id: listing.id, title: listing.title },
     organization: {
       id: company.id,
-      name: company.name,
-      slug: company.slug,
-      location: profile?.location ?? null,
+      name: identifiedCompany?.name ?? "",
+      slug: identifiedCompany?.slug ?? "",
+      city: identifiedCompany?.profile?.city ?? null,
+      region:
+        identifiedCompany?.profile?.region ??
+        (company.identified ? null : company.blindProfile.region),
     },
   };
   const published = new Intl.DateTimeFormat(
@@ -190,20 +215,30 @@ export default function ListingDetail({
             ) : null}
 
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <Building2 aria-hidden="true" className="size-4" />
-                {company.name}
-              </span>
-              {profile?.location ? (
+              {identifiedCompany ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 aria-hidden="true" className="size-4" />
+                  {identifiedCompany.name}
+                </span>
+              ) : null}
+              {cityRegion ? (
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin aria-hidden="true" className="size-4" />
-                  {profile.location}
+                  {cityRegion}
                   {DEMO_MODE
                     ? ` · ${t("distance", { km: distanceFor(listing.id) })}`
                     : null}
                 </span>
               ) : null}
             </div>
+
+            {!company.identified ? (
+              <MarketBlindCompany
+                profile={company.blindProfile}
+                reputation={listing.reputation}
+                className="mt-5 max-w-xl"
+              />
+            ) : null}
           </header>
 
           <div className="lg:hidden">
@@ -254,76 +289,86 @@ export default function ListingDetail({
           <section className="flex flex-col gap-4">
             <h2 className="text-h3">{t("aboutCompany")}</h2>
 
-            <div className="border-t border-border-strong pt-6">
-              <div className="flex flex-wrap items-start gap-4">
-                <span className="grid size-14 shrink-0 place-items-center rounded-sm bg-primary text-sm font-semibold text-primary-foreground">
-                  {monogram(company.name)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-h3">{company.name}</h3>
-                    <ListingReputation reputation={listing.reputation} />
-                    {verified ? (
-                      <Badge variant="success">
-                        <ShieldCheck aria-hidden="true" className="size-3" />
-                        {t("verified")}
-                      </Badge>
+            {!company.identified ? (
+              <MarketBlindCompany
+                profile={company.blindProfile}
+                reputation={listing.reputation}
+                className="border-t-0 pt-0"
+              />
+            ) : (
+              <div className="border-t border-border-strong pt-6">
+                <div className="flex flex-wrap items-start gap-4">
+                  <span className="grid size-14 shrink-0 place-items-center rounded-sm bg-primary text-sm font-semibold text-primary-foreground">
+                    {monogram(identifiedCompany?.name ?? "")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-h3">{identifiedCompany?.name}</h3>
+                      <ListingReputation reputation={listing.reputation} />
+                      {verified ? (
+                        <Badge variant="success">
+                          <ShieldCheck aria-hidden="true" className="size-3" />
+                          {t("verified")}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {cityRegion ? (
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <MapPin aria-hidden="true" className="size-3.5" />
+                        {cityRegion}
+                      </p>
                     ) : null}
                   </div>
-                  {profile?.location ? (
-                    <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <MapPin aria-hidden="true" className="size-3.5" />
-                      {profile.location}
-                    </p>
+                  {identifiedCompany ? (
+                    <Link
+                      href={`/companies/${identifiedCompany.slug}`}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {t("viewCompany")}
+                      <ArrowUpRight aria-hidden="true" className="size-4" />
+                    </Link>
                   ) : null}
                 </div>
-                <Link
-                  href={`/companies/${company.slug}`}
-                  className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {t("viewCompany")}
-                  <ArrowUpRight aria-hidden="true" className="size-4" />
-                </Link>
-              </div>
 
-              {profile?.description ? (
-                <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
-                  {profile.description}
-                </p>
-              ) : null}
+                {profile?.description ? (
+                  <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
+                    {profile.description}
+                  </p>
+                ) : null}
 
-              <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4 text-sm">
-                {profile?.website ? (
+                <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4 text-sm">
+                  {profile?.website ? (
+                    <div className="flex items-center gap-2">
+                      <Globe
+                        aria-hidden="true"
+                        className="size-3.5 text-muted-foreground"
+                      />
+                      <dt className="sr-only">{t("website")}</dt>
+                      <dd>
+                        <a
+                          href={profile.website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          {profile.website.replace(/^https?:\/\//, "")}
+                        </a>
+                      </dd>
+                    </div>
+                  ) : null}
                   <div className="flex items-center gap-2">
-                    <Globe
+                    <CalendarDays
                       aria-hidden="true"
                       className="size-3.5 text-muted-foreground"
                     />
-                    <dt className="sr-only">{t("website")}</dt>
-                    <dd>
-                      <a
-                        href={profile.website}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary underline-offset-4 hover:underline"
-                      >
-                        {profile.website.replace(/^https?:\/\//, "")}
-                      </a>
+                    <dt className="sr-only">{t("company")}</dt>
+                    <dd className="text-muted-foreground">
+                      {t("activeSince", { date: published })}
                     </dd>
                   </div>
-                ) : null}
-                <div className="flex items-center gap-2">
-                  <CalendarDays
-                    aria-hidden="true"
-                    className="size-3.5 text-muted-foreground"
-                  />
-                  <dt className="sr-only">{t("company")}</dt>
-                  <dd className="text-muted-foreground">
-                    {t("activeSince", { date: published })}
-                  </dd>
-                </div>
-              </dl>
-            </div>
+                </dl>
+              </div>
+            )}
           </section>
 
           {similar.length > 0 ? (

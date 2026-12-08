@@ -423,8 +423,6 @@
     "needs": "Necessidades",
     "filterCategory": "Filtrar por categoria",
     "allCategories": "Todas as categorias",
-    "filterLocation": "Filtrar por localização",
-    "allLocations": "Todas as localizações",
     "sortBy": "Ordenar por",
     "sortMatch": "Melhor match",
     "sortRelevance": "Relevância",
@@ -463,7 +461,6 @@
     "attributes": "Atributos",
     "company": "Empresa",
     "website": "Website",
-    "location": "Localização",
     "email": "Email",
     "phone": "Telefone",
     "backToMarket": "Voltar ao mercado",
@@ -516,7 +513,16 @@
     "contactGuestTitle": "Entra para ver o contacto",
     "contactGuestBody": "O contacto desta empresa é partilhado através das correspondências. Entra ou cria conta para continuar.",
     "contactGuestCta": "Entrar para ver o contacto",
-    "contactLockedNote": "Os contactos só são partilhados com empresas com correspondência."
+    "contactLockedNote": "Os contactos só são partilhados com empresas com correspondência.",
+    "filterRegion": "Filtrar por região",
+    "allRegions": "Todas as regiões",
+    "region": "Região",
+    "city": "Cidade",
+    "country": "País",
+    "sector": "Setor",
+    "size": "Dimensão",
+    "blindCompanyLabel": "Empresa por identificar",
+    "blindCompanyBody": "A identidade da empresa é revelada com um contrato ativo."
   },
   "Footer": {
     "tagline": "Plataforma B2B para partilha de capacidade industrial.",
@@ -589,7 +595,6 @@
     "description": "Descrição",
     "descriptionPlaceholder": "O que a empresa faz, capacidade instalada e áreas de especialidade.",
     "website": "Website",
-    "location": "Localização",
     "save": "Guardar alterações",
     "saving": "A guardar…",
     "saved": "Dados da empresa atualizados.",
@@ -614,7 +619,10 @@
       "profileTitle": "Perfil da empresa",
       "completeness": "Completude",
       "completeProfile": "Completar perfil"
-    }
+    },
+    "region": "Região",
+    "regionPlaceholder": "Escolhe a região",
+    "city": "Cidade"
   },
   "Discover": {
     "eyebrow": "Descobrir",
@@ -670,7 +678,10 @@
       "unknown": "Por confirmar"
     },
     "contactTitle": "Contacto",
-    "location": "Localização"
+    "region": "Região",
+    "regionSame": "Mesma região",
+    "regionDifferent": "Regiões diferentes",
+    "regionUnknown": "Por confirmar"
   },
   "Contracts": {
     "gate": {
@@ -1525,9 +1536,9 @@
         "title": "Dúvidas e notificações",
         "body": "Dúvidas sobre estes termos, uma aceitação do contrato da plataforma, uma oportunidade introduzida ou uma fatura de comissão podem ser enviadas para o endereço de apoio. As notificações legais devem identificar a organização, a introdução em causa e, quando aplicável, o negócio.",
         "supportLabel": "Apoio",
-        "supportEmail": "apoio@capcapacity.pt",
+        "supportEmail": "apoio@capcapacity.tech",
         "privacyLabel": "Privacidade",
-        "privacyEmail": "privacidade@capcapacity.pt"
+        "privacyEmail": "privacidade@capcapacity.tech"
       }
     },
     "footer": {
@@ -1928,7 +1939,6 @@
       "backToList": "Voltar às empresas",
       "profileTitle": "Perfil",
       "website": "Website",
-      "location": "Localização",
       "sector": "Setor",
       "size": "Dimensão",
       "certifications": "Certificações",
@@ -1949,7 +1959,9 @@
       "recentIntroductionsEmpty": "Sem contactos aceites.",
       "statusAccepted": "Aceite",
       "introductionCreated": "Criado em {date}",
-      "introductionUpdated": "Atualizado em {date}"
+      "introductionUpdated": "Atualizado em {date}",
+      "region": "Região",
+      "city": "Cidade"
     },
     "feedback": {
       "metaTitle": "Feedback — Administração",
@@ -1999,7 +2011,7 @@
       "sections": {
         "controller": {
           "title": "Responsável pelo tratamento",
-          "body": "A CapCapacity é responsável pelo tratamento dos dados pessoais recolhidos na plataforma. Para questões de privacidade, contacta privacidade@capcapacity.pt."
+          "body": "A CapCapacity é responsável pelo tratamento dos dados pessoais recolhidos na plataforma. Para questões de privacidade, contacta privacidade@capcapacity.tech."
         },
         "data": {
           "title": "Dados que recolhemos",
@@ -2052,7 +2064,7 @@
           "items": [
             "Acesso e portabilidade: descarrega uma cópia em /account.",
             "Eliminação: usa a opção de eliminar conta em /account.",
-            "Retificação e outros pedidos: escreve para privacidade@capcapacity.pt."
+            "Retificação e outros pedidos: escreve para privacidade@capcapacity.tech."
           ]
         },
         "changes": {
@@ -2061,7 +2073,7 @@
         }
       },
       "contactTitle": "Contacto",
-      "contactBody": "Para exercer direitos ou esclarecer dúvidas de privacidade, escreve para privacidade@capcapacity.pt. Para questões gerais de utilização, consulta a página de ajuda.",
+      "contactBody": "Para exercer direitos ou esclarecer dúvidas de privacidade, escreve para privacidade@capcapacity.tech. Para questões gerais de utilização, consulta a página de ajuda.",
       "helpCta": "Ir para a Ajuda"
     },
     "terms": {
@@ -2118,11 +2130,11 @@
         },
         "law": {
           "title": "Lei aplicável",
-          "body": "Estes termos regem-se pela lei portuguesa. Litígios são submetidos aos tribunais portugueses competentes, sem prejuízo de normas imperativas aplicáveis. Para questões sobre estes termos, contacta apoio@capcapacity.pt."
+          "body": "Estes termos regem-se pela lei portuguesa. Litígios são submetidos aos tribunais portugueses competentes, sem prejuízo de normas imperativas aplicáveis. Para questões sobre estes termos, contacta apoio@capcapacity.tech."
         }
       },
       "contactTitle": "Contacto",
-      "contactBody": "Para dúvidas sobre estes termos, escreve para apoio@capcapacity.pt. Para questões de privacidade, consulta a política de privacidade.",
+      "contactBody": "Para dúvidas sobre estes termos, escreve para apoio@capcapacity.tech. Para questões de privacidade, consulta a política de privacidade.",
       "helpCta": "Ir para a Ajuda"
     }
   },
@@ -2164,15 +2176,15 @@
       },
       "moderation": {
         "question": "Como reporto uma publicação ou comportamento abusivo?",
-        "answer": "Escreve para apoio@capcapacity.pt com a ligação da publicação, uma descrição do problema e, se possível, capturas de ecrã. A moderação pode arquivar conteúdo com um motivo registado na auditoria."
+        "answer": "Escreve para apoio@capcapacity.tech com a ligação da publicação, uma descrição do problema e, se possível, capturas de ecrã. A moderação pode arquivar conteúdo com um motivo registado na auditoria."
       }
     },
     "contactTitle": "Contactos",
     "contactBody": "Respondemos normalmente em até 2 dias úteis. Inclui o email da tua conta e a ligação da página, quando aplicável.",
     "supportLabel": "Apoio geral",
-    "supportEmail": "apoio@capcapacity.pt",
+    "supportEmail": "apoio@capcapacity.tech",
     "privacyLabel": "Privacidade e dados",
-    "privacyEmail": "privacidade@capcapacity.pt",
+    "privacyEmail": "privacidade@capcapacity.tech",
     "responseTime": "Horário de resposta: dias úteis, até 2 dias.",
     "legalLinksTitle": "Documentos legais",
     "privacyLink": "Política de privacidade",

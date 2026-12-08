@@ -54,7 +54,8 @@ export type MatchItem = {
       id: string;
       name: string;
       slug: string;
-      location: string | null;
+      city: string | null;
+      region: string | null;
     };
   };
   compatibilityScore: number;
@@ -92,7 +93,7 @@ const organizationSelect = {
     id: true,
     name: true,
     slug: true,
-    profile: { select: { location: true } },
+    profile: { select: { city: true, region: true } },
   },
 } as const;
 
@@ -100,13 +101,14 @@ function publicOrganization(organization: {
   id: string;
   name: string;
   slug: string;
-  profile: { location: string | null } | null;
+  profile: { city: string | null; region: string | null } | null;
 }) {
   return {
     id: organization.id,
     name: organization.name,
     slug: organization.slug,
-    location: organization.profile?.location ?? null,
+    city: organization.profile?.city ?? null,
+    region: organization.profile?.region ?? null,
   };
 }
 
@@ -314,8 +316,16 @@ export async function listMatches(args: {
       if (need.categoryId !== offer.categoryId) continue;
 
       const score = scorePair(
-        { attributes: asAttributes(offer.attributes) },
-        { attributes: asAttributes(need.attributes) },
+        {
+          attributes: asAttributes(offer.attributes),
+          region: offer.organization.profile?.region ?? null,
+          city: offer.organization.profile?.city ?? null,
+        },
+        {
+          attributes: asAttributes(need.attributes),
+          region: need.organization.profile?.region ?? null,
+          city: need.organization.profile?.city ?? null,
+        },
         definitions,
       );
 
@@ -359,8 +369,16 @@ export async function listMatches(args: {
       if (offer.categoryId !== need.categoryId) continue;
 
       const score = scorePair(
-        { attributes: asAttributes(offer.attributes) },
-        { attributes: asAttributes(need.attributes) },
+        {
+          attributes: asAttributes(offer.attributes),
+          region: offer.organization.profile?.region ?? null,
+          city: offer.organization.profile?.city ?? null,
+        },
+        {
+          attributes: asAttributes(need.attributes),
+          region: need.organization.profile?.region ?? null,
+          city: need.organization.profile?.city ?? null,
+        },
         definitions,
       );
 

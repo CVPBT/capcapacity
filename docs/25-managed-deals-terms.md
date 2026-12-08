@@ -132,7 +132,7 @@ alinhados antes de o apresentar como vinculativo:
 4. **Feature flag.** A página não está condicionada por
    `MANAGED_DEALS_ENABLED`; o link nos diálogos deve continuar a aparecer
    apenas quando o fluxo gerido estiver ativo.
-5. **Emails.** `apoio@capcapacity.pt` e `privacidade@capcapacity.pt` vêm da
+5. **Emails.** `apoio@capcapacity.tech` e `privacidade@capcapacity.tech` vêm da
    copy pública existente; confirmar as caixas reais antes de produção.
 6. **Jurista.** O aviso de rascunho e a revisão jurídica continuam pendentes.
 

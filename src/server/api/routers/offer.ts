@@ -104,12 +104,22 @@ export const offerRouter = router({
         limit: z.number().int().min(1).max(50).default(20),
       }),
     )
-    .query(({ ctx, input }) => listPublicOffers({ db: ctx.db, ...input })),
+    .query(({ ctx, input }) =>
+      listPublicOffers({
+        db: ctx.db,
+        ...input,
+        viewerOrganizationId: ctx.activeOrganizationId,
+      }),
+    ),
 
   publicById: protectedProcedure
     .input(z.object({ id: z.string().min(1) }))
     .query(({ ctx, input }) =>
-      getPublicOfferById({ db: ctx.db, id: input.id }),
+      getPublicOfferById({
+        db: ctx.db,
+        id: input.id,
+        viewerOrganizationId: ctx.activeOrganizationId,
+      }),
     ),
 
   // O detalhe completo exige contrato ativo: sem ele a resposta é apenas

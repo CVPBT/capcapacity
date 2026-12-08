@@ -12,6 +12,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
+import { regionName } from "@/features/company/regions";
+import { MarketBlindCompany } from "@/features/listings/components/market-blind-company";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { DEMO_MODE } from "@/lib/demo";
@@ -66,6 +68,13 @@ async function CompanyContent({ params }: Props) {
   }
 
   const { company, feedback } = loaded;
+  const identifiedCompany = company.identified ? company : null;
+  const region = identifiedCompany?.profile?.region
+    ? regionName(identifiedCompany.profile.region, locale)
+    : null;
+  const cityRegion = identifiedCompany?.profile
+    ? [identifiedCompany.profile.city, region].filter(Boolean).join(" · ")
+    : "";
   const ratingFormat = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -90,7 +99,9 @@ async function CompanyContent({ params }: Props) {
     dimension.value === null ? [] : [{ ...dimension, value: dimension.value }],
   );
 
-  const contactHref = `/matches?company=${company.slug}`;
+  const contactHref = identifiedCompany
+    ? `/matches?company=${identifiedCompany.slug}`
+    : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -105,67 +116,90 @@ async function CompanyContent({ params }: Props) {
       <header className="grid gap-8 border-b border-border pb-8 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-12">
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex items-start gap-4 sm:gap-5">
-            <span className="grid size-16 shrink-0 place-items-center rounded-sm bg-primary font-heading text-lg font-semibold text-primary-foreground sm:size-20">
-              {monogram(company.name)}
-            </span>
+            {identifiedCompany ? (
+              <span className="grid size-16 shrink-0 place-items-center rounded-sm bg-primary font-heading text-lg font-semibold text-primary-foreground sm:size-20">
+                {monogram(identifiedCompany.name)}
+              </span>
+            ) : (
+              <span className="grid size-16 shrink-0 place-items-center rounded-sm border border-border-strong bg-surface-subtle text-muted-foreground sm:size-20">
+                <LockKeyhole aria-hidden="true" className="size-6" />
+              </span>
+            )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-h1">{company.name}</h1>
-                {DEMO_MODE ? (
+                <h1 className="text-h1">
+                  {identifiedCompany?.name ?? t("blindCompanyLabel")}
+                </h1>
+                {identifiedCompany && DEMO_MODE ? (
                   <Badge variant="success">
                     <ShieldCheck aria-hidden="true" className="size-3" />
                     {t("verified")}
                   </Badge>
                 ) : null}
               </div>
-              {company.profile?.location ? (
+              {cityRegion ? (
                 <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
                   <MapPin aria-hidden="true" className="size-3.5" />
-                  {company.profile.location}
+                  {cityRegion}
                 </p>
               ) : null}
             </div>
           </div>
 
-          {company.profile?.description ? (
+          {identifiedCompany?.profile?.description ? (
             <p className="max-w-[70ch] whitespace-pre-line leading-relaxed text-muted-foreground">
-              {company.profile.description}
+              {identifiedCompany.profile.description}
             </p>
           ) : null}
 
-          {company.profile?.website ? (
+          {identifiedCompany?.profile?.website ? (
             <a
-              href={company.profile.website}
+              href={identifiedCompany.profile.website}
               target="_blank"
               rel="noreferrer"
               className="inline-flex w-fit items-center gap-2 text-sm text-primary underline-offset-4 hover:underline"
             >
               <Globe aria-hidden="true" className="size-4" />
-              {company.profile.website.replace(/^https?:\/\//, "")}
+              {identifiedCompany.profile.website.replace(/^https?:\/\//, "")}
             </a>
+          ) : null}
+
+          {!company.identified ? (
+            <MarketBlindCompany
+              profile={company.blindProfile}
+              reputation={{
+                average: feedback.averageOverall,
+                count: feedback.count,
+                published: feedback.published,
+              }}
+            />
           ) : null}
         </div>
 
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3 border border-border border-t-2 border-t-primary bg-surface p-5">
-            <div className="flex items-center gap-2">
-              <LockKeyhole
-                aria-hidden="true"
-                className="size-4 text-muted-foreground"
-              />
-              <p className="text-sm font-semibold">{t("contactLockedTitle")}</p>
+          {contactHref ? (
+            <div className="flex flex-col gap-3 border border-border border-t-2 border-t-primary bg-surface p-5">
+              <div className="flex items-center gap-2">
+                <LockKeyhole
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
+                <p className="text-sm font-semibold">
+                  {t("contactLockedTitle")}
+                </p>
+              </div>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("contactLockedBody")}
+              </p>
+              <Link
+                href={contactHref}
+                className="mt-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {t("contactLockedCta")}
+                <ArrowUpRight aria-hidden="true" className="size-3.5" />
+              </Link>
             </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {t("contactLockedBody")}
-            </p>
-            <Link
-              href={contactHref}
-              className="mt-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t("contactLockedCta")}
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          </div>
+          ) : null}
 
           <section
             aria-labelledby="company-reputation-title"
@@ -234,85 +268,87 @@ async function CompanyContent({ params }: Props) {
         </div>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
-        <section className="flex flex-col">
-          <h2 className="border-b border-border-strong pb-3 text-h3">
-            {t("activeOffers")}
-          </h2>
-          {company.offers.length === 0 ? (
-            <p className="py-5 text-sm text-muted-foreground">{t("empty")}</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {company.offers.map((offer) => (
-                <li
-                  key={offer.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      <Link
-                        href={`/offers/${offer.id}`}
-                        className="underline-offset-4 hover:text-primary hover:underline"
-                      >
-                        {offer.title}
-                      </Link>
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {offer.category.name}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/offers/${offer.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+      {identifiedCompany ? (
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+          <section className="flex flex-col">
+            <h2 className="border-b border-border-strong pb-3 text-h3">
+              {t("activeOffers")}
+            </h2>
+            {identifiedCompany.offers.length === 0 ? (
+              <p className="py-5 text-sm text-muted-foreground">{t("empty")}</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {identifiedCompany.offers.map((offer) => (
+                  <li
+                    key={offer.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4"
                   >
-                    {t("viewOffer")}
-                    <ArrowUpRight aria-hidden="true" className="size-3" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        <Link
+                          href={`/offers/${offer.id}`}
+                          className="underline-offset-4 hover:text-primary hover:underline"
+                        >
+                          {offer.title}
+                        </Link>
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {offer.category.name}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/offers/${offer.id}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {t("viewOffer")}
+                      <ArrowUpRight aria-hidden="true" className="size-3" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-        <section className="flex flex-col">
-          <h2 className="border-b border-border-strong pb-3 text-h3">
-            {t("activeNeeds")}
-          </h2>
-          {company.needs.length === 0 ? (
-            <p className="py-5 text-sm text-muted-foreground">{t("empty")}</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {company.needs.map((need) => (
-                <li
-                  key={need.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      <Link
-                        href={`/needs/${need.id}`}
-                        className="underline-offset-4 hover:text-primary hover:underline"
-                      >
-                        {need.title}
-                      </Link>
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {need.category.name}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/needs/${need.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+          <section className="flex flex-col">
+            <h2 className="border-b border-border-strong pb-3 text-h3">
+              {t("activeNeeds")}
+            </h2>
+            {identifiedCompany.needs.length === 0 ? (
+              <p className="py-5 text-sm text-muted-foreground">{t("empty")}</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {identifiedCompany.needs.map((need) => (
+                  <li
+                    key={need.id}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4"
                   >
-                    {t("viewNeed")}
-                    <ArrowUpRight aria-hidden="true" className="size-3" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        <Link
+                          href={`/needs/${need.id}`}
+                          className="underline-offset-4 hover:text-primary hover:underline"
+                        >
+                          {need.title}
+                        </Link>
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {need.category.name}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/needs/${need.id}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {t("viewNeed")}
+                      <ArrowUpRight aria-hidden="true" className="size-3" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }
