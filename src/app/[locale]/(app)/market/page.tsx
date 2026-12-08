@@ -11,6 +11,7 @@ import MarketTabs from "@/features/market/components/market-tabs";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
 import { auth } from "@/server/auth";
+import { redirectWithoutOrganization } from "@/server/auth/redirects";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -64,7 +65,7 @@ async function MarketContent({ params, searchParams }: Props) {
     });
 
     if (!organizations || organizations.length === 0) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session?.user.email);
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;

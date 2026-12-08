@@ -59,7 +59,7 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
       return;
     }
 
-    router.push(nextPath ?? "/company");
+    router.push(nextPath ?? "/post-login");
     router.refresh();
   }
 

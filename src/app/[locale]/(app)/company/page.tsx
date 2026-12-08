@@ -7,7 +7,6 @@ import {
   Users,
 } from "lucide-react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +17,7 @@ import { ContractGate } from "@/features/contracts/components/contract-gate";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
+import { redirectWithoutOrganization } from "@/server/auth/redirects";
 import { requireSession } from "@/server/auth/session";
 import { getPrisma } from "@/server/db/client";
 import { hasActiveContract } from "@/server/modules/contracts/service";
@@ -56,7 +56,7 @@ async function DashboardContent({ params }: Props) {
     });
 
     if (!organizations || organizations.length === 0) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session.user.email);
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;

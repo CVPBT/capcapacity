@@ -1,7 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
 import ActivateCompany from "@/features/company/components/activate-company";
@@ -14,6 +13,7 @@ import {
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
+import { redirectWithoutOrganization } from "@/server/auth/redirects";
 import { requireSession } from "@/server/auth/session";
 import { getPrisma } from "@/server/db/client";
 import { hasActiveContract } from "@/server/modules/contracts/service";
@@ -45,7 +45,7 @@ export default async function CompanyDealsPage({ params }: Props) {
     });
 
     if (!organizations || organizations.length === 0) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session.user.email);
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;
@@ -78,12 +78,12 @@ export default async function CompanyDealsPage({ params }: Props) {
     ]);
   } catch (error) {
     // A sessão pode perder a organização ativa entre o render e o caller.
-    // Redireciona para o onboarding em vez de rebentar a página.
+    // Redireciona para o admin ou onboarding em vez de rebentar a página.
     if (
       error instanceof TRPCError &&
       (error.code === "FORBIDDEN" || error.code === "UNAUTHORIZED")
     ) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session.user.email);
     }
 
     throw error;

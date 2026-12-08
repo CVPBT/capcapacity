@@ -101,7 +101,8 @@
     "discover": "Discover",
     "market": "Market",
     "matches": "Matches",
-    "publish": "Publish"
+    "publish": "Publish",
+    "admin": "Admin"
   },
   "Market": {
     "eyebrow": "Market",

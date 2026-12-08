@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import CompanyProfileForm from "@/features/company/components/company-profile-form";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
+import { redirectWithoutOrganization } from "@/server/auth/redirects";
 import { getSession } from "@/server/auth/session";
 
 type Props = {
@@ -52,7 +52,7 @@ async function CompanyProfile({ params }: Props) {
     });
 
     if (!organizations || organizations.length === 0) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session?.user.email);
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;

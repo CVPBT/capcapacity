@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { publicSiteUrl } from "@/lib/seo";
 import { requireSession } from "@/server/auth/session";
+import { isPlatformAdmin } from "@/server/platform/admin";
 
 type Props = {
   children: React.ReactNode;
@@ -26,7 +27,8 @@ export const instant = false;
 
 export default async function AppLayout({ children, params }: Props) {
   const { locale } = await params;
-  await requireSession(locale);
+  const session = await requireSession(locale);
+  const isAdmin = isPlatformAdmin(session.user.email);
 
   const [footer, nav] = await Promise.all([
     getTranslations("Footer"),
@@ -49,7 +51,7 @@ export default async function AppLayout({ children, params }: Props) {
 
             <div className="hidden lg:block">
               <Suspense fallback={<NavFallback />}>
-                <AppNav />
+                <AppNav isAdmin={isAdmin} />
               </Suspense>
             </div>
 
@@ -71,7 +73,7 @@ export default async function AppLayout({ children, params }: Props) {
 
           <div className="pb-3 lg:hidden">
             <Suspense fallback={<NavFallback />}>
-              <AppNav />
+              <AppNav isAdmin={isAdmin} />
             </Suspense>
           </div>
         </div>

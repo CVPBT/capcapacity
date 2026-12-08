@@ -8,6 +8,7 @@ import ActivateCompany from "@/features/company/components/activate-company";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
 import DiscoverMatches from "@/features/matching/components/discover-matches";
 import { auth } from "@/server/auth";
+import { redirectWithoutOrganization } from "@/server/auth/redirects";
 import { getPrisma } from "@/server/db/client";
 import { hasActiveContract } from "@/server/modules/contracts/service";
 
@@ -43,7 +44,7 @@ async function MatchesContent({ locale }: { locale: string }) {
     });
 
     if (!organizations || organizations.length === 0) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session.user.email);
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;

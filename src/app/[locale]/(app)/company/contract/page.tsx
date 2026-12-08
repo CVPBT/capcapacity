@@ -1,7 +1,6 @@
 import { LockKeyhole } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +17,7 @@ import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { formatDate } from "@/features/deals/format";
 import { noIndexMetadata } from "@/lib/seo";
 import { auth } from "@/server/auth";
+import { redirectWithoutOrganization } from "@/server/auth/redirects";
 import { requireSession } from "@/server/auth/session";
 import { getPrisma } from "@/server/db/client";
 import {
@@ -79,7 +79,7 @@ export default async function CompanyContractPage({
     });
 
     if (!organizations || organizations.length === 0) {
-      redirect(`/${locale}/onboarding`);
+      redirectWithoutOrganization(locale, session.user.email);
     }
 
     return <ActivateCompany organizationId={organizations[0].id} />;
