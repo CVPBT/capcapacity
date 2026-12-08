@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ContractGate } from "@/features/contracts/components/contract-gate";
 import ListingDetail, {
   type ListingDetailData,
 } from "@/features/listings/components/listing-detail";
-import LockedListingDetail from "@/features/listings/components/locked-listing-detail";
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { requireSession } from "@/server/auth/session";
@@ -20,11 +20,6 @@ type Props = {
 const loadOffer = cache(async (id: string) => {
   const caller = await createCaller();
   return caller.offer.byId({ id });
-});
-
-const loadPublicOffer = cache(async (id: string) => {
-  const caller = await createCaller();
-  return caller.offer.publicById({ id });
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -50,13 +45,9 @@ async function OfferContent({ params }: Props) {
     : false;
 
   if (!hasContract) {
-    const offer = await loadPublicOffer(id);
-
-    if (!offer) {
-      notFound();
-    }
-
-    return <LockedListingDetail kind="offer" listing={offer} locale={locale} />;
+    // A página de detalhe é exclusiva de empresas com contrato ativo. Sem
+    // contrato não há sequer um resumo da listagem: só o gate de assinatura.
+    return <ContractGate returnTo={`/offers/${id}`} />;
   }
 
   const caller = await createCaller();

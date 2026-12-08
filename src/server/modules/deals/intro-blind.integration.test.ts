@@ -495,6 +495,11 @@ describe("perfil cego das introduções", () => {
       acknowledgeTerms: true,
     });
 
+    // O remetente já aprovou ao pedir; não pode aceitar o próprio pedido.
+    await expect(
+      senderCaller.intro.accept({ id: introduction.id }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
     const accepted = await receiverCaller.intro.accept({
       id: introduction.id,
     });

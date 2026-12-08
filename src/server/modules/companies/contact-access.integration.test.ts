@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { appRouter } from "@/server/api/root";
 import type { Context } from "@/server/api/trpc";
 import { getPrisma } from "@/server/db/client";
+import { canSeeCompanyWebsite } from "@/server/modules/companies/contact-access";
 import { acceptContract } from "@/server/modules/contracts/service";
 
 const db = getPrisma();
@@ -341,6 +342,34 @@ describe("website da empresa como canal de contacto", () => {
       kind: "need",
       expectedWebsite: null,
     });
+  });
+
+  it("esconde o website de quem não tem contrato mesmo com contactos revelados", async () => {
+    const noContract = await createOrganization("sem-contrato-revelada", {
+      contract: false,
+    });
+    await createIntroduction({
+      from: noContract,
+      to: target,
+      status: "ACCEPTED",
+      contactRevealedAt: new Date(),
+    });
+
+    const caller = callerFor(noContract);
+
+    expect(await canSeeCompanyWebsite(db, noContract.id, target.id)).toBe(
+      false,
+    );
+    await expectCompanyWebsite({
+      caller,
+      slug: target.slug,
+      expectedWebsite: null,
+    });
+
+    const offer = await caller.offer.publicById({ id: targetOfferId });
+    const need = await caller.need.publicById({ id: targetNeedId });
+
+    expect(JSON.stringify([offer, need])).not.toContain(targetWebsite);
   });
 
   it("mostra o website após introdução aceite com contactos revelados", async () => {

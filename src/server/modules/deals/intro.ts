@@ -1075,6 +1075,16 @@ export async function acceptIntroduction(args: {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
+  // O pedido do requerente é a primeira aprovação; só a empresa destinatária
+  // pode dar a segunda. Sem isto, o remetente conseguiria aceitar o próprio
+  // pedido e desbloquear contactos sem a contraparte concordar.
+  if (introduction.toOrganizationId !== organizationId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Só a empresa destinatária pode aceitar a introdução.",
+    });
+  }
+
   if (introduction.status !== "REQUESTED") {
     throw new TRPCError({
       code: "CONFLICT",
