@@ -320,13 +320,6 @@ describe("filtros server-side", () => {
       input: { kind: "offer", categoryId, region: regionA, limit: 50 },
     });
     expect(region.total).toBe(3);
-    expect(
-      region.items.every((item) =>
-        item.organization.identified
-          ? item.organization.profile?.region === regionA
-          : item.organization.blindProfile.region === regionA,
-      ),
-    ).toBe(true);
 
     const type = await searchListings({
       db,

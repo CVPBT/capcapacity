@@ -96,36 +96,15 @@ export type OrganizationSummary = {
   region: string | null;
 };
 
-/** Reputação pública agregada, sem qualquer identificador da organização. */
-export type BlindCompanyReputation = {
-  count: number;
-  published: boolean;
-  /** Null until the publication threshold is met. */
-  averageOverall: number | null;
-  dimensions: {
-    communication: number | null;
-    quality: number | null;
-    timeliness: number | null;
-  };
-};
-
 /**
- * Perfil mínimo de uma empresa antes de a identidade ser revelada. Nunca
- * inclui nome, slug, website, descrição nem localização exata.
+ * Perfil mínimo de uma empresa antes de a identidade ser revelada. Apenas
+ * país e certificações; nunca nome, slug, website, descrição, localização,
+ * setor, dimensão, antiguidade ou reputação.
  */
 export type BlindCompanyProfile = {
-  /** Raw key translated with `Company.sector*`. */
-  sector: string | null;
-  /** Raw key translated with `Company.size*`. */
-  companySize: string | null;
   /** ISO 3166-1 alpha-2 code (e.g. "PT"); null when unknown. */
   country: string | null;
   certifications: string[];
-  /** ISO timestamp of the organization creation. */
-  memberSince: string;
-  /** Accepted introductions where the organization is a party. */
-  acceptedContactsCount: number;
-  reputation: BlindCompanyReputation;
 };
 
 export type UserSummary = {

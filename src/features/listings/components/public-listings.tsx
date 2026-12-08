@@ -42,9 +42,6 @@ type MarketOrganization =
       id: string;
       identified: false;
       blindProfile: {
-        sector: string | null;
-        companySize: string | null;
-        region: string | null;
         country: string | null;
         certifications: string[];
       };
@@ -63,11 +60,6 @@ type ListingItem = {
     attributeDefinitions: AttributeDefinition[];
   };
   organization: MarketOrganization;
-  reputation: {
-    average: number | null;
-    count: number;
-    published: boolean;
-  };
 };
 
 type SortOption =

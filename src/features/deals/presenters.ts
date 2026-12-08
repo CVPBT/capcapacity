@@ -33,23 +33,9 @@ type ServerOrganization = {
 };
 
 export type ServerBlindCompanyProfile = {
-  sector: string | null;
-  companySize: string | null;
   /** ISO 3166-1 alpha-2 code; never the city or region. */
   country: string | null;
   certifications: string[];
-  memberSince: DateLike;
-  acceptedContactsCount: number;
-  reputation: {
-    count: number;
-    published: boolean;
-    averageOverall: number | null;
-    dimensions: {
-      communication: number | null;
-      quality: number | null;
-      timeliness: number | null;
-    };
-  };
 };
 
 export type ServerIntroduction = {
@@ -315,22 +301,8 @@ export function toBlindCompanyProfile(
   }
 
   return {
-    sector: profile.sector,
-    companySize: profile.companySize,
     country: profile.country,
     certifications: [...profile.certifications],
-    memberSince: iso(profile.memberSince),
-    acceptedContactsCount: profile.acceptedContactsCount,
-    reputation: {
-      count: profile.reputation.count,
-      published: profile.reputation.published,
-      averageOverall: profile.reputation.averageOverall,
-      dimensions: {
-        communication: profile.reputation.dimensions.communication,
-        quality: profile.reputation.dimensions.quality,
-        timeliness: profile.reputation.dimensions.timeliness,
-      },
-    },
   };
 }
 

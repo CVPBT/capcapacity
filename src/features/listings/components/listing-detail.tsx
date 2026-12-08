@@ -15,7 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { regionName } from "@/features/company/regions";
 import { MarketInterestCta } from "@/features/deals/components/market-interest-cta";
 import type { IntroRequestTarget } from "@/features/deals/types";
-import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import {
   MarketBlindCompany,
   type MarketBlindCompanyProfile,
@@ -78,11 +77,6 @@ export type ListingDetailData = {
     attributeDefinitions: AttributeDefinition[];
   };
   organization: MarketOrganization;
-  reputation: {
-    average: number | null;
-    count: number;
-    published: boolean;
-  };
 };
 
 export type SimilarListing = {
@@ -129,12 +123,12 @@ export default function ListingDetail({
     listing: { kind, id: listing.id, title: listing.title },
     organization: {
       id: company.id,
-      name: identifiedCompany?.name ?? "",
-      slug: identifiedCompany?.slug ?? "",
-      city: identifiedCompany?.profile?.city ?? null,
-      region:
-        identifiedCompany?.profile?.region ??
-        (company.identified ? null : company.blindProfile.region),
+      // A identidade da empresa nunca faz parte do mercado. O diálogo usa o
+      // rótulo cego quando o nome está vazio.
+      name: "",
+      slug: "",
+      city: null,
+      region: null,
     },
   };
   const published = new Intl.DateTimeFormat(
@@ -235,7 +229,6 @@ export default function ListingDetail({
             {!company.identified ? (
               <MarketBlindCompany
                 profile={company.blindProfile}
-                reputation={listing.reputation}
                 className="mt-5 max-w-xl"
               />
             ) : null}
@@ -292,7 +285,6 @@ export default function ListingDetail({
             {!company.identified ? (
               <MarketBlindCompany
                 profile={company.blindProfile}
-                reputation={listing.reputation}
                 className="border-t-0 pt-0"
               />
             ) : (
@@ -304,7 +296,6 @@ export default function ListingDetail({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-h3">{identifiedCompany?.name}</h3>
-                      <ListingReputation reputation={listing.reputation} />
                       {verified ? (
                         <Badge variant="success">
                           <ShieldCheck aria-hidden="true" className="size-3" />

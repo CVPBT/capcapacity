@@ -289,23 +289,14 @@ describe("perfil cego das introduções", () => {
       slug: receiver.slug,
     });
     expect(item?.counterpartBlind).toMatchObject({
-      sector: "cnc",
-      companySize: "small",
       country: "PT",
       certifications: ["ISO 9001", "AS9100"],
-      acceptedContactsCount: 0,
-      reputation: {
-        count: 0,
-        published: false,
-        averageOverall: null,
-        dimensions: {
-          communication: null,
-          quality: null,
-          timeliness: null,
-        },
-      },
     });
-    expect(item?.counterpartBlind?.memberSince).toEqual(sender.createdAt);
+    expect(item?.counterpartBlind).not.toHaveProperty("sector");
+    expect(item?.counterpartBlind).not.toHaveProperty("companySize");
+    expect(item?.counterpartBlind).not.toHaveProperty("memberSince");
+    expect(item?.counterpartBlind).not.toHaveProperty("acceptedContactsCount");
+    expect(item?.counterpartBlind).not.toHaveProperty("reputation");
     expect(item?.counterpartBlind).not.toHaveProperty("city");
     expect(item?.counterpartBlind).not.toHaveProperty("region");
     expect(item?.counterpartBlind).not.toHaveProperty("location");
@@ -337,8 +328,6 @@ describe("perfil cego das introduções", () => {
     expect(detail.fromOrganization).toEqual({ id: "", name: "", slug: "" });
     expect(detail.counterpart).toEqual({ id: "", name: "", slug: "" });
     expect(detail.counterpartBlind).toMatchObject({
-      sector: "cnc",
-      companySize: "small",
       country: "PT",
       certifications: ["ISO 9001", "AS9100"],
     });
@@ -395,7 +384,7 @@ describe("perfil cego das introduções", () => {
     ]);
   });
 
-  it("mantém a identidade real do alvo em pedidos enviados", async () => {
+  it("mantém o alvo cego em pedidos enviados até à aceitação", async () => {
     const sender = await createOrganization("enviado remetente", {
       name: "Remetente Conhecido Lda",
     });
@@ -427,37 +416,35 @@ describe("perfil cego das introduções", () => {
       name: sender.name,
       slug: sender.slug,
     });
-    expect(introduction.toOrganization).toMatchObject({
-      id: target.id,
-      name: target.name,
-      slug: target.slug,
+    expect(introduction.toOrganization).toEqual({
+      id: "",
+      name: "",
+      slug: "",
     });
-    expect(introduction.counterpart).toMatchObject({
-      id: target.id,
-      name: target.name,
-      slug: target.slug,
-    });
+    expect(introduction.counterpart).toEqual({ id: "", name: "", slug: "" });
+    expectNoSecret(JSON.stringify(introduction), [
+      target.id,
+      target.name,
+      target.slug,
+    ]);
 
     const list = await senderCaller.intro.list({ direction: "outbox" });
     const item = list.find((entry) => entry.id === introduction.id);
 
-    expect(item?.counterpartBlind).toBeNull();
-    expect(item?.counterpart).toMatchObject({
-      id: target.id,
-      name: target.name,
-      slug: target.slug,
-    });
+    expect(item?.counterpartBlind).not.toBeNull();
+    expect(item?.counterpart).toEqual({ id: "", name: "", slug: "" });
 
     const detail = await senderCaller.intro.get({
       id: introduction.id,
     });
 
-    expect(detail.counterpartBlind).toBeNull();
-    expect(detail.counterpart).toMatchObject({
-      id: target.id,
-      name: target.name,
-      slug: target.slug,
-    });
+    expect(detail.counterpartBlind).not.toBeNull();
+    expect(detail.counterpart).toEqual({ id: "", name: "", slug: "" });
+    expectNoSecret(JSON.stringify(detail), [
+      target.id,
+      target.name,
+      target.slug,
+    ]);
   });
 
   it("revela ambas as identidades e os contactos depois da aceitação", async () => {
@@ -547,169 +534,5 @@ describe("perfil cego das introduções", () => {
       email: "rui@example.com",
       phone: null,
     });
-  });
-
-  it("conta apenas introduções aceites nos contactos da plataforma", async () => {
-    const sender = await createOrganization("contactos remetente", {
-      name: "Empresa com Histórico Lda",
-    });
-    const viewer = await createOrganization("contactos recetora");
-    const acceptedFromOne = await createOrganization("contactos aceite 1");
-    const acceptedFromTwo = await createOrganization("contactos aceite 2");
-    const acceptedTo = await createOrganization("contactos aceite 3");
-    const historyOffer = await createOffer({
-      organizationId: sender.id,
-      title: "Oferta do histórico de contactos",
-    });
-
-    await createIntroductionRecord({
-      from: sender,
-      to: acceptedFromOne,
-      status: "ACCEPTED",
-      offerId: historyOffer.id,
-    });
-    await createIntroductionRecord({
-      from: sender,
-      to: acceptedFromTwo,
-      status: "ACCEPTED",
-      offerId: historyOffer.id,
-    });
-    await createIntroductionRecord({
-      from: acceptedTo,
-      to: sender,
-      status: "ACCEPTED",
-      offerId: historyOffer.id,
-    });
-    await createIntroductionRecord({
-      from: sender,
-      to: viewer,
-      status: "DECLINED",
-      offerId: historyOffer.id,
-    });
-    await createIntroductionRecord({
-      from: sender,
-      to: viewer,
-      status: "REQUESTED",
-      offerId: historyOffer.id,
-    });
-    const pending = await createIntroductionRecord({
-      from: sender,
-      to: viewer,
-      status: "REQUESTED",
-      offerId: historyOffer.id,
-    });
-
-    const viewerCaller = callerFor(viewer);
-    const detail = await viewerCaller.intro.get({ id: pending.id });
-
-    expect(detail.counterpartBlind?.acceptedContactsCount).toBe(3);
-  });
-
-  it("publica a reputação apenas a partir do terceiro feedback", async () => {
-    const sender = await createOrganization("reputação remetente", {
-      name: "Empresa Avaliada Lda",
-    });
-    const viewer = await createOrganization("reputação recetora");
-    const authorOne = await createOrganization("reputação autora 1");
-    const authorTwo = await createOrganization("reputação autora 2");
-    const authorThree = await createOrganization("reputação autora 3");
-    const reputationOffer = await createOffer({
-      organizationId: sender.id,
-      title: "Oferta avaliada",
-    });
-
-    const first = await createIntroductionRecord({
-      from: authorOne,
-      to: sender,
-      status: "ACCEPTED",
-      offerId: reputationOffer.id,
-    });
-    const second = await createIntroductionRecord({
-      from: authorTwo,
-      to: sender,
-      status: "ACCEPTED",
-      offerId: reputationOffer.id,
-    });
-    const third = await createIntroductionRecord({
-      from: authorThree,
-      to: sender,
-      status: "ACCEPTED",
-      offerId: reputationOffer.id,
-    });
-    const pending = await createIntroductionRecord({
-      from: sender,
-      to: viewer,
-      status: "REQUESTED",
-      offerId: reputationOffer.id,
-    });
-
-    async function addFeedback(args: {
-      introductionId: string;
-      authorOrganizationId: string;
-      overall: number;
-      communication?: number;
-      quality?: number;
-    }) {
-      await db.opportunityFeedback.create({
-        data: {
-          introductionId: args.introductionId,
-          authorOrganizationId: args.authorOrganizationId,
-          subjectOrganizationId: sender.id,
-          overall: args.overall,
-          communication: args.communication ?? null,
-          quality: args.quality ?? null,
-          timeliness: null,
-        },
-      });
-    }
-
-    await addFeedback({
-      introductionId: first.id,
-      authorOrganizationId: authorOne.id,
-      overall: 4,
-      communication: 3,
-      quality: 5,
-    });
-    await addFeedback({
-      introductionId: second.id,
-      authorOrganizationId: authorTwo.id,
-      overall: 2,
-      quality: 4,
-    });
-
-    const viewerCaller = callerFor(viewer);
-    const belowThreshold = await viewerCaller.intro.get({ id: pending.id });
-
-    expect(belowThreshold.counterpartBlind?.reputation).toEqual({
-      count: 2,
-      published: false,
-      averageOverall: null,
-      dimensions: {
-        communication: null,
-        quality: null,
-        timeliness: null,
-      },
-    });
-
-    await addFeedback({
-      introductionId: third.id,
-      authorOrganizationId: authorThree.id,
-      overall: 5,
-      communication: 5,
-    });
-
-    const published = await viewerCaller.intro.get({ id: pending.id });
-
-    expect(published.counterpartBlind?.reputation).toEqual({
-      count: 3,
-      published: true,
-      averageOverall: 3.7,
-      dimensions: {
-        communication: 4,
-        quality: 4.5,
-        timeliness: null,
-      },
-    });
-    expect(published.counterpartBlind?.acceptedContactsCount).toBe(3);
   });
 });

@@ -7,10 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ReportDealForm } from "@/features/commissions/components/report-deal-form";
 import { regionName } from "@/features/company/regions";
-import {
-  BlindCompanyProfile,
-  blindCompanyLabelKey,
-} from "@/features/deals/components/blind-company-profile";
+import { BlindCompanyProfile } from "@/features/deals/components/blind-company-profile";
 import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, initials } from "@/features/deals/format";
@@ -56,7 +53,7 @@ function IntroCard({
 }: Props) {
   const t = useTranslations("Deals");
   const tIntroductions = useTranslations("Deals.introductions");
-  const tBlind = useTranslations("Deals.blindProfile");
+  const tPublic = useTranslations("Public");
   const tFeedback = useTranslations("Feedback");
   const locale = useLocale();
   const titleId = useId();
@@ -69,14 +66,12 @@ function IntroCard({
   const counterpart = isViewerFrom
     ? introduction.toOrganization
     : introduction.fromOrganization;
-  // Received requests stay blind until accepted. Sent requests and accepted
-  // introductions already know the counterpart identity.
-  const isBlind =
-    introduction.direction === "inbox" && introduction.status !== "accepted";
+  // A contraparte fica cega em ambas as direções até à aceitação. O pedido
+  // enviado conta como a aprovação do requerente; a identidade só aparece
+  // quando o destinatário aceita.
+  const isBlind = introduction.status !== "accepted";
   const counterpartName = isBlind
-    ? tBlind(
-        blindCompanyLabelKey(introduction.counterpartBlind?.sector ?? null),
-      )
+    ? tPublic("blindCompanyLabel")
     : counterpart.name;
   const fromOrganizationName =
     isBlind && !isViewerFrom

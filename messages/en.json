@@ -523,7 +523,7 @@
     "sector": "Sector",
     "size": "Size",
     "blindCompanyLabel": "Company not identified",
-    "blindCompanyBody": "The company identity is revealed with an active contract."
+    "blindCompanyBody": "The company identity is only revealed after both companies accept an introduction."
   },
   "Footer": {
     "tagline": "B2B platform for sharing industrial capacity.",
@@ -910,7 +910,7 @@
       "termsAcceptedBy": "{organization} accepted the terms",
       "termsPendingBy": "{organization} has not accepted yet",
       "contactHiddenTitle": "Contacts protected",
-      "contactHiddenBody": "Contacts are revealed only after the other company accepts the interest message.",
+      "contactHiddenBody": "Contacts are revealed only after the other company accepts the interest message and both companies have an active contract.",
       "contactRevealedTitle": "Contacts revealed",
       "contactRevealedOn": "Revealed {date}",
       "contactLoading": "Loading contacts…",

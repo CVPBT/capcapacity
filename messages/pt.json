@@ -523,7 +523,7 @@
     "sector": "Setor",
     "size": "Dimensão",
     "blindCompanyLabel": "Empresa por identificar",
-    "blindCompanyBody": "A identidade da empresa é revelada com um contrato ativo."
+    "blindCompanyBody": "A identidade da empresa só é revelada depois de uma introdução aceite pelas duas empresas."
   },
   "Footer": {
     "tagline": "Plataforma B2B para partilha de capacidade industrial.",
@@ -910,7 +910,7 @@
       "termsAcceptedBy": "{organization} aceitou os termos",
       "termsPendingBy": "{organization} ainda não aceitou",
       "contactHiddenTitle": "Contactos protegidos",
-      "contactHiddenBody": "Os contactos só são revelados depois de a outra empresa aceitar a mensagem de interesse.",
+      "contactHiddenBody": "Os contactos só são revelados depois de a outra empresa aceitar a mensagem de interesse e de ambas as empresas terem contrato ativo.",
       "contactRevealedTitle": "Contactos revelados",
       "contactRevealedOn": "Revelados a {date}",
       "contactLoading": "A carregar contactos…",

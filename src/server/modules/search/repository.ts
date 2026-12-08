@@ -4,13 +4,7 @@ import {
   type MarketOrganizationRow,
   marketOrganizationSelect,
   toMarketOrganization,
-  viewerHasMarketIdentityAccess,
 } from "@/server/modules/companies/market-profile";
-import {
-  getCompanyFeedbackSummaries,
-  type PublicReputation,
-  toPublicReputation,
-} from "@/server/modules/feedback/service";
 import type { ParsedSearchQuery } from "./query";
 import { capacityValueSql, filterClause } from "./sql-filters";
 import {
@@ -65,7 +59,6 @@ function toItem(
   kind: SearchKind,
   row: ListingRow,
   organization: MarketOrganization,
-  reputation: PublicReputation,
 ): SearchListingItem {
   return {
     kind,
@@ -75,7 +68,6 @@ function toItem(
     attributes: row.attributes,
     category: row.category,
     organization,
-    reputation,
   };
 }
 
@@ -83,7 +75,6 @@ async function hydrate(
   db: Db,
   kind: SearchKind,
   ids: string[],
-  viewerOrganizationId?: string | null,
 ): Promise<SearchListingItem[]> {
   if (ids.length === 0) {
     return [];
@@ -104,25 +95,11 @@ async function hydrate(
   // rebentar o mercado; são omitidos da projeção pública.
   const visible = rows.filter((row) => row.organization !== null);
   const byId = new Map(visible.map((row) => [row.id, row]));
-  const [summaries, identify] = await Promise.all([
-    getCompanyFeedbackSummaries(
-      db,
-      visible.map((row) => row.organization.id),
-    ),
-    viewerHasMarketIdentityAccess(db, viewerOrganizationId),
-  ]);
 
   return ids
     .map((id) => byId.get(id))
     .filter((row): row is NonNullable<typeof row> => row !== undefined)
-    .map((row) =>
-      toItem(
-        kind,
-        row,
-        toMarketOrganization(row.organization, { identify }),
-        toPublicReputation(summaries.get(row.organization.id)),
-      ),
-    );
+    .map((row) => toItem(kind, row, toMarketOrganization(row.organization)));
 }
 
 function tableFor(kind: SearchKind): Prisma.Sql {
@@ -183,7 +160,7 @@ export function hydrateListingsByIds(args: {
   ids: string[];
   viewerOrganizationId?: string | null;
 }): Promise<SearchListingItem[]> {
-  return hydrate(args.db, args.kind, args.ids, args.viewerOrganizationId);
+  return hydrate(args.db, args.kind, args.ids);
 }
 
 async function countBrowseListings(args: {
@@ -238,7 +215,7 @@ export async function browseListings(args: {
 
   const hasMore = rows.length > limit;
   const ids = rows.slice(0, limit).map((row) => row.id);
-  const items = await hydrate(db, kind, ids, args.viewerOrganizationId);
+  const items = await hydrate(db, kind, ids);
 
   return { items, hasMore, total };
 }
@@ -353,7 +330,7 @@ export async function searchListings(args: {
 
   const hasMore = rows.length > limit;
   const ids = rows.slice(0, limit).map((row) => row.id);
-  const items = await hydrate(db, kind, ids, args.viewerOrganizationId);
+  const items = await hydrate(db, kind, ids);
 
   return { items, hasMore, total };
 }

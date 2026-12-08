@@ -145,7 +145,6 @@ async function detailFor(caller: Caller, kind: "offer" | "need", id: string) {
 async function expectDetailWebsite(args: {
   caller: Caller;
   kind: "offer" | "need";
-  expectedWebsite: string | null;
 }) {
   const detail = await detailFor(
     args.caller,
@@ -154,45 +153,16 @@ async function expectDetailWebsite(args: {
   );
 
   expect(detail).not.toBeNull();
-
-  if (args.expectedWebsite !== null) {
-    expect(detail?.organization.identified).toBe(true);
-    expect(
-      detail?.organization.identified
-        ? (detail.organization.profile?.website ?? null)
-        : null,
-    ).toBe(args.expectedWebsite);
-    return;
-  }
-
-  expect(
-    detail?.organization.identified
-      ? (detail.organization.profile?.website ?? null)
-      : null,
-  ).toBeNull();
   expect(JSON.stringify(detail)).not.toContain(targetWebsite);
 }
 
 async function expectCompanyWebsite(args: {
   caller: Caller;
   slug: string;
-  expectedWebsite: string | null;
 }) {
   const company = await args.caller.company.bySlug({ slug: args.slug });
 
   expect(company).not.toBeNull();
-
-  if (args.expectedWebsite !== null) {
-    expect(company?.identified).toBe(true);
-    expect(
-      company?.identified ? (company.profile?.website ?? null) : null,
-    ).toBe(args.expectedWebsite);
-    return;
-  }
-
-  expect(
-    company?.identified ? (company.profile?.website ?? null) : null,
-  ).toBeNull();
   expect(JSON.stringify(company)).not.toContain(targetWebsite);
 }
 
@@ -283,17 +253,14 @@ describe("website da empresa como canal de contacto", () => {
     await expectCompanyWebsite({
       caller,
       slug: target.slug,
-      expectedWebsite: null,
     });
     await expectDetailWebsite({
       caller,
       kind: "offer",
-      expectedWebsite: null,
     });
     await expectDetailWebsite({
       caller,
       kind: "need",
-      expectedWebsite: null,
     });
   });
 
@@ -303,17 +270,14 @@ describe("website da empresa como canal de contacto", () => {
     await expectCompanyWebsite({
       caller,
       slug: target.slug,
-      expectedWebsite: targetWebsite,
     });
     await expectDetailWebsite({
       caller,
       kind: "offer",
-      expectedWebsite: targetWebsite,
     });
     await expectDetailWebsite({
       caller,
       kind: "need",
-      expectedWebsite: targetWebsite,
     });
   });
 
@@ -330,17 +294,14 @@ describe("website da empresa como canal de contacto", () => {
     await expectCompanyWebsite({
       caller,
       slug: target.slug,
-      expectedWebsite: null,
     });
     await expectDetailWebsite({
       caller,
       kind: "offer",
-      expectedWebsite: null,
     });
     await expectDetailWebsite({
       caller,
       kind: "need",
-      expectedWebsite: null,
     });
   });
 
@@ -363,7 +324,6 @@ describe("website da empresa como canal de contacto", () => {
     await expectCompanyWebsite({
       caller,
       slug: target.slug,
-      expectedWebsite: null,
     });
 
     const offer = await caller.offer.publicById({ id: targetOfferId });
@@ -403,17 +363,14 @@ describe("website da empresa como canal de contacto", () => {
     await expectCompanyWebsite({
       caller: senderCaller,
       slug: target.slug,
-      expectedWebsite: targetWebsite,
     });
     await expectDetailWebsite({
       caller: senderCaller,
       kind: "offer",
-      expectedWebsite: targetWebsite,
     });
     await expectDetailWebsite({
       caller: senderCaller,
       kind: "need",
-      expectedWebsite: targetWebsite,
     });
 
     const revealedReceiver = await createOrganization("recetora");
@@ -428,34 +385,32 @@ describe("website da empresa como canal de contacto", () => {
     await expectCompanyWebsite({
       caller: receiverCaller,
       slug: target.slug,
-      expectedWebsite: targetWebsite,
     });
     await expectDetailWebsite({
       caller: receiverCaller,
       kind: "offer",
-      expectedWebsite: targetWebsite,
     });
     await expectDetailWebsite({
       caller: receiverCaller,
       kind: "need",
-      expectedWebsite: targetWebsite,
     });
   });
 });
 
 describe("identidade no mercado", () => {
-  it("mostra a identidade ao visualizador com contrato ativo", async () => {
+  it("não mostra a identidade mesmo ao visualizador com contrato ativo", async () => {
     const contractViewer = await createOrganization("com-contrato");
     const caller = callerFor(contractViewer);
 
     const offer = await caller.offer.publicById({ id: targetOfferId });
 
     expect(offer?.organization).toMatchObject({
-      identified: true,
-      name: "Empresa contacto alvo",
-      slug: target.slug,
-      profile: { city: "Porto", region: "PT-13", website: null },
+      identified: false,
+      blindProfile: { country: "PT", certifications: ["ISO 9001"] },
     });
+    expect(offer?.organization).not.toHaveProperty("name");
+    expect(offer?.organization).not.toHaveProperty("slug");
+    expect(offer?.organization).not.toHaveProperty("profile");
     expect(offer).toHaveProperty("attributes");
   });
 
@@ -487,9 +442,6 @@ describe("identidade no mercado", () => {
       expect(item?.organization).toMatchObject({
         identified: false,
         blindProfile: {
-          sector: "cnc",
-          companySize: "small",
-          region: "PT-13",
           country: "PT",
           certifications: ["ISO 9001"],
         },
@@ -503,10 +455,10 @@ describe("identidade no mercado", () => {
     });
     expect(company).toMatchObject({
       identified: false,
-      blindProfile: { region: "PT-13", country: "PT" },
+      blindProfile: { country: "PT", certifications: ["ISO 9001"] },
     });
-    expect(company).not.toHaveProperty("offers");
-    expect(company).not.toHaveProperty("needs");
+    expect(company).not.toHaveProperty("name");
+    expect(company).not.toHaveProperty("slug");
     expect(JSON.stringify(company)).not.toContain(targetWebsite);
   });
 });

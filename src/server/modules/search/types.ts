@@ -8,7 +8,6 @@
  */
 
 import type { MarketOrganization } from "@/server/modules/companies/market-profile";
-import type { PublicReputation } from "@/server/modules/feedback/service";
 
 export const SEARCH_KINDS = ["offer", "need"] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
@@ -68,8 +67,6 @@ export type SearchListingItem = {
     attributeDefinitions: SearchAttributeDefinition[];
   };
   organization: MarketOrganization;
-  /** Agregado público; nunca inclui autores, comentários ou avaliações. */
-  reputation: PublicReputation;
 };
 
 export type SearchFacetValue = {

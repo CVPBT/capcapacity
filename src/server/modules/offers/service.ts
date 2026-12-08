@@ -11,18 +11,11 @@ import {
   AttributeValidationError,
   validateAttributes,
 } from "@/server/modules/categories/attributes";
-import { canSeeCompanyWebsite } from "@/server/modules/companies/contact-access";
 import {
   marketOrganizationSelect,
   toMarketOrganization,
-  viewerHasMarketIdentityAccess,
 } from "@/server/modules/companies/market-profile";
 import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
-import {
-  getCompanyFeedbackSummaries,
-  type PublicReputation,
-  toPublicReputation,
-} from "@/server/modules/feedback/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -72,13 +65,11 @@ type PublicOfferRow = Prisma.OfferGetPayload<{
 export type PublicOffer = Omit<PublicOfferRow, "organization"> & {
   kind: "offer";
   organization: ReturnType<typeof toMarketOrganization>;
-  reputation: PublicReputation;
 };
 
 function toPublicOffer(
   row: PublicOfferRow,
   organization: ReturnType<typeof toMarketOrganization>,
-  reputation: PublicReputation,
 ): PublicOffer {
   return {
     kind: "offer",
@@ -88,7 +79,6 @@ function toPublicOffer(
     attributes: row.attributes,
     category: row.category,
     organization,
-    reputation,
   };
 }
 
@@ -360,35 +350,21 @@ export async function listPublicOffers(args: {
 }) {
   const { db, categoryId, cursor, limit } = args;
 
-  const [items, identify] = await Promise.all([
-    db.offer.findMany({
-      where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
-      select: publicListingSelect,
-      orderBy: [
-        { publishedAt: { sort: "desc", nulls: "last" } },
-        { id: "asc" },
-      ],
-      take: limit + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    }),
-    viewerHasMarketIdentityAccess(db, args.viewerOrganizationId),
-  ]);
+  const items = await db.offer.findMany({
+    where: { status: "ACTIVE", ...(categoryId ? { categoryId } : {}) },
+    select: publicListingSelect,
+    orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
 
   const visible = items.filter((item) => item.organization !== null);
   const next = visible.length > limit ? visible[limit] : undefined;
   const page = visible.slice(0, limit);
-  const summaries = await getCompanyFeedbackSummaries(
-    db,
-    page.map((item) => item.organization.id),
-  );
 
   return {
     items: page.map((item) =>
-      toPublicOffer(
-        item,
-        toMarketOrganization(item.organization, { identify }),
-        toPublicReputation(summaries.get(item.organization.id)),
-      ),
+      toPublicOffer(item, toMarketOrganization(item.organization)),
     ),
     nextCursor: next?.id ?? null,
   };
@@ -408,21 +384,7 @@ export async function getPublicOfferById(args: {
     return null;
   }
 
-  const [summaries, identify, canSeeWebsite] = await Promise.all([
-    getCompanyFeedbackSummaries(args.db, [offer.organization.id]),
-    viewerHasMarketIdentityAccess(args.db, args.viewerOrganizationId),
-    canSeeCompanyWebsite(
-      args.db,
-      args.viewerOrganizationId,
-      offer.organization.id,
-    ),
-  ]);
-
-  return toPublicOffer(
-    offer,
-    toMarketOrganization(offer.organization, { identify, canSeeWebsite }),
-    toPublicReputation(summaries.get(offer.organization.id)),
-  );
+  return toPublicOffer(offer, toMarketOrganization(offer.organization));
 }
 
 export async function getOfferById(args: {
@@ -456,23 +418,9 @@ export async function getOfferById(args: {
     return null;
   }
 
-  const [summaries, identify, canSeeWebsite] = await Promise.all([
-    getCompanyFeedbackSummaries(args.db, [offer.organization.id]),
-    viewerHasMarketIdentityAccess(args.db, args.viewerOrganizationId),
-    canSeeCompanyWebsite(
-      args.db,
-      args.viewerOrganizationId,
-      offer.organization.id,
-    ),
-  ]);
-
   return {
     ...offer,
-    organization: toMarketOrganization(offer.organization, {
-      identify,
-      canSeeWebsite,
-    }),
-    reputation: toPublicReputation(summaries.get(offer.organization.id)),
+    organization: toMarketOrganization(offer.organization),
   };
 }
 

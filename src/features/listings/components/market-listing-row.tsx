@@ -4,7 +4,6 @@ import { ArrowUpRight, MapPin, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { regionName } from "@/features/company/regions";
-import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import {
   MarketBlindCompany,
   type MarketBlindCompanyProfile,
@@ -31,11 +30,6 @@ type ListingRowItem = {
   title: string;
   category: { name: string };
   organization: MarketOrganization;
-  reputation: {
-    average: number | null;
-    count: number;
-    published: boolean;
-  };
 };
 
 type AttributeChip = {
@@ -129,7 +123,6 @@ export function MarketListingRow({
                   <span className="truncate text-sm font-medium">
                     {org.name}
                   </span>
-                  <ListingReputation reputation={item.reputation} />
                 </span>
                 {cityRegion ? (
                   <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
@@ -145,11 +138,7 @@ export function MarketListingRow({
               </span>
             </Link>
           ) : (
-            <MarketBlindCompany
-              profile={org.blindProfile}
-              reputation={item.reputation}
-              className="w-full"
-            />
+            <MarketBlindCompany profile={org.blindProfile} className="w-full" />
           )}
 
           <Link

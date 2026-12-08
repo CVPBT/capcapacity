@@ -491,20 +491,12 @@ describe("leitura reservada a utilizadores autenticados", () => {
     expect(detail?.id).toBe(ids.frio1);
     expect(detail?.description).toBe("Armazenagem a -18 °C para congelados.");
     expect(detail?.attributes).toEqual({ capacity: 100 });
-    expect(detail?.reputation).toEqual({
-      average: null,
-      count: 0,
-      published: false,
-    });
     expect(needs.items.length).toBeGreaterThan(0);
     expect(needDetail?.id).toBe(ids.needActive);
-    expect(needDetail?.reputation).toEqual({
-      average: null,
-      count: 0,
-      published: false,
-    });
     expect(company?.id).toBe(organizationId);
-    expect(company?.identified).toBe(true);
+    expect(company?.identified).toBe(false);
+    expect(company).not.toHaveProperty("name");
+    expect(company).not.toHaveProperty("slug");
 
     const payload = JSON.stringify({
       search,
@@ -582,9 +574,6 @@ describe("detalhe completo exige contrato ativo", () => {
       organization: {
         identified: false,
         blindProfile: {
-          sector: null,
-          companySize: null,
-          region: "PT-03",
           country: null,
           certifications: [],
         },
@@ -628,116 +617,5 @@ describe("detalhe completo exige contrato ativo", () => {
     expect(payload).not.toContain('"website"');
     expect(payload).toContain('"attributes"');
     expect(payload).toContain('"capacity":100');
-  });
-});
-
-describe("reputação nas listagens públicas", () => {
-  it("publica o agregado após 3 avaliações e esconde a média abaixo do limite", async () => {
-    const authorOffer = await db.offer.create({
-      data: {
-        organizationId: otherOrganizationId,
-        categoryId,
-        title: `Oferta de avaliação ${randomUUID()}`,
-      },
-      select: { id: true },
-    });
-
-    async function review(overall: number, comment: string) {
-      const introduction = await db.introduction.create({
-        data: {
-          offerId: ids.frio1,
-          requesterListingId: authorOffer.id,
-          fromOrganizationId: otherOrganizationId,
-          toOrganizationId: organizationId,
-          requestedByUserId: noContractUserId,
-          status: "ACCEPTED",
-          contactRevealedAt: new Date(),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        },
-        select: { id: true },
-      });
-
-      await db.opportunityFeedback.create({
-        data: {
-          introductionId: introduction.id,
-          authorOrganizationId: otherOrganizationId,
-          subjectOrganizationId: organizationId,
-          overall,
-          comment,
-        },
-      });
-    }
-
-    await review(5, "Comentário privado um.");
-    await review(3, "Comentário privado dois.");
-
-    const below = await searchListings({
-      db,
-      input: { kind: "offer", q: "Câmara frigorífica 200 paletes", limit: 20 },
-    });
-    const belowItem = below.items.find((item) => item.id === ids.frio1);
-    const caller = appRouter.createCaller(
-      organizationContext({
-        organizationId,
-        userId: contractUserId,
-      }),
-    );
-    const publicBelow = await caller.offer.publicById({ id: ids.frio1 });
-
-    expect(belowItem?.organization.id).toBe(organizationId);
-    expect(belowItem?.reputation).toEqual({
-      average: null,
-      count: 2,
-      published: false,
-    });
-    expect(publicBelow?.reputation).toEqual({
-      average: null,
-      count: 2,
-      published: false,
-    });
-
-    await review(4, "Comentário privado três.");
-
-    const published = await searchListings({
-      db,
-      input: { kind: "offer", q: "Câmara frigorífica 200 paletes", limit: 20 },
-    });
-    const publishedItem = published.items.find((item) => item.id === ids.frio1);
-    const expected = { average: 4, count: 3, published: true };
-
-    expect(publishedItem?.reputation).toEqual(expected);
-
-    const list = await caller.offer.listPublic({ categoryId, limit: 50 });
-    const publicDetail = await caller.offer.publicById({ id: ids.frio1 });
-    const fullDetail = await caller.offer.byId({ id: ids.frio1 });
-    const needs = await caller.need.listPublic({
-      categoryId: needCategoryId,
-      limit: 50,
-    });
-    const needDetail = await caller.need.byId({ id: ids.needActive });
-
-    expect(
-      list.items.find((item) => item.id === ids.frio1)?.reputation,
-    ).toEqual(expected);
-    expect(publicDetail?.reputation).toEqual(expected);
-    expect(fullDetail?.reputation).toEqual(expected);
-    expect(
-      needs.items.find((item) => item.id === ids.needActive)?.reputation,
-    ).toEqual(expected);
-    expect(needDetail?.reputation).toEqual(expected);
-
-    const payload = JSON.stringify({
-      published,
-      list,
-      publicDetail,
-      fullDetail,
-    });
-
-    expect(payload).not.toContain(otherOrganizationId);
-    expect(payload).not.toContain(noContractUserId);
-    expect(payload).not.toContain("Comentário privado");
-    expect(payload).not.toContain("authorOrganizationId");
-    expect(payload).not.toContain('"comment"');
-    expect(payload).not.toContain('"reviews"');
   });
 });

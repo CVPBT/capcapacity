@@ -172,10 +172,12 @@ describe("contactos nas correspondências", () => {
 
     expect(pairA).toBeDefined();
     expect(pairA?.contact).toBeNull();
+    expect(pairA?.counterpart.organization).not.toHaveProperty("name");
+    expect(pairA?.counterpart.organization).not.toHaveProperty("slug");
     expect(pairA?.counterpart.organization).not.toHaveProperty("metadata");
     expect(pairA?.counterpart.organization).not.toHaveProperty("profile");
-    expect(pairA?.counterpart.organization.city).toBe("Porto");
-    expect(pairA?.counterpart.organization.region).toBe("PT-13");
+    expect(pairA?.counterpart.organization).not.toHaveProperty("city");
+    expect(pairA?.counterpart.organization).not.toHaveProperty("region");
     expect(JSON.stringify(matchesA)).not.toContain("b@example.com");
 
     const matchesB = await listMatches({
@@ -190,8 +192,10 @@ describe("contactos nas correspondências", () => {
     expect(pairB).toBeDefined();
     expect(pairB?.contact).toBeNull();
     expect(JSON.stringify(matchesB)).not.toContain("a@example.com");
-    expect(pairB?.counterpart.organization.city).toBeNull();
-    expect(pairB?.counterpart.organization.region).toBeNull();
+    expect(pairB?.counterpart.organization).not.toHaveProperty("name");
+    expect(pairB?.counterpart.organization).not.toHaveProperty("slug");
+    expect(pairB?.counterpart.organization).not.toHaveProperty("city");
+    expect(pairB?.counterpart.organization).not.toHaveProperty("region");
   });
 
   it("não expõe contactos a empresas sem publicações no par", async () => {

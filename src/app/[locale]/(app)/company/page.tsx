@@ -174,7 +174,6 @@ async function DashboardContent({ params }: Props) {
                         </Link>
                       </p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {match.counterpart.organization.name} ·{" "}
                         {match.counterpart.category.name}
                       </p>
                     </div>

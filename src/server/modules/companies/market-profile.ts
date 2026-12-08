@@ -1,15 +1,8 @@
-import type { PrismaClient } from "@/generated/prisma/client";
-import { hasActiveContract } from "@/server/modules/contracts/service";
-
 /**
- * Market identity is contract-gated: a viewer with an active platform
- * contract sees the real company, everyone else sees a blind profile with
- * sector, size, region, country and certifications. Attribute values and the
- * listing itself stay visible to both.
- *
- * The website is stricter than identity: it remains gated by an accepted
- * introduction with revealed contacts (see `canSeeCompanyWebsite`), even for
- * contract holders.
+ * Public market projection. Company identity is never part of the market
+ * payload: viewers only see the country and certifications of the company.
+ * The real identity is revealed exclusively in an accepted introduction
+ * between the two companies.
  */
 export type MarketCompanyProfile = {
   description: string | null;
@@ -19,9 +12,6 @@ export type MarketCompanyProfile = {
 };
 
 export type MarketCompanyBlindProfile = {
-  sector: string | null;
-  companySize: string | null;
-  region: string | null;
   country: string | null;
   certifications: string[];
 };
@@ -66,21 +56,6 @@ export const marketOrganizationSelect = {
   },
 } as const;
 
-const BLIND_SECTORS = new Set(["cnc", "storage", "equipment", "other"]);
-
-const COMPANY_SIZE_ALIASES = new Map<string, string>([
-  ["micro", "micro"],
-  ["small", "small"],
-  ["medium", "medium"],
-  ["large", "large"],
-  ["enterprise", "enterprise"],
-  ["1-10", "micro"],
-  ["11-50", "small"],
-  ["51-200", "medium"],
-  ["201-500", "large"],
-  ["500+", "enterprise"],
-]);
-
 function parseMetadata(value: string | null): Record<string, unknown> {
   if (!value) {
     return {};
@@ -97,28 +72,6 @@ function parseMetadata(value: string | null): Record<string, unknown> {
   }
 
   return {};
-}
-
-function normalizeSector(value: unknown): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const sector = value.trim().toLowerCase();
-  return BLIND_SECTORS.has(sector) ? sector : null;
-}
-
-function normalizeCompanySize(value: unknown): string | null {
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const size = value
-    .trim()
-    .toLowerCase()
-    .replace(/[\u2013\u2014]/g, "-");
-
-  return COMPANY_SIZE_ALIASES.get(size) ?? null;
 }
 
 function normalizeCountry(value: unknown): string | null {
@@ -147,51 +100,17 @@ function blindProfile(row: MarketOrganizationRow): MarketCompanyBlindProfile {
   const metadata = parseMetadata(row.metadata);
 
   return {
-    sector: normalizeSector(metadata.sector),
-    companySize: normalizeCompanySize(metadata.companySize),
-    region: row.profile?.region ?? null,
     country: normalizeCountry(metadata.country),
     certifications: normalizeCertifications(metadata.certifications),
   };
 }
 
-/** Whether the viewer's active organization can see market identities. */
-export async function viewerHasMarketIdentityAccess(
-  db: PrismaClient,
-  viewerOrganizationId: string | null | undefined,
-): Promise<boolean> {
-  if (!viewerOrganizationId) {
-    return false;
-  }
-
-  return hasActiveContract(db, viewerOrganizationId);
-}
-
 export function toMarketOrganization(
   row: MarketOrganizationRow,
-  options: { identify: boolean; canSeeWebsite?: boolean },
 ): MarketOrganization {
-  if (!options.identify) {
-    return {
-      id: row.id,
-      identified: false,
-      blindProfile: blindProfile(row),
-    };
-  }
-
   return {
     id: row.id,
-    identified: true,
-    name: row.name,
-    slug: row.slug,
-    profile: row.profile
-      ? {
-          description: row.profile.description,
-          website: options.canSeeWebsite ? row.profile.website : null,
-          city: row.profile.city,
-          region: row.profile.region,
-        }
-      : null,
-    blindProfile: null,
+    identified: false,
+    blindProfile: blindProfile(row),
   };
 }

@@ -14,7 +14,6 @@ import {
   FileText,
   Filter,
   Mail,
-  MapPin,
   Phone,
   Radar,
   Star,
@@ -30,7 +29,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { regionName } from "@/features/company/regions";
+import { countryName } from "@/features/company/countries";
 import { RequestIntroductionCta } from "@/features/deals/components/request-introduction-cta";
 import { formatAttributeValue } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
@@ -60,10 +59,8 @@ type MatchItem = {
     category: { name: string; slug: string };
     organization: {
       id: string;
-      name: string;
-      slug: string;
-      city?: string | null;
-      region?: string | null;
+      country: string | null;
+      certifications: string[];
     };
   };
   compatibilityScore: number;
@@ -102,10 +99,9 @@ type MatchFilter =
   | { kind: "all" }
   | { kind: "offers" }
   | { kind: "needs" }
-  | { kind: "listing"; listingKind: "offer" | "need"; id: string }
-  | { kind: "company"; slug: string };
+  | { kind: "listing"; listingKind: "offer" | "need"; id: string };
 
-const FILTER_PARAMS = ["listing", "offer", "need", "company", "scope"] as const;
+const FILTER_PARAMS = ["listing", "offer", "need", "scope"] as const;
 
 function parseListingValue(value: string | null): MatchFilter | null {
   if (!value) {
@@ -145,11 +141,6 @@ function parseMatchFilter(params: {
     return { kind: "listing", listingKind: "need", id: needId };
   }
 
-  const company = params.get("company");
-  if (company) {
-    return { kind: "company", slug: company };
-  }
-
   const scope = params.get("scope");
   if (scope === "offers" || scope === "needs") {
     return { kind: scope };
@@ -162,8 +153,6 @@ function filterSelectValue(filter: MatchFilter): string {
   switch (filter.kind) {
     case "listing":
       return `${filter.listingKind}:${filter.id}`;
-    case "company":
-      return `company:${filter.slug}`;
     default:
       return filter.kind;
   }
@@ -179,13 +168,6 @@ function parseSelectValue(value: string): MatchFilter {
     return listing;
   }
 
-  if (value.startsWith("company:")) {
-    const slug = value.slice("company:".length);
-    if (slug) {
-      return { kind: "company", slug };
-    }
-  }
-
   return { kind: "all" };
 }
 
@@ -199,8 +181,6 @@ function matchesFilter(match: MatchItem, filter: MatchFilter): boolean {
       return filter.listingKind === "offer"
         ? match.offerId === filter.id
         : match.needId === filter.id;
-    case "company":
-      return match.counterpart.organization.slug === filter.slug;
     default:
       return true;
   }
@@ -214,8 +194,6 @@ function filterParamUpdates(filter: MatchFilter): Record<string, string> {
       return { scope: "needs" };
     case "listing":
       return { listing: `${filter.listingKind}:${filter.id}` };
-    case "company":
-      return { company: filter.slug };
     default:
       return {};
   }
@@ -245,16 +223,6 @@ function listingTitleInMatches(
   }
 
   return null;
-}
-
-function companyNameInMatches(
-  matches: MatchItem[],
-  slug: string,
-): string | null {
-  return (
-    matches.find((match) => match.counterpart.organization.slug === slug)
-      ?.counterpart.organization.name ?? null
-  );
 }
 
 function percent(value: number) {
@@ -328,11 +296,6 @@ export default function DiscoverMatches() {
       ? (ownListing?.title ??
         listingTitleInMatches(allMatches, filter.listingKind, filter.id))
       : null;
-  const companyName =
-    filter.kind === "company"
-      ? companyNameInMatches(allMatches, filter.slug)
-      : null;
-
   const activeFilterLabel = (() => {
     switch (filter.kind) {
       case "offers":
@@ -341,8 +304,6 @@ export default function DiscoverMatches() {
         return t("allNeeds");
       case "listing":
         return listingTitle ?? t("selectedListing");
-      case "company":
-        return t("companyOption", { company: companyName ?? filter.slug });
       default:
         return null;
     }
@@ -416,8 +377,7 @@ export default function DiscoverMatches() {
               <option value="offers">{t("allOffers")}</option>
               <option value="needs">{t("allNeeds")}</option>
 
-              {filter.kind === "company" ||
-              (filter.kind === "listing" && !ownListing) ? (
+              {filter.kind === "listing" && !ownListing ? (
                 <option value={selectValue}>{activeFilterLabel}</option>
               ) : null}
 
@@ -639,7 +599,12 @@ function IntroductionStatusBanner({
 
 function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
   const t = useTranslations("Discover");
+  const tPublic = useTranslations("Public");
   const locale = useLocale();
+  const country = match.counterpart.organization.country
+    ? countryName(match.counterpart.organization.country, locale)
+    : null;
+  const certifications = match.counterpart.organization.certifications;
   const contact = match.contact;
   const hasContact = hasContactDetails(contact);
   const score = match.compatibilityScore;
@@ -723,37 +688,22 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               </h3>
               <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
                 <Building2 aria-hidden="true" className="size-3.5 shrink-0" />
-                <Link
-                  href={`/companies/${match.counterpart.organization.slug}`}
-                  className="hover:text-primary"
-                >
-                  {match.counterpart.organization.name}
-                </Link>
+                <span>{tPublic("blindCompanyLabel")}</span>
                 <span aria-hidden="true">·</span>
                 <span>{match.counterpart.category.name}</span>
-                {match.counterpart.organization.city ||
-                match.counterpart.organization.region ? (
+                {country ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="inline-flex min-w-0 items-center gap-1">
-                      <MapPin
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0"
-                      />
-                      <span className="sr-only">{t("region")}</span>
-                      <span className="truncate">
-                        {[
-                          match.counterpart.organization.city,
-                          match.counterpart.organization.region
-                            ? regionName(
-                                match.counterpart.organization.region,
-                                locale,
-                              )
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
+                    <span>
+                      {tPublic("country")}: {country}
+                    </span>
+                  </>
+                ) : null}
+                {certifications.length > 0 ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {tPublic("certifications")}: {certifications.join(", ")}
                     </span>
                   </>
                 ) : null}
@@ -768,31 +718,6 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               {match.counterpart.description}
             </p>
           ) : null}
-
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">{t("region")}:</span>
-            <span>
-              {match.explanation.region.sameRegion === null
-                ? t("regionUnknown")
-                : match.explanation.region.sameRegion
-                  ? t("regionSame")
-                  : t("regionDifferent")}
-            </span>
-            {match.explanation.region.offerRegion ? (
-              <span>
-                ({regionName(match.explanation.region.offerRegion, locale)}
-                {match.explanation.region.needRegion &&
-                match.explanation.region.needRegion !==
-                  match.explanation.region.offerRegion
-                  ? ` / ${regionName(
-                      match.explanation.region.needRegion,
-                      locale,
-                    )}`
-                  : null}
-                )
-              </span>
-            ) : null}
-          </p>
 
           {keyFactors.length > 0 ? (
             <section
@@ -910,14 +835,6 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               <FileText aria-hidden="true" className="size-3.5" />
               {t("viewListing")}
             </Link>
-            <Link
-              href={`/companies/${match.counterpart.organization.slug}`}
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              <Building2 aria-hidden="true" className="size-3.5" />
-              {t("viewCompany")}
-            </Link>
-
             {!hasContact && !match.introduction ? (
               <RequestIntroductionCta
                 ownListing={{
@@ -933,10 +850,10 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
                   },
                   organization: {
                     id: match.counterpart.organization.id,
-                    name: match.counterpart.organization.name,
-                    slug: match.counterpart.organization.slug,
-                    city: match.counterpart.organization.city ?? null,
-                    region: match.counterpart.organization.region ?? null,
+                    name: "",
+                    slug: "",
+                    city: null,
+                    region: null,
                   },
                 }}
               />

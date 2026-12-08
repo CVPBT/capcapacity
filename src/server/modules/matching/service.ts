@@ -52,10 +52,8 @@ export type MatchItem = {
     category: { name: string; slug: string };
     organization: {
       id: string;
-      name: string;
-      slug: string;
-      city: string | null;
-      region: string | null;
+      country: string | null;
+      certifications: string[];
     };
   };
   compatibilityScore: number;
@@ -91,24 +89,65 @@ const categoryInclude = {
 const organizationSelect = {
   select: {
     id: true,
-    name: true,
-    slug: true,
-    profile: { select: { city: true, region: true } },
+    metadata: true,
+    // Região/cidade só são usadas para o desempate interno do matching;
+    // nunca fazem parte do DTO público.
+    profile: { select: { region: true, city: true } },
   },
 } as const;
 
+function parseMetadata(value: string | null): Record<string, unknown> {
+  if (!value) {
+    return {};
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Invalid metadata is equivalent to an empty public profile.
+  }
+
+  return {};
+}
+
+function normalizeCountry(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const country = value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(country) ? country : null;
+}
+
+function normalizeCertifications(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return [
+    ...new Set(
+      value
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0 && item.length <= 80),
+    ),
+  ].slice(0, 20);
+}
+
 function publicOrganization(organization: {
   id: string;
-  name: string;
-  slug: string;
-  profile: { city: string | null; region: string | null } | null;
+  metadata: string | null;
 }) {
+  const metadata = parseMetadata(organization.metadata);
+
   return {
     id: organization.id,
-    name: organization.name,
-    slug: organization.slug,
-    city: organization.profile?.city ?? null,
-    region: organization.profile?.region ?? null,
+    country: normalizeCountry(metadata.country),
+    certifications: normalizeCertifications(metadata.certifications),
   };
 }
 

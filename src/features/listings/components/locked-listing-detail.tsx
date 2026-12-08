@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { regionName } from "@/features/company/regions";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
-import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import {
   MarketBlindCompany,
   type MarketBlindCompanyProfile,
@@ -52,11 +51,6 @@ export type PublicListingDetailData = {
     attributeDefinitions: AttributeDefinition[];
   };
   organization: MarketOrganization;
-  reputation: {
-    average: number | null;
-    count: number;
-    published: boolean;
-  };
 };
 
 type Props = {
@@ -128,7 +122,6 @@ export default function LockedListingDetail({ kind, listing }: Props) {
               <span className="inline-flex items-center gap-1.5">
                 <Building2 aria-hidden="true" className="size-4" />
                 {company.name}
-                <ListingReputation reputation={listing.reputation} />
               </span>
             ) : null}
             {company.identified && cityRegion ? (
@@ -142,7 +135,6 @@ export default function LockedListingDetail({ kind, listing }: Props) {
           {!company.identified ? (
             <MarketBlindCompany
               profile={company.blindProfile}
-              reputation={listing.reputation}
               className="mt-5 max-w-xl"
             />
           ) : null}
