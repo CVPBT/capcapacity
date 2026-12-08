@@ -18,9 +18,15 @@ export async function canSeeCompanyWebsite(
     return true;
   }
 
-  // Sem contrato ativo não há acesso a canais de contacto de terceiros,
-  // mesmo que exista uma introdução antiga com contactos revelados.
-  if (!(await hasActiveContract(db, viewerOrganizationId))) {
+  // Sem contrato ativo de ambos os lados não há acesso a canais de contacto
+  // de terceiros, mesmo que exista uma introdução antiga com contactos
+  // revelados.
+  const [viewerHasContract, companyHasContract] = await Promise.all([
+    hasActiveContract(db, viewerOrganizationId),
+    hasActiveContract(db, companyId),
+  ]);
+
+  if (!viewerHasContract || !companyHasContract) {
     return false;
   }
 

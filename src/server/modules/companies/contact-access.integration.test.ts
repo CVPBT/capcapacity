@@ -372,6 +372,24 @@ describe("website da empresa como canal de contacto", () => {
     expect(JSON.stringify([offer, need])).not.toContain(targetWebsite);
   });
 
+  it("esconde o website se a empresa visada não tiver contrato", async () => {
+    const noContractCompany = await createOrganization("alvo-sem-contrato", {
+      website: "https://sem-contrato.example",
+      contract: false,
+    });
+    const viewer = await createOrganization("visitante-com-contrato");
+    await createIntroduction({
+      from: viewer,
+      to: noContractCompany,
+      status: "ACCEPTED",
+      contactRevealedAt: new Date(),
+    });
+
+    expect(
+      await canSeeCompanyWebsite(db, viewer.id, noContractCompany.id),
+    ).toBe(false);
+  });
+
   it("mostra o website após introdução aceite com contactos revelados", async () => {
     const revealedSender = await createOrganization("remetente");
     await createIntroduction({
