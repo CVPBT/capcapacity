@@ -2,7 +2,7 @@
 
 Plataforma B2B que liga empresas com **capacidade disponível** (produção, armazenamento, equipamentos, etc.) a empresas que **precisam dessa capacidade**.
 
-> Este repositório é a **app autenticada** (`app.capcapacity.com`). O site público — landing, ajuda e páginas legais — vive no projeto separado `capcapacity-site` (`capcapacity.com`).
+> Este repositório é a **app autenticada** (`app.capcapacity.tech`). O site público — landing, ajuda e páginas legais — vive no projeto separado `capcapacity-site` (`capcapacity.com`).
 
 > **Estado atual: Sprints 0–6 concluídos; pesquisa lexical em produção e vector search em avaliação.** Autenticação, empresas/equipas, ofertas, necessidades, matching, mercado reservado a utilizadores autenticados, contactos protegidos, limites do plano gratuito, email transacional, administração/legal, preparação para produção e a revisão de UX/dados (mercado vs. correspondências, publicação e filtros server-side) estão implementados. A pesquisa híbrida (Fase 1 local) está tecnicamente validada, mas a relevância aguarda julgamentos no *golden set*; a decisão está registada no [ADR 0001](./docs/adr/0001-vector-search.md). Execução e gates em [docs/18](./docs/18-execucao-paralela.md), [docs/19](./docs/19-melhorias-ux-dados.md) e [docs/16](./docs/16-plano-de-execucao.md). O desenho está consolidado em [`docs/`](./docs/README.md).
 
@@ -112,7 +112,7 @@ A app tem uma imagem de produção multi-stage (`Dockerfile`) com `output: "stan
 ```bash
 # Imagem da app (o URL público é inlined no build; reconstrói por ambiente)
 docker build --target runner \
-  --build-arg NEXT_PUBLIC_APP_URL=https://app.exemplo.pt \
+  --build-arg NEXT_PUBLIC_APP_URL=https://app.capcapacity.tech \
   --build-arg NEXT_PUBLIC_SITE_URL=https://exemplo.pt \
   -t capcapacity:local .
 

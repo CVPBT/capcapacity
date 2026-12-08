@@ -52,7 +52,7 @@ Reverse proxy / balanceador  ──►  Contentor Next.js (1 instância)
 | `DATABASE_URL` | App (pooling) | Com TLS em produção; credenciais só de leitura/escrita da app |
 | `DIRECT_URL` | CLI Prisma/migrações | Ligação direta; em Supabase, porta 5432 |
 | `BETTER_AUTH_SECRET` | Better Auth | ≥32 caracteres; rotação invalida sessões |
-| `BETTER_AUTH_URL` | URL pública da app | `https://app.exemplo.pt` |
+| `BETTER_AUTH_URL` | URL pública da app | `https://app.capcapacity.tech` |
 | `NEXT_PUBLIC_APP_URL` | URL da app autenticada | Inlined no build; **reconstruir** a imagem se mudar |
 | `NEXT_PUBLIC_SITE_URL` | URL do site institucional | Inlined no build; obrigatório em produção |
 | `EMAIL_FROM` | Emails transacionais | Quando o Workstream C ligar o provider |
@@ -85,7 +85,7 @@ REGISTRY="registry.example.com/capcapacity"
 # App (stage final `runner`)
 docker build \
   --target runner \
-  --build-arg NEXT_PUBLIC_APP_URL="https://app.exemplo.pt" \
+  --build-arg NEXT_PUBLIC_APP_URL="https://app.capcapacity.tech" \
   --build-arg NEXT_PUBLIC_SITE_URL="https://exemplo.pt" \
   -t "$REGISTRY:$GIT_SHA" .
 
@@ -164,12 +164,12 @@ Em ambientes com comando de release (Fly/Railway/Render), configurar o comando d
 ### 5.4 Verificação pós-deploy
 
 ```bash
-curl -fsS https://app.exemplo.pt/api/health/live
-curl -fsS https://app.exemplo.pt/api/health/ready
-curl -fsS https://app.exemplo.pt/api/health
+curl -fsS https://app.capcapacity.tech/api/health/live
+curl -fsS https://app.capcapacity.tech/api/health/ready
+curl -fsS https://app.capcapacity.tech/api/health
 
 # Cabeçalhos (produção)
-curl -sI https://app.exemplo.pt/pt | grep -Ei \
+curl -sI https://app.capcapacity.tech/pt | grep -Ei \
   'content-security-policy|strict-transport-security|x-content-type-options|referrer-policy|permissions-policy|x-powered-by'
 ```
 

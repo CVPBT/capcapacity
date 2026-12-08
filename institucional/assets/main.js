@@ -10,7 +10,7 @@
 
   const appBase = isLocal
     ? "http://localhost:3000"
-    : "https://app.capcapacity.pt";
+    : "https://app.capcapacity.tech";
 
   for (const link of document.querySelectorAll("[data-app-link]")) {
     link.href = appBase + (link.dataset.appLink || "/");

@@ -57,13 +57,13 @@ para não haver saltos de layout.
 O endereço está em `assets/main.js`:
 
 ```js
-const appBase = isLocal ? "http://localhost:3000" : "https://app.capcapacity.pt";
+const appBase = isLocal ? "http://localhost:3000" : "https://app.capcapacity.tech";
 ```
 
 - Em `localhost`, `127.0.0.1` ou ao abrir o ficheiro diretamente, os botões
   apontam para a app local (`http://localhost:3000`).
-- Em produção, apontam para `https://app.capcapacity.pt`. **Muda este domínio**
-  para o endereço real da plataforma.
+- Em produção, apontam para `https://app.capcapacity.tech`. **Mantém este domínio
+  alinhado com** o endereço real da plataforma.
 - Os links usam `data-app-link="/"`, `"/offers"`, etc., por isso basta alterar
   o `appBase` num único sítio.
 
