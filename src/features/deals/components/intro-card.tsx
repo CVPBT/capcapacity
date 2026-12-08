@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CreateDealDialog } from "@/features/deals/components/create-deal-dialog";
 import { DealTermsDialog } from "@/features/deals/components/deal-terms-dialog";
+import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { formatDate, initials } from "@/features/deals/format";
 import { toContactDetails } from "@/features/deals/presenters";
@@ -183,6 +184,7 @@ function IntroCard({
                 acceptedAt={introduction.toTermsAcceptedAt}
               />
             </ul>
+            <FullTermsLink className="mt-3" />
           </section>
         </div>
 

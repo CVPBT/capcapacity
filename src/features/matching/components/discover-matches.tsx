@@ -1,13 +1,16 @@
 "use client";
 
+import { cn } from "cn";
 import {
   ArrowRight,
   Building2,
   Check,
   ChevronDown,
   CircleAlert,
+  CircleCheck,
   CircleHelp,
   CircleX,
+  Clock3,
   FileText,
   Filter,
   Mail,
@@ -33,6 +36,12 @@ import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type MatchItem = {
+  introduction?: {
+    id: string;
+    status: "REQUESTED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+    direction: "outgoing" | "incoming";
+    dealId: string | null;
+  } | null;
   id: string;
   offerId: string;
   needId: string;
@@ -535,6 +544,98 @@ export default function DiscoverMatches() {
   );
 }
 
+function IntroductionStatusBanner({
+  introduction,
+}: {
+  introduction: NonNullable<MatchItem["introduction"]>;
+}) {
+  const t = useTranslations("Deals.matchStatus");
+  const isAccepted = introduction.status === "ACCEPTED";
+  const isNegative =
+    introduction.status === "DECLINED" || introduction.status === "EXPIRED";
+  const href =
+    isAccepted && introduction.dealId
+      ? `/deals/${introduction.dealId}`
+      : "/introductions";
+  const actionLabel = isAccepted
+    ? introduction.dealId
+      ? t("viewDeal")
+      : t("createDeal")
+    : t("viewRequest");
+  const title =
+    introduction.status === "REQUESTED"
+      ? introduction.direction === "outgoing"
+        ? t("requestedOut")
+        : t("requestedIn")
+      : introduction.status === "ACCEPTED"
+        ? t("accepted")
+        : introduction.status === "DECLINED"
+          ? t("declined")
+          : t("expired");
+  const body =
+    introduction.status === "REQUESTED"
+      ? introduction.direction === "outgoing"
+        ? t("requestedOutBody")
+        : t("requestedInBody")
+      : introduction.status === "ACCEPTED"
+        ? t("acceptedBody")
+        : introduction.status === "DECLINED"
+          ? t("declinedBody")
+          : t("expiredBody");
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 border-b px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6",
+        isAccepted
+          ? "border-success/25 bg-success-subtle"
+          : isNegative
+            ? "border-border bg-surface-subtle"
+            : "border-warning/25 bg-warning-subtle",
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-full",
+            isAccepted
+              ? "bg-success/10 text-success"
+              : isNegative
+                ? "bg-surface text-muted-foreground"
+                : "bg-warning/10 text-warning",
+          )}
+        >
+          {isAccepted ? (
+            <CircleCheck aria-hidden="true" className="size-4.5" />
+          ) : isNegative ? (
+            <CircleX aria-hidden="true" className="size-4.5" />
+          ) : (
+            <Clock3 aria-hidden="true" className="size-4.5" />
+          )}
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-foreground">{title}</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {body}
+          </p>
+        </div>
+      </div>
+
+      <Link
+        href={href}
+        className={buttonVariants({
+          variant: isAccepted ? "default" : "outline",
+          size: "sm",
+          className: "shrink-0",
+        })}
+      >
+        {actionLabel}
+        <ArrowRight aria-hidden="true" className="size-4" />
+      </Link>
+    </div>
+  );
+}
+
 function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
   const t = useTranslations("Discover");
   const locale = useLocale();
@@ -576,6 +677,10 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
           : "overflow-hidden rounded-lg border border-border bg-surface"
       }
     >
+      {match.introduction ? (
+        <IntroductionStatusBanner introduction={match.introduction} />
+      ) : null}
+
       <div
         className={
           hasContact ? "grid lg:grid-cols-[minmax(0,1fr)_16rem]" : "grid"
@@ -776,7 +881,7 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               {t("viewCompany")}
             </Link>
 
-            {!hasContact ? (
+            {!hasContact && !match.introduction ? (
               <RequestIntroductionCta
                 ownListing={{
                   kind: match.ownKind,

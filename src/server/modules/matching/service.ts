@@ -26,6 +26,19 @@ export type MatchFilterListing = {
   category: { name: string; slug: string };
 };
 
+export type MatchIntroductionStatus =
+  | "REQUESTED"
+  | "ACCEPTED"
+  | "DECLINED"
+  | "EXPIRED";
+
+export type MatchIntroduction = {
+  id: string;
+  status: MatchIntroductionStatus;
+  direction: "outgoing" | "incoming";
+  dealId: string | null;
+};
+
 export type MatchItem = {
   id: string;
   offerId: string;
@@ -57,6 +70,8 @@ export type MatchItem = {
   semanticScore?: number | null;
   explanation: MatchExplanation;
   contact: ProtectedContact | null;
+  /** Introdução já existente para este par, se houver. */
+  introduction?: MatchIntroduction | null;
 };
 
 const categoryInclude = {
@@ -147,6 +162,80 @@ async function loadContactGatedPairs(
   }
 
   return { exactPairs, legacyTargets };
+}
+
+// Estado da introdução por par, para a UI não voltar a oferecer o CTA depois
+// de um pedido já ter sido feito. A query é batch e filtrada pela organização
+// ativa; nunca expõe contactos.
+async function loadIntroductionStatuses(
+  db: Db,
+  organizationId: string,
+  results: MatchItem[],
+): Promise<Map<string, MatchIntroduction>> {
+  const offerIds = [...new Set(results.map((item) => item.offerId))];
+  const needIds = [...new Set(results.map((item) => item.needId))];
+
+  const introductions = await db.introduction.findMany({
+    where: {
+      AND: [
+        {
+          OR: [
+            { fromOrganizationId: organizationId },
+            { toOrganizationId: organizationId },
+          ],
+        },
+        {
+          OR: [{ offerId: { in: offerIds } }, { needId: { in: needIds } }],
+        },
+      ],
+    },
+    select: {
+      id: true,
+      status: true,
+      fromOrganizationId: true,
+      offerId: true,
+      needId: true,
+      requesterListingId: true,
+      deal: { select: { id: true } },
+    },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  const priority: Record<MatchIntroductionStatus, number> = {
+    ACCEPTED: 4,
+    REQUESTED: 3,
+    DECLINED: 2,
+    EXPIRED: 1,
+  };
+  const byPair = new Map<string, MatchIntroduction>();
+
+  for (const introduction of introductions) {
+    const pairKey =
+      introduction.offerId && introduction.requesterListingId
+        ? `${introduction.offerId}:${introduction.requesterListingId}`
+        : introduction.needId && introduction.requesterListingId
+          ? `${introduction.requesterListingId}:${introduction.needId}`
+          : null;
+
+    if (!pairKey) continue;
+
+    const candidate: MatchIntroduction = {
+      id: introduction.id,
+      status: introduction.status as MatchIntroductionStatus,
+      direction:
+        introduction.fromOrganizationId === organizationId
+          ? "outgoing"
+          : "incoming",
+      dealId: introduction.deal?.id ?? null,
+    };
+    const current = byPair.get(pairKey);
+
+    if (!current || priority[candidate.status] > priority[current.status]) {
+      byPair.set(pairKey, candidate);
+    }
+  }
+
+  return byPair;
 }
 
 function asAttributes(value: unknown): Record<string, unknown> {
@@ -419,6 +508,19 @@ export async function listMatches(args: {
   }
 
   results.sort((a, b) => compareMatchRanking(a, b, semanticEnabled));
+
+  if (results.length > 0) {
+    const introductions = await loadIntroductionStatuses(
+      db,
+      organizationId,
+      results,
+    );
+
+    for (const item of results) {
+      item.introduction =
+        introductions.get(`${item.offerId}:${item.needId}`) ?? null;
+    }
+  }
 
   return results;
 }

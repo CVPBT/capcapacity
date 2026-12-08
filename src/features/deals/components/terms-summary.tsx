@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
+import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { formatMoney, formatPercent } from "@/features/deals/format";
 import type { DealTerms } from "@/features/deals/types";
 
@@ -61,6 +62,8 @@ function TermsSummary({ terms, className }: Props) {
           </li>
         ))}
       </ul>
+
+      <FullTermsLink />
     </section>
   );
 }

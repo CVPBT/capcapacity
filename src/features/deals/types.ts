@@ -10,6 +10,19 @@
  * terms; hiding a field in React would not be authorization.
  */
 
+export type MatchIntroductionStatus =
+  | "REQUESTED"
+  | "ACCEPTED"
+  | "DECLINED"
+  | "EXPIRED";
+
+export type MatchIntroduction = {
+  id: string;
+  status: MatchIntroductionStatus;
+  direction: "outgoing" | "incoming";
+  dealId: string | null;
+};
+
 export type IntroductionStatus =
   | "requested"
   | "accepted"

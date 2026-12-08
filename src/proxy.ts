@@ -22,6 +22,7 @@ const PROTECTED_SEGMENTS = [
   "accept-invitation",
   "admin",
   "matches",
+  "legal/managed-deals",
 ];
 
 function getLocaleFromPathname(pathname: string): string | null {
@@ -45,8 +46,12 @@ export function proxy(request: NextRequest) {
   if (locale) {
     const segment = getSegmentAfterLocale(pathname, locale);
 
-    // Ajuda e legal são conteúdo institucional e vivem no site público.
-    if (segment === "/help" || segment.startsWith("/legal/")) {
+    // Ajuda e legal institucional vivem no site público. A página de termos
+    // dos negócios geridos é a exceção: pertence à app autenticada.
+    if (
+      segment === "/help" ||
+      (segment.startsWith("/legal/") && segment !== "/legal/managed-deals")
+    ) {
       const publicBase = (
         process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_URL
       ).replace(/\/+$/, "");

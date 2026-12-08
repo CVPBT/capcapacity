@@ -730,6 +730,21 @@
         "released": "Released"
       }
     },
+    "matchStatus": {
+      "requestedOut": "Request sent",
+      "requestedIn": "Request received",
+      "accepted": "Introduction accepted",
+      "declined": "Request declined",
+      "expired": "Request expired",
+      "viewRequest": "View request",
+      "viewDeal": "Open deal",
+      "createDeal": "Create deal",
+      "requestedOutBody": "Waiting for the other company to accept the introduction.",
+      "requestedInBody": "Review the request and accept or decline it.",
+      "acceptedBody": "Contacts are now available. Continue in the introduction or deal room.",
+      "declinedBody": "This request was declined. You can look for another match.",
+      "expiredBody": "This request expired before both companies accepted."
+    },
     "introductions": {
       "metaTitle": "Introductions",
       "eyebrow": "Managed deals",
@@ -991,6 +1006,368 @@
         "totalsMismatch": "The sum of the milestones must equal the total amount.",
         "termsRequired": "Accept the platform terms to create the deal."
       }
+    }
+  },
+  "ManagedDealsTerms": {
+    "meta": {
+      "title": "Managed deals terms",
+      "description": "The rules for introductions, commission, manual escrow, non-circumvention and reviews in the CapCapacity managed-deals pilot."
+    },
+    "page": {
+      "eyebrow": "Managed deals",
+      "title": "Managed deals terms",
+      "description": "The rules that apply when CapCapacity introduces two companies and the deal is run through the platform, from the first request to the commission invoice.",
+      "updatedLabel": "Last updated",
+      "updatedDate": "7 December 2026",
+      "versionLabel": "Version",
+      "draftBadge": "Draft for legal review",
+      "print": "Print or save as PDF",
+      "fullTermsLink": "Read the full managed-deals terms",
+      "tocTitle": "On this page",
+      "tocAriaLabel": "Sections of the managed deals terms",
+      "anchorLabel": "Link to section: {title}"
+    },
+    "draft": {
+      "title": "This is a draft, not final legal advice",
+      "body": "This page describes how the managed-deals pilot works. It is a product and contract draft, not legal advice, and it must be reviewed by a qualified lawyer and by the payment/escrow partner before it is used as a binding contract. If the final terms change, the version accepted in the platform at the time of the introduction or deal is the version that applies."
+    },
+    "sections": {
+      "role": {
+        "title": "What CapCapacity is",
+        "paragraphs": [
+          "CapCapacity is a B2B platform that helps companies present industrial capacity and find counterparties. In the managed-deals flow it records an introduction between two companies, provides a deal room and organizes the agreed payment process.",
+          "CapCapacity acts as a facilitator and intermediary. It is not a party to the commercial agreement between the companies, does not buy or sell the goods or services, and does not act as agent, distributor, manufacturer or employer of either company.",
+          "CapCapacity does not guarantee that a company will perform, that a product or service will meet the agreed quality, that a buyer will pay or that a deal will be completed. The companies remain responsible for their own agreement and for their own due diligence."
+        ],
+        "callout": "In short: CapCapacity controls the process; the companies own the deal."
+      },
+      "definitions": {
+        "title": "Definitions",
+        "intro": "In these terms:",
+        "items": [
+          {
+            "term": "Introduction",
+            "definition": "A recorded request, made through the platform, that presents one company to another in relation to a listing or opportunity. An introduction becomes active only when both companies accept these terms."
+          },
+          {
+            "term": "Deal",
+            "definition": "The commercial agreement between a buyer and a supplier for a defined scope, price, deadlines and milestones, recorded in the deal room."
+          },
+          {
+            "term": "Milestone",
+            "definition": "A part of the deal with its own amount, deadline and acceptance criteria. Releasing a milestone releases the corresponding payment."
+          },
+          {
+            "term": "Contact reveal",
+            "definition": "The moment when the platform shows the professional contact details of one company to the other. It happens only after both companies accept these terms."
+          },
+          {
+            "term": "Commission",
+            "definition": "The amount CapCapacity charges for providing the managed-deals process, calculated on the amount actually paid under the deal."
+          },
+          {
+            "term": "Escrow",
+            "definition": "The payment arrangement in which the buyer sends funds to a licensed payment partner and the supplier receives them when the agreed conditions are met. In Phase 1 the process is manual."
+          },
+          {
+            "term": "Non-circumvention",
+            "definition": "The obligation to pay commission when the companies transact the introduced opportunity outside the platform during the 12-month protection period."
+          },
+          {
+            "term": "Review",
+            "definition": "Bilateral feedback about a completed deal. Each organization may publish one review of the other after the deal is COMPLETED."
+          },
+          {
+            "term": "Platform",
+            "definition": "The CapCapacity application, including the deal room, notifications, records and support tools."
+          },
+          {
+            "term": "Organization",
+            "definition": "A company account on CapCapacity. References to a company or party include the organization and its authorized members."
+          }
+        ]
+      },
+      "introductions": {
+        "title": "How introductions and mutual acceptance work",
+        "intro": "The introduction is the event that creates the contractual relationship between each company and CapCapacity. It follows a fixed sequence:",
+        "steps": [
+          {
+            "title": "Request",
+            "body": "One company finds a listing or match and sends an introduction request with a short message. Contact details stay hidden."
+          },
+          {
+            "title": "Review",
+            "body": "The other company sees the listing, the requesting company and the request. The message is only shown after both sides accept the terms."
+          },
+          {
+            "title": "Acceptance",
+            "body": "Each company accepts these terms in the platform. The acceptance is recorded with the user, organization, date and terms version."
+          },
+          {
+            "title": "Reveal",
+            "body": "When both acceptances exist, the platform reveals the professional contacts and opens the path to a deal room. If one side declines or the request expires, no contact is revealed and the platform does not charge commission for that request."
+          },
+          {
+            "title": "Deal",
+            "body": "The companies define the scope, price, milestones and acceptance criteria. Both must accept the deal terms before payments move."
+          }
+        ],
+        "note": "An introduction does not oblige either company to negotiate or to close a deal. It only creates the commission and non-circumvention obligations for the opportunity that was introduced."
+      },
+      "responsibilities": {
+        "title": "What the companies define and what the platform defines",
+        "intro": "The managed-deals model separates the commercial content from the process:",
+        "companiesTitle": "The companies define",
+        "companies": [
+          "Scope, specifications, quantities and technical requirements.",
+          "Price, currency, taxes and the payment schedule between them.",
+          "Deadlines, delivery location and delivery conditions.",
+          "Acceptance criteria, quality standards and the evidence required.",
+          "Documents such as proposals, purchase orders, drawings, certificates and invoices.",
+          "Warranties, liability between them, insurance and permits."
+        ],
+        "platformTitle": "CapCapacity defines",
+        "platform": [
+          "The introduction and mutual-acceptance process.",
+          "The deal room structure, states and audit trail.",
+          "Commission, minimum and maximum amounts and invoicing rules.",
+          "The non-circumvention period and the reporting process.",
+          "The payment flow with the licensed escrow partner.",
+          "Review rules, dispute intake and data protection rules."
+        ],
+        "note": "CapCapacity records what the companies agree but does not negotiate, approve or guarantee the technical or commercial content."
+      },
+      "commission": {
+        "title": "Commission",
+        "paragraphs": [
+          "CapCapacity charges commission for the managed-deals process. In the pilot the default rate is 5% of the deal value recorded when the deal is created.",
+          "In Phase 1 the commission is calculated on the total value recorded when the deal is created, not on each payment. If the deal value changes or part is refunded before invoicing, CapCapacity adjusts the commission manually on the net amount before issuing the final invoice."
+        ],
+        "parameters": [
+          {
+            "label": "Default rate",
+            "value": "5% of the recorded deal value."
+          },
+          {
+            "label": "Minimum",
+            "value": "€250 per deal."
+          },
+          {
+            "label": "Maximum",
+            "value": "€5,000 per deal."
+          },
+          {
+            "label": "When invoiced",
+            "value": "When the last milestone is released."
+          },
+          {
+            "label": "Payment",
+            "value": "Manual in Phase 1, by invoice."
+          }
+        ],
+        "calculationTitle": "How the limits apply",
+        "calculation": "The commission is 5% of the deal total, with a €250 minimum and a €5,000 maximum, and never more than the deal amount. The rate and amount for each deal are recorded when the deal is created and shown in the deal room.",
+        "exampleTitle": "Example",
+        "example": "On a €10,000 deal, 5% is €500, so the commission is €500. On a €2,000 deal, 5% is €100, but the minimum applies, so the commission is €250. On a €200,000 deal, 5% is €10,000, but the maximum applies, so the commission is €5,000.",
+        "note": "Commission is not a tax and does not include VAT. VAT is added where legally required. The commission is independent of the price the companies agree between themselves."
+      },
+      "payments": {
+        "title": "Payment flow in Phase 1",
+        "intro": "Phase 1 uses manual escrow through a licensed payment partner. No payment service provider (PSP) is integrated automatically in the platform yet.",
+        "steps": [
+          {
+            "title": "Accept the deal",
+            "body": "Both companies accept these terms and the deal terms. The deal room shows the amount, milestones and acceptance criteria."
+          },
+          {
+            "title": "Fund",
+            "body": "CapCapacity sends the buyer the partner's payment instructions. The buyer transfers the funds to the partner, outside the platform."
+          },
+          {
+            "title": "Mark received",
+            "body": "After confirming the funds with the partner, CapCapacity marks the milestone as funded. The supplier can then start or submit the work."
+          },
+          {
+            "title": "Submit",
+            "body": "The supplier submits the milestone with the agreed evidence or documents."
+          },
+          {
+            "title": "Accept",
+            "body": "The buyer accepts the milestone or opens a dispute with evidence."
+          },
+          {
+            "title": "Release",
+            "body": "CapCapacity instructs the partner to release the funds to the supplier and records the release in the deal room."
+          },
+          {
+            "title": "Invoice",
+            "body": "When the last milestone is released, CapCapacity issues the commission invoice."
+          }
+        ],
+        "note": "The platform does not hold the funds itself and does not process card payments in Phase 1. The partner's terms, KYC checks and payment timelines also apply. Manual steps can take longer than an automated checkout."
+      },
+      "nonCircumvention": {
+        "title": "Non-circumvention",
+        "paragraphs": [
+          "The non-circumvention obligation protects the opportunity that CapCapacity introduced. It applies for 12 months from the date the introduction is accepted.",
+          "If the companies transact that opportunity during the period, commission is due even if the deal is signed, invoiced or paid outside the platform."
+        ],
+        "items": [
+          {
+            "term": "Defined opportunity",
+            "definition": "The pair of organizations, the listing or listings that supported the introduction, and the date of the introduction, as recorded in the platform."
+          },
+          {
+            "term": "Duration",
+            "definition": "12 months from the introduction acceptance date."
+          },
+          {
+            "term": "Scope",
+            "definition": "Deals for the same scope, or a substantially similar scope, between the same organizations. It does not apply to opportunities unrelated to the introduction."
+          },
+          {
+            "term": "Reporting",
+            "definition": "The companies must inform CapCapacity as soon as they sign or start performing a deal for the introduced opportunity outside the platform, and provide the information needed to calculate the commission."
+          },
+          {
+            "term": "Audit",
+            "definition": "With reasonable notice, CapCapacity may request purchase orders, invoices, payment proof or other documents needed to confirm the amount actually paid for the introduced opportunity."
+          },
+          {
+            "term": "Consequences",
+            "definition": "The missing commission remains due, with late-payment interest where allowed by law. CapCapacity may also suspend the account, remove priority or visibility, and refuse new introductions until the situation is resolved."
+          }
+        ],
+        "note": "The clause is a safety net, not a ban on working together. The easiest and safest route is to keep the deal, the payment and the record inside the platform."
+      },
+      "reviews": {
+        "title": "Reviews and reputation",
+        "paragraphs": [
+          "Reviews exist to build reliable reputation. They become available only after a deal is COMPLETED, meaning all milestones have been accepted and released.",
+          "Reviews are bilateral: the buyer reviews the supplier and the supplier reviews the buyer. Each organization may publish one review per deal."
+        ],
+        "items": [
+          {
+            "term": "When",
+            "definition": "Only after the deal reaches COMPLETED."
+          },
+          {
+            "term": "Who",
+            "definition": "One review per organization, written by an authorized member."
+          },
+          {
+            "term": "Content",
+            "definition": "A rating from 1 to 5 and a comment about the transaction."
+          },
+          {
+            "term": "Publication",
+            "definition": "The review is linked to the deal and shows the author's role. The other organization may reply."
+          },
+          {
+            "term": "Moderation",
+            "definition": "Reviews with personal data, unlawful content or content unrelated to the transaction may be hidden or removed."
+          }
+        ],
+        "note": "A review is an opinion about a transaction, not a guarantee by CapCapacity."
+      },
+      "disputes": {
+        "title": "Disputes and refunds",
+        "paragraphs": [
+          "Phase 1 dispute handling is manual. If a milestone is late, incomplete or does not meet the acceptance criteria, either company can open a dispute in the deal room or contact support.",
+          "CapCapacity records the dispute, asks for evidence and may pause the milestone or payment while the parties try to resolve it. CapCapacity may facilitate communication but does not act as a court, arbitrator or expert."
+        ],
+        "items": [
+          {
+            "term": "Evidence",
+            "definition": "Both companies should provide the proposal, acceptance criteria, delivery evidence, messages and payment records."
+          },
+          {
+            "term": "Refunds",
+            "definition": "Refunds are arranged manually with the escrow partner, subject to its rules and the companies' agreement. If a refund happens before the commission invoice, the commission is recalculated. If it happens after, the invoice is corrected."
+          },
+          {
+            "term": "Chargebacks",
+            "definition": "Phase 1 has no automatic card chargeback flow inside the platform. Any bank or partner process applies separately."
+          },
+          {
+            "term": "Outcome",
+            "definition": "The platform may record a resolution, keep the deal open, cancel it or release the undisputed part. It does not guarantee recovery of funds."
+          }
+        ],
+        "note": "The companies remain responsible for the legal route between them if the manual process does not resolve the dispute."
+      },
+      "data": {
+        "title": "Data, privacy and retention",
+        "paragraphs": [
+          "Contact details are personal data. The platform reveals professional contacts only after both companies accept these terms and records the reveal event.",
+          "The deal room keeps an audit trail of the introduction, acceptances, terms version, milestone changes, payment marks, reviews and commission invoices. Access is limited to the parties, their authorized members and platform administrators who need it to operate the pilot."
+        ],
+        "items": [
+          {
+            "term": "Contacts",
+            "definition": "The name, email and phone of the organization's contact are shown only after mutual acceptance. They are not included in lists, search results or events."
+          },
+          {
+            "term": "Audit trail",
+            "definition": "The platform records who did what and when. Events do not store the contact values themselves."
+          },
+          {
+            "term": "Retention",
+            "definition": "Deal records are kept during the deal and after it ends for as long as needed to comply with tax, accounting, audit and legal-defence obligations, including commission invoices."
+          },
+          {
+            "term": "Account deletion",
+            "definition": "Deleting an account does not erase records that CapCapacity must keep by law or to prove a commission. Where possible, personal data is minimized or anonymized."
+          },
+          {
+            "term": "Rights",
+            "definition": "Companies and their members can request access, correction or deletion of personal data, subject to legal retention obligations, by contacting the privacy address below."
+          }
+        ],
+        "note": "The public privacy policy explains the general data-protection rules. These terms describe how data is used in the managed-deals flow."
+      },
+      "limitations": {
+        "title": "Limitations and liability",
+        "paragraphs": [
+          "CapCapacity provides a process and a record. It does not provide legal, tax, technical or financial advice, and it does not verify the quality, legality or suitability of what the companies agree.",
+          "CapCapacity does not guarantee payment, performance, delivery, solvency, permits, insurance or the outcome of a dispute. Each company must do its own due diligence and keep its own insurance, licences and tax compliance."
+        ],
+        "items": [
+          {
+            "term": "No guarantee",
+            "definition": "The platform does not guarantee that a company will perform or that a deal will be profitable or completed."
+          },
+          {
+            "term": "Responsibility",
+            "definition": "Each company is responsible for its agreement, its products or services, its taxes and its obligations to the other company."
+          },
+          {
+            "term": "Phase 1 limits",
+            "definition": "Manual payments, manual commission invoicing and manual dispute handling depend on people and partner timelines. The pilot may change or pause features."
+          },
+          {
+            "term": "Liability",
+            "definition": "To the extent permitted by law, CapCapacity's liability is limited to the commission actually paid for the deal concerned. Nothing in these terms excludes liability that cannot be excluded by law."
+          },
+          {
+            "term": "Legal review",
+            "definition": "These terms are a draft and do not replace advice from a lawyer. The binding version will be published after legal review."
+          }
+        ]
+      },
+      "contact": {
+        "title": "Questions and notices",
+        "body": "Questions about these terms, an introduced opportunity or a commission invoice can be sent to the support address. Legal notices should identify the organization, the deal and the introduction.",
+        "supportLabel": "Support",
+        "supportEmail": "apoio@capcapacity.pt",
+        "privacyLabel": "Privacy",
+        "privacyEmail": "privacidade@capcapacity.pt"
+      }
+    },
+    "footer": {
+      "versionNote": "This page describes terms version {version}. The version accepted in the platform at the time of the introduction or deal is the version that applies to that relationship.",
+      "draftNote": "Draft subject to legal review — not final legal advice.",
+      "backToTop": "Back to top"
     }
   },
   "AdminDeals": {

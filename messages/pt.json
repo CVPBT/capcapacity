@@ -730,6 +730,21 @@
         "released": "Libertado"
       }
     },
+    "matchStatus": {
+      "requestedOut": "Pedido enviado",
+      "requestedIn": "Pedido recebido",
+      "accepted": "Introdução aceite",
+      "declined": "Pedido recusado",
+      "expired": "Pedido expirado",
+      "viewRequest": "Ver pedido",
+      "viewDeal": "Abrir negócio",
+      "createDeal": "Criar negócio",
+      "requestedOutBody": "À espera que a outra empresa aceite a introdução.",
+      "requestedInBody": "Reveja o pedido e aceite ou recuse.",
+      "acceptedBody": "Os contactos já estão disponíveis. Continue na introdução ou no negócio.",
+      "declinedBody": "Este pedido foi recusado. Pode procurar outra correspondência.",
+      "expiredBody": "Este pedido expirou antes de ambas as empresas aceitarem."
+    },
     "introductions": {
       "metaTitle": "Introduções",
       "eyebrow": "Negócios geridos",
@@ -991,6 +1006,368 @@
         "totalsMismatch": "A soma dos marcos tem de ser igual ao valor total.",
         "termsRequired": "Aceite os termos da plataforma para criar o negócio."
       }
+    }
+  },
+  "ManagedDealsTerms": {
+    "meta": {
+      "title": "Termos dos negócios geridos",
+      "description": "As regras de introduções, comissão, escrow manual, não-circunvenção e reviews no piloto de negócios geridos da CapCapacity."
+    },
+    "page": {
+      "eyebrow": "Negócios geridos",
+      "title": "Termos dos negócios geridos",
+      "description": "As regras que se aplicam quando a CapCapacity apresenta duas empresas e o negócio é conduzido através da plataforma, desde o primeiro pedido até à fatura da comissão.",
+      "updatedLabel": "Última atualização",
+      "updatedDate": "7 de dezembro de 2026",
+      "versionLabel": "Versão",
+      "draftBadge": "Rascunho para revisão jurídica",
+      "print": "Imprimir ou guardar em PDF",
+      "fullTermsLink": "Ler os termos completos dos negócios geridos",
+      "tocTitle": "Nesta página",
+      "tocAriaLabel": "Secções dos termos dos negócios geridos",
+      "anchorLabel": "Ligação para a secção: {title}"
+    },
+    "draft": {
+      "title": "Este texto é um rascunho, não é aconselhamento jurídico final",
+      "body": "Esta página descreve o funcionamento do piloto de negócios geridos. É um rascunho de produto e de contrato, não é aconselhamento jurídico e tem de ser revisto por um jurista qualificado e pelo parceiro de pagamentos/escrow antes de ser usado como contrato vinculativo. Se os termos finais mudarem, prevalece a versão aceita na plataforma no momento da introdução ou do negócio."
+    },
+    "sections": {
+      "role": {
+        "title": "O que é a CapCapacity",
+        "paragraphs": [
+          "A CapCapacity é uma plataforma B2B que ajuda empresas a apresentar capacidade industrial e a encontrar contrapartes. No fluxo de negócios geridos, regista uma introdução entre duas empresas, disponibiliza uma deal room e organiza o processo de pagamento acordado.",
+          "A CapCapacity atua como facilitadora e intermediária. Não é parte no contrato comercial entre as empresas, não compra nem vende os bens ou serviços e não atua como agente, distribuidora, fabricante ou empregadora de qualquer das empresas.",
+          "A CapCapacity não garante que uma empresa cumpra, que um produto ou serviço tenha a qualidade acordada, que um comprador pague ou que um negócio seja concluído. As empresas continuam responsáveis pelo seu próprio contrato e pela sua própria diligência."
+        ],
+        "callout": "Em resumo: a CapCapacity controla o processo; as empresas são donas do negócio."
+      },
+      "definitions": {
+        "title": "Definições",
+        "intro": "Nestes termos:",
+        "items": [
+          {
+            "term": "Introdução",
+            "definition": "Pedido registado na plataforma que apresenta uma empresa à outra em relação a uma publicação ou oportunidade. A introdução só fica ativa quando ambas as empresas aceitam estes termos."
+          },
+          {
+            "term": "Negócio",
+            "definition": "Acordo comercial entre um comprador e um fornecedor para um âmbito, preço, prazos e milestones definidos, registado na deal room."
+          },
+          {
+            "term": "Milestone",
+            "definition": "Parte do negócio com montante, prazo e critérios de aceitação próprios. A libertação de um milestone liberta o pagamento correspondente."
+          },
+          {
+            "term": "Revelação de contactos",
+            "definition": "Momento em que a plataforma mostra os dados de contacto profissional de uma empresa à outra. Só acontece depois de ambas as empresas aceitarem estes termos."
+          },
+          {
+            "term": "Comissão",
+            "definition": "Valor que a CapCapacity cobra pelo processo de negócios geridos, calculado sobre o montante efetivamente pago no âmbito do negócio."
+          },
+          {
+            "term": "Escrow",
+            "definition": "Mecanismo em que o comprador envia os fundos para um parceiro de pagamentos licenciado e o fornecedor os recebe quando as condições acordadas são cumpridas. Na Fase 1, o processo é manual."
+          },
+          {
+            "term": "Não-circunvenção",
+            "definition": "Obrigação de pagar comissão quando as empresas transacionam a oportunidade apresentada fora da plataforma durante o período de proteção de 12 meses."
+          },
+          {
+            "term": "Review",
+            "definition": "Feedback bilateral sobre um negócio concluído. Cada organização pode publicar uma review da outra depois de o negócio estar concluído (COMPLETED)."
+          },
+          {
+            "term": "Plataforma",
+            "definition": "A aplicação CapCapacity, incluindo a deal room, notificações, registos e ferramentas de apoio."
+          },
+          {
+            "term": "Organização",
+            "definition": "Conta de empresa na CapCapacity. As referências a «empresa» ou «parte» incluem a organização e os seus membros autorizados."
+          }
+        ]
+      },
+      "introductions": {
+        "title": "Como funcionam as introduções e a aceitação mútua",
+        "intro": "A introdução é o evento que cria a relação contratual entre cada empresa e a CapCapacity. Segue uma sequência fixa:",
+        "steps": [
+          {
+            "title": "Pedido",
+            "body": "Uma empresa encontra uma publicação ou correspondência e envia um pedido de introdução com uma mensagem curta. Os contactos continuam ocultos."
+          },
+          {
+            "title": "Análise",
+            "body": "A outra empresa vê a publicação, a empresa requerente e o pedido. A mensagem só é mostrada depois de ambos os lados aceitarem os termos."
+          },
+          {
+            "title": "Aceitação",
+            "body": "Cada empresa aceita estes termos na plataforma. A aceitação é registada com o utilizador, a organização, a data e a versão dos termos."
+          },
+          {
+            "title": "Revelação",
+            "body": "Quando existem as duas aceitações, a plataforma revela os contactos profissionais e abre o caminho para a deal room. Se um lado recusar ou o pedido expirar, não há revelação de contactos nem cobrança de comissão por esse pedido."
+          },
+          {
+            "title": "Negócio",
+            "body": "As empresas definem o âmbito, o preço, os milestones e os critérios de aceitação. Ambos têm de aceitar os termos do negócio antes de haver pagamentos."
+          }
+        ],
+        "note": "Uma introdução não obriga nenhuma das empresas a negociar ou a fechar um negócio. Cria apenas as obrigações de comissão e não-circunvenção para a oportunidade apresentada."
+      },
+      "responsibilities": {
+        "title": "O que as empresas definem e o que a plataforma define",
+        "intro": "O modelo de negócios geridos separa o conteúdo comercial do processo:",
+        "companiesTitle": "As empresas definem",
+        "companies": [
+          "Âmbito, especificações, quantidades e requisitos técnicos.",
+          "Preço, moeda, impostos e calendário de pagamento entre elas.",
+          "Prazos, local de entrega e condições de entrega.",
+          "Critérios de aceitação, padrões de qualidade e evidências exigidas.",
+          "Documentos como propostas, ordens de compra, desenhos, certificados e faturas.",
+          "Garantias, responsabilidade entre as partes, seguros e licenças."
+        ],
+        "platformTitle": "A CapCapacity define",
+        "platform": [
+          "O processo de introdução e aceitação mútua.",
+          "A estrutura da deal room, os estados e a trilha de auditoria.",
+          "A comissão, os montantes mínimo e máximo e as regras de faturação.",
+          "O período de não-circunvenção e o processo de reporte.",
+          "O fluxo de pagamento com o parceiro de escrow licenciado.",
+          "As regras de reviews, a receção de disputas e a proteção de dados."
+        ],
+        "note": "A CapCapacity regista o que as empresas acordam, mas não negoceia, aprova ou garante o conteúdo técnico ou comercial."
+      },
+      "commission": {
+        "title": "Comissão",
+        "paragraphs": [
+          "A CapCapacity cobra comissão pelo processo de negócios geridos. No piloto, a taxa predefinida é 5% do valor do negócio registado quando é criado.",
+          "Na Fase 1, a comissão é calculada sobre o valor total registado quando o negócio é criado, não sobre cada pagamento. Se o valor do negócio mudar ou parte dele for reembolsada antes da faturação, a CapCapacity ajusta manualmente a comissão sobre o montante líquido antes de emitir a fatura final."
+        ],
+        "parameters": [
+          {
+            "label": "Taxa predefinida",
+            "value": "5% do valor registado do negócio."
+          },
+          {
+            "label": "Mínimo",
+            "value": "250 € por negócio."
+          },
+          {
+            "label": "Máximo",
+            "value": "5.000 € por negócio."
+          },
+          {
+            "label": "Momento da faturação",
+            "value": "Quando o último milestone é libertado."
+          },
+          {
+            "label": "Pagamento",
+            "value": "Manual na Fase 1, por fatura."
+          }
+        ],
+        "calculationTitle": "Como se aplicam os limites",
+        "calculation": "A comissão é 5% do valor total do negócio, com um mínimo de 250 € e um máximo de 5.000 €, e nunca superior ao valor do negócio. A taxa e o montante aplicáveis a cada negócio são registados quando o negócio é criado e mostrados na deal room.",
+        "exampleTitle": "Exemplo",
+        "example": "Num negócio de 10.000 €, 5% são 500 €, pelo que a comissão é 500 €. Num negócio de 2.000 €, 5% são 100 €, mas aplica-se o mínimo, pelo que a comissão é 250 €. Num negócio de 200.000 €, 5% são 10.000 €, mas aplica-se o máximo, pelo que a comissão é 5.000 €.",
+        "note": "A comissão não é um imposto e não inclui IVA. O IVA é acrescentado quando legalmente exigido. A comissão é independente do preço que as empresas acordam entre si."
+      },
+      "payments": {
+        "title": "Fluxo de pagamento na Fase 1",
+        "intro": "A Fase 1 usa escrow manual através de um parceiro de pagamentos licenciado. Ainda não existe um prestador de serviços de pagamento (PSP) integrado automaticamente na plataforma.",
+        "steps": [
+          {
+            "title": "Aceitar o negócio",
+            "body": "Ambas as empresas aceitam estes termos e os termos do negócio. A deal room mostra o montante, os milestones e os critérios de aceitação."
+          },
+          {
+            "title": "Financiar",
+            "body": "A CapCapacity envia ao comprador as instruções de pagamento do parceiro. O comprador transfere os fundos para o parceiro, fora da plataforma."
+          },
+          {
+            "title": "Marcar recebido",
+            "body": "Depois de confirmar os fundos com o parceiro, a CapCapacity marca o milestone como financiado. O fornecedor pode então começar ou submeter o trabalho."
+          },
+          {
+            "title": "Submeter",
+            "body": "O fornecedor submete o milestone com as evidências ou documentos acordados."
+          },
+          {
+            "title": "Aceitar",
+            "body": "O comprador aceita o milestone ou abre uma disputa com evidências."
+          },
+          {
+            "title": "Libertar",
+            "body": "A CapCapacity instrui o parceiro a libertar os fundos para o fornecedor e regista a libertação na deal room."
+          },
+          {
+            "title": "Faturar",
+            "body": "Quando o último milestone é libertado, a CapCapacity emite a fatura da comissão."
+          }
+        ],
+        "note": "A plataforma não detém os fundos e não processa pagamentos com cartão na Fase 1. Aplicam-se também os termos, as verificações KYC e os prazos do parceiro. Os passos manuais podem demorar mais do que um checkout automático."
+      },
+      "nonCircumvention": {
+        "title": "Não-circunvenção",
+        "paragraphs": [
+          "A obrigação de não-circunvenção protege a oportunidade que a CapCapacity apresentou. Aplica-se durante 12 meses a contar da data em que a introdução é aceite.",
+          "Se as empresas transacionarem essa oportunidade durante o período, a comissão é devida mesmo que o negócio seja assinado, faturado ou pago fora da plataforma."
+        ],
+        "items": [
+          {
+            "term": "Oportunidade definida",
+            "definition": "O par de organizações, a publicação ou publicações que suportaram a introdução e a data da introdução, conforme registado na plataforma."
+          },
+          {
+            "term": "Duração",
+            "definition": "12 meses a contar da data de aceitação da introdução."
+          },
+          {
+            "term": "Âmbito",
+            "definition": "Negócios para o mesmo âmbito, ou um âmbito substancialmente semelhante, entre as mesmas organizações. Não se aplica a oportunidades sem relação com a introdução."
+          },
+          {
+            "term": "Reporte",
+            "definition": "As empresas devem informar a CapCapacity assim que assinem ou comecem a executar um negócio para a oportunidade apresentada fora da plataforma, e fornecer a informação necessária para calcular a comissão."
+          },
+          {
+            "term": "Auditoria",
+            "definition": "Com aviso razoável, a CapCapacity pode pedir ordens de compra, faturas, comprovativos de pagamento ou outros documentos necessários para confirmar o montante efetivamente pago pela oportunidade apresentada."
+          },
+          {
+            "term": "Consequências",
+            "definition": "A comissão em falta continua devida, com juros de mora quando a lei o permita. A CapCapacity pode ainda suspender a conta, retirar prioridade ou visibilidade e recusar novas introduções até a situação ser resolvida."
+          }
+        ],
+        "note": "A cláusula é uma rede de segurança, não uma proibição de trabalhar em conjunto. O caminho mais simples e seguro é manter o negócio, o pagamento e o registo dentro da plataforma."
+      },
+      "reviews": {
+        "title": "Reviews e reputação",
+        "paragraphs": [
+          "As reviews existem para construir uma reputação fiável. Só ficam disponíveis depois de o negócio estar concluído (COMPLETED), ou seja, depois de todos os milestones terem sido aceites e libertados.",
+          "As reviews são bilaterais: o comprador avalia o fornecedor e o fornecedor avalia o comprador. Cada organização pode publicar uma review por negócio."
+        ],
+        "items": [
+          {
+            "term": "Quando",
+            "definition": "Apenas depois de o negócio chegar a COMPLETED."
+          },
+          {
+            "term": "Quem",
+            "definition": "Uma review por organização, escrita por um membro autorizado."
+          },
+          {
+            "term": "Conteúdo",
+            "definition": "Uma classificação de 1 a 5 e um comentário sobre a transação."
+          },
+          {
+            "term": "Publicação",
+            "definition": "A review fica ligada ao negócio e mostra o papel do autor. A outra organização pode responder."
+          },
+          {
+            "term": "Moderação",
+            "definition": "Reviews com dados pessoais, conteúdo ilícito ou conteúdo sem relação com a transação podem ser ocultadas ou removidas."
+          }
+        ],
+        "note": "Uma review é uma opinião sobre uma transação, não uma garantia da CapCapacity."
+      },
+      "disputes": {
+        "title": "Disputas e reembolsos",
+        "paragraphs": [
+          "O tratamento de disputas na Fase 1 é manual. Se um milestone estiver atrasado, incompleto ou não cumprir os critérios de aceitação, qualquer das empresas pode abrir uma disputa na deal room ou contactar o apoio.",
+          "A CapCapacity regista a disputa, pede evidências e pode pausar o milestone ou o pagamento enquanto as partes tentam resolver a situação. A CapCapacity pode facilitar a comunicação, mas não atua como tribunal, árbitro ou perito."
+        ],
+        "items": [
+          {
+            "term": "Evidências",
+            "definition": "Ambas as empresas devem fornecer a proposta, os critérios de aceitação, as evidências de entrega, as mensagens e os registos de pagamento."
+          },
+          {
+            "term": "Reembolsos",
+            "definition": "Os reembolsos são combinados manualmente com o parceiro de escrow, sujeitos às suas regras e ao acordo entre as empresas. Se o reembolso ocorrer antes da fatura da comissão, a comissão é recalculada. Se ocorrer depois, a fatura é corrigida."
+          },
+          {
+            "term": "Estornos",
+            "definition": "A Fase 1 não tem um fluxo automático de estorno de cartão dentro da plataforma. Qualquer processo bancário ou do parceiro aplica-se em separado."
+          },
+          {
+            "term": "Resultado",
+            "definition": "A plataforma pode registar uma resolução, manter o negócio aberto, cancelá-lo ou libertar a parte não disputada. Não garante a recuperação dos fundos."
+          }
+        ],
+        "note": "As empresas continuam responsáveis pela via legal entre elas se o processo manual não resolver a disputa."
+      },
+      "data": {
+        "title": "Dados, privacidade e retenção",
+        "paragraphs": [
+          "Os dados de contacto são dados pessoais. A plataforma revela contactos profissionais apenas depois de ambas as empresas aceitarem estes termos e regista o evento de revelação.",
+          "A deal room mantém uma trilha de auditoria da introdução, aceitações, versão dos termos, alterações de milestones, marcações de pagamento, reviews e faturas de comissão. O acesso é limitado às partes, aos seus membros autorizados e aos administradores da plataforma que precisem dele para operar o piloto."
+        ],
+        "items": [
+          {
+            "term": "Contactos",
+            "definition": "O nome, email e telefone do contacto da organização só são mostrados depois da aceitação mútua. Não são incluídos em listas, resultados de pesquisa ou eventos."
+          },
+          {
+            "term": "Trilha de auditoria",
+            "definition": "A plataforma regista quem fez o quê e quando. Os eventos não guardam os valores de contacto em si."
+          },
+          {
+            "term": "Retenção",
+            "definition": "Os registos dos negócios são mantidos durante o negócio e depois do seu fim pelo tempo necessário para cumprir obrigações fiscais, contabilísticas, de auditoria e de defesa legal, incluindo as faturas de comissão."
+          },
+          {
+            "term": "Eliminação de conta",
+            "definition": "Eliminar uma conta não apaga registos que a CapCapacity tenha de conservar por lei ou para provar uma comissão. Quando possível, os dados pessoais são minimizados ou anonimizados."
+          },
+          {
+            "term": "Direitos",
+            "definition": "As empresas e os seus membros podem pedir acesso, correção ou eliminação de dados pessoais, sujeito às obrigações legais de retenção, contactando o endereço de privacidade indicado abaixo."
+          }
+        ],
+        "note": "A política de privacidade pública explica as regras gerais de proteção de dados. Estes termos descrevem como os dados são usados no fluxo de negócios geridos."
+      },
+      "limitations": {
+        "title": "Limitações e responsabilidade",
+        "paragraphs": [
+          "A CapCapacity fornece um processo e um registo. Não presta aconselhamento jurídico, fiscal, técnico ou financeiro e não verifica a qualidade, legalidade ou adequação do que as empresas acordam.",
+          "A CapCapacity não garante pagamento, cumprimento, entrega, solvência, licenças, seguros ou o resultado de uma disputa. Cada empresa deve fazer a sua própria diligência e manter os seus seguros, licenças e obrigações fiscais."
+        ],
+        "items": [
+          {
+            "term": "Sem garantia",
+            "definition": "A plataforma não garante que uma empresa cumpra ou que um negócio seja rentável ou concluído."
+          },
+          {
+            "term": "Responsabilidade",
+            "definition": "Cada empresa é responsável pelo seu contrato, pelos seus produtos ou serviços, pelos seus impostos e pelas suas obrigações perante a outra empresa."
+          },
+          {
+            "term": "Limites da Fase 1",
+            "definition": "Pagamentos manuais, faturação manual da comissão e tratamento manual de disputas dependem de pessoas e dos prazos do parceiro. O piloto pode alterar ou suspender funcionalidades."
+          },
+          {
+            "term": "Responsabilidade civil",
+            "definition": "Na medida permitida por lei, a responsabilidade da CapCapacity está limitada à comissão efetivamente paga pelo negócio em causa. Nada nestes termos exclui responsabilidade que não possa ser excluída por lei."
+          },
+          {
+            "term": "Revisão jurídica",
+            "definition": "Estes termos são um rascunho e não substituem o parecer de um jurista. A versão vinculativa será publicada depois da revisão jurídica."
+          }
+        ]
+      },
+      "contact": {
+        "title": "Dúvidas e notificações",
+        "body": "Dúvidas sobre estes termos, uma oportunidade apresentada ou uma fatura de comissão podem ser enviadas para o endereço de apoio. As notificações legais devem identificar a organização, o negócio e a introdução.",
+        "supportLabel": "Apoio",
+        "supportEmail": "apoio@capcapacity.pt",
+        "privacyLabel": "Privacidade",
+        "privacyEmail": "privacidade@capcapacity.pt"
+      }
+    },
+    "footer": {
+      "versionNote": "Esta página descreve a versão {version} dos termos. A versão aceita na plataforma no momento da introdução ou do negócio é a que se aplica a essa relação.",
+      "draftNote": "Rascunho sujeito a revisão jurídica — não é aconselhamento jurídico final.",
+      "backToTop": "Voltar ao topo"
     }
   },
   "AdminDeals": {

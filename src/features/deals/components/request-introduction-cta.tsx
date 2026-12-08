@@ -83,6 +83,10 @@ function RequestIntroductionCta({ ownListing, target }: Props) {
     }
   }
 
+  if (!context?.enabled || !context.terms) {
+    return null;
+  }
+
   if (sent) {
     return (
       <output className="flex items-start gap-2 text-xs leading-relaxed text-success">
@@ -98,10 +102,6 @@ function RequestIntroductionCta({ ownListing, target }: Props) {
         </span>
       </output>
     );
-  }
-
-  if (!context?.enabled || !context.terms) {
-    return null;
   }
 
   return (
