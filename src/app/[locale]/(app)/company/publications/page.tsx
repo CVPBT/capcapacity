@@ -264,30 +264,31 @@ function PublishCard({
   href: string;
 }) {
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:p-5">
-      <div className="flex items-start gap-3">
+    <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
+      <div className="flex min-w-0 items-start gap-3">
         <span
           className={
             tone === "availability"
-              ? "grid size-9 shrink-0 place-items-center rounded-md border border-accent/40 bg-accent-subtle text-accent-foreground"
-              : "grid size-9 shrink-0 place-items-center rounded-md border border-primary/25 bg-primary/10 text-primary"
+              ? "grid size-8 shrink-0 place-items-center rounded-md border border-accent/40 bg-accent-subtle text-accent-foreground"
+              : "grid size-8 shrink-0 place-items-center rounded-md border border-primary/25 bg-primary/10 text-primary"
           }
         >
-          <Icon aria-hidden="true" className="size-4.5" strokeWidth={1.5} />
+          <Icon aria-hidden="true" className="size-4" strokeWidth={1.5} />
         </span>
         <div className="min-w-0">
-          <h3 className="text-base leading-snug">{title}</h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          <h3 className="text-sm leading-snug font-medium">{title}</h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             {description}
           </p>
         </div>
       </div>
-      <div className="mt-auto pt-1">
-        <Link href={href} className={buttonVariants({ size: "sm" })}>
-          {cta}
-          <ArrowRight aria-hidden="true" className="size-3.5" />
-        </Link>
-      </div>
+      <Link
+        href={href}
+        className={buttonVariants({ size: "sm", className: "shrink-0" })}
+      >
+        {cta}
+        <ArrowRight aria-hidden="true" className="size-3.5" />
+      </Link>
     </article>
   );
 }
@@ -299,8 +300,8 @@ function PublicationsFallback() {
         <Skeleton className="h-8 w-48" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
       </div>
       <Skeleton className="h-9 w-64" />
       <ListingSkeleton count={4} />
