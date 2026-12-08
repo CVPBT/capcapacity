@@ -32,14 +32,12 @@ function CompanyNavFallback() {
       aria-hidden="true"
       className="flex gap-2 overflow-hidden border-b border-border pb-3 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0 lg:pr-4 lg:pb-0"
     >
-      {["overview", "publications", "introductions", "profile", "team"].map(
-        (item) => (
-          <span
-            key={item}
-            className="h-9 w-24 shrink-0 animate-pulse rounded-sm bg-surface-subtle motion-reduce:animate-none lg:w-full"
-          />
-        ),
-      )}
+      {["overview", "publications", "deals", "profile", "team"].map((item) => (
+        <span
+          key={item}
+          className="h-9 w-24 shrink-0 animate-pulse rounded-sm bg-surface-subtle motion-reduce:animate-none lg:w-full"
+        />
+      ))}
     </div>
   );
 }

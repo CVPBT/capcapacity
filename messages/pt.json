@@ -536,7 +536,7 @@
     "profile": "Dados da empresa",
     "team": "Equipa",
     "publications": "Publicações",
-    "introductions": "Introduções",
+    "deals": "Negócios",
     "editTitle": "Editar perfil da empresa",
     "subtitle": "Completa o perfil da empresa para melhorar a confiança e as correspondências.",
     "identityTitle": "Identidade da empresa",
@@ -683,7 +683,7 @@
       "phone": "Telefone",
       "notProvided": "Não indicado",
       "viewDeal": "Abrir negócio",
-      "viewIntroductions": "Ver introduções"
+      "viewIntroductions": "Ver negócios"
     },
     "errors": {
       "BAD_REQUEST": "Não foi possível processar o pedido. Verifique os dados e tente novamente.",
@@ -706,16 +706,16 @@
     },
     "listingContact": {
       "title": "Contacto através das correspondências",
-      "body": "Os contactos são partilhados no fluxo de correspondências. Abra as suas correspondências para pedir uma introdução a esta empresa.",
+      "body": "Os contactos são partilhados no fluxo de correspondências. Abra as suas correspondências para propor um negócio a esta empresa.",
       "cta": "Ver correspondências",
-      "note": "As introduções geridas deixam ambas as empresas controlar quando os contactos são partilhados."
+      "note": "Os negócios geridos deixam ambas as empresas controlar quando os contactos são partilhados."
     },
     "status": {
       "introduction": {
         "requested": "Pedido",
         "accepted": "Aceite",
-        "declined": "Recusada",
-        "expired": "Expirada"
+        "declined": "Recusado",
+        "expired": "Expirado"
       },
       "deal": {
         "draft": "Rascunho",
@@ -745,28 +745,27 @@
     "matchStatus": {
       "requestedOut": "Pedido enviado",
       "requestedIn": "Pedido recebido",
-      "accepted": "Introdução aceite",
+      "accepted": "Negócio aceite",
       "declined": "Pedido recusado",
       "expired": "Pedido expirado",
       "viewRequest": "Ver pedido",
       "viewDeal": "Abrir negócio",
       "createDeal": "Criar negócio",
-      "requestedOutBody": "À espera que a outra empresa aceite a introdução.",
+      "requestedOutBody": "À espera que a outra empresa aceite o negócio.",
       "requestedInBody": "Reveja o pedido e aceite ou recuse.",
-      "acceptedBody": "Os contactos já estão disponíveis. Continue na introdução ou no negócio.",
+      "acceptedBody": "Os contactos já estão disponíveis. Continue para a sala do negócio.",
       "declinedBody": "Este pedido foi recusado. Pode procurar outra correspondência.",
       "expiredBody": "Este pedido expirou antes de ambas as empresas aceitarem."
     },
     "introductions": {
-      "metaTitle": "Introduções",
-      "eyebrow": "Negócios geridos",
-      "title": "Introduções",
-      "subtitle": "Pedidos entre empresas que querem trabalhar em conjunto. Os contactos só são partilhados depois de ambos os lados aceitarem os termos da plataforma.",
-      "newRequest": "Pedir introdução",
+      "metaTitle": "Negócios",
+      "title": "Negócios",
+      "subtitle": "Pedidos de negócio entre empresas que querem trabalhar em conjunto. Os contactos só são partilhados depois de ambos os lados aceitarem os termos da plataforma.",
+      "newRequest": "Propor negócio",
       "findMatches": "Ver correspondências",
-      "folderLabel": "Pastas de introduções",
-      "inbox": "Recebidas",
-      "outbox": "Enviadas",
+      "folderLabel": "Pastas de negócios",
+      "inbox": "Recebidos",
+      "outbox": "Enviados",
       "inProgress": "Em progresso",
       "count": "{count, plural, =0 {Nenhum} one {# pedido} other {# pedidos}}",
       "contactRule": "Os contactos ficam ocultos até ambas as empresas aceitarem os termos de comissão e não-circunvenção.",
@@ -774,8 +773,8 @@
       "emptyInboxBody": "Os pedidos dirigidos à sua empresa aparecem aqui, com a publicação, a mensagem e o estado dos termos.",
       "emptyOutboxTitle": "Sem pedidos enviados",
       "emptyOutboxBody": "Os pedidos que enviar a partir de uma correspondência aparecem aqui para acompanhar o estado.",
-      "emptyInProgressTitle": "Sem introduções em progresso",
-      "emptyInProgressBody": "As introduções aceites pelas duas empresas aparecem aqui para continuar para a sala do negócio.",
+      "emptyInProgressTitle": "Sem negócios em progresso",
+      "emptyInProgressBody": "Os negócios aceites pelas duas empresas aparecem aqui para continuar para a sala do negócio.",
       "requestedBy": "Pedido de {name}",
       "requestedOn": "Pedido a {date}",
       "expiresOn": "Expira a {date}",
@@ -795,21 +794,21 @@
       "listingUnavailable": "Publicação indisponível",
       "messageHiddenBody": "A mensagem fica oculta até ambas as empresas aceitarem os termos.",
       "accept": "Aceitar",
-      "acceptLabel": "Aceitar introdução de {organization}",
-      "acceptDialogTitle": "Aceitar a introdução de {organization}",
+      "acceptLabel": "Aceitar negócio de {organization}",
+      "acceptDialogTitle": "Aceitar o negócio de {organization}",
       "acceptDialogDescription": "Ao aceitar, a sua empresa aceita os termos da plataforma; os contactos são revelados quando ambos os lados aceitarem.",
       "decline": "Recusar",
-      "declineLabel": "Recusar introdução de {organization}",
+      "declineLabel": "Recusar negócio de {organization}",
       "awaitingResponse": "A aguardar a outra empresa",
       "noDealYet": "Os contactos estão revelados. Registe o negócio para abrir a deal room; a outra empresa confirma os termos.",
       "notices": {
-        "accepted": "Introdução aceite.",
-        "declined": "Introdução recusada.",
-        "requested": "Pedido registado. Está agora em Enviadas."
+        "accepted": "Negócio aceite.",
+        "declined": "Negócio recusado.",
+        "requested": "Pedido registado. Está agora em Enviados."
       },
       "dialog": {
-        "title": "Pedir uma introdução",
-        "description": "Apresente a sua empresa à {organization}. O pedido fica registado e os contactos só são partilhados depois de ambos os lados aceitarem os termos da plataforma.",
+        "title": "Propor um negócio",
+        "description": "Proponha um negócio à {organization}. O pedido fica registado e os contactos só são partilhados depois de ambos os lados aceitarem os termos da plataforma.",
         "listingLabel": "Publicação",
         "ownListingLabel": "A sua publicação correspondente",
         "messageLabel": "Mensagem",
@@ -825,7 +824,7 @@
       "metaTitleFallback": "Negócio gerido",
       "eyebrow": "Negócio gerido",
       "intro": "O registo partilhado do acordo, dos marcos e dos pagamentos entre as duas empresas.",
-      "backToIntroductions": "Voltar às introduções",
+      "backToIntroductions": "Voltar aos negócios",
       "partiesLabel": "Partes do negócio",
       "termsTitle": "Termos do negócio",
       "termsDescription": "O âmbito e o valor acordados entre as duas empresas.",
@@ -833,7 +832,7 @@
       "amount": "Valor acordado",
       "currency": "Moeda",
       "dealReference": "Referência do negócio",
-      "introductionReference": "Introdução",
+      "introductionReference": "Pedido de negócio",
       "createdOn": "Criado a {date}",
       "updatedOn": "Atualizado a {date}",
       "created": "Criado",
@@ -854,7 +853,7 @@
         "title": "Contactos",
         "revealed": "Revelados",
         "locked": "Protegidos",
-        "lockedBody": "Os contactos só são mostrados depois de a introdução ser aceite pelas duas empresas."
+        "lockedBody": "Os contactos só são mostrados depois de o pedido de negócio ser aceite pelas duas empresas."
       },
       "documents": {
         "title": "Documentos",
@@ -911,8 +910,8 @@
         "empty": "Ainda não há eventos.",
         "by": "por {organization}",
         "events": {
-          "introduction_requested": "Introdução pedida",
-          "introduction_accepted": "Introdução aceite",
+          "introduction_requested": "Pedido de negócio",
+          "introduction_accepted": "Negócio aceite",
           "terms_accepted": "Termos aceites",
           "terms_accepted_by_party": "Termos aceites por uma parte",
           "contact_revealed": "Contactos revelados",
@@ -969,7 +968,7 @@
       "cta": "Criar negócio",
       "title": "Criar um negócio gerido",
       "description": "Registe o acordo entre as duas empresas. Os marcos e os pagamentos só ficam ativos depois de a outra empresa aceitar os termos.",
-      "introSummary": "Introdução",
+      "introSummary": "Pedido de negócio",
       "between": "Entre {from} e {to}.",
       "counterpartNote": "O negócio será partilhado com {organization}. A outra empresa confirma o mesmo âmbito, valor e marcos antes de o negócio arrancar.",
       "titleLabel": "Título do negócio",
