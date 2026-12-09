@@ -152,6 +152,11 @@ output: {
     materials: { value: string; count: number }[];
     certifications: { value: string; count: number }[];
     availability: { value: string; count: number }[];
+    filterSupport: {
+      typeKey: "productionType" | "storageType" | "equipmentType" | null;
+      temperature: boolean;
+      minCapacity: boolean;
+    };
   };
 }
 
@@ -176,7 +181,8 @@ output: {
 - `sort` é resolvido no servidor; sem `q`, `relevance` comporta-se como `recent`. `capacity` usa `COALESCE` das chaves numéricas de capacidade/área (`monthlyCapacity`, `availableArea`, `capacity`, …), com nulos no fim; é global a todo o catálogo filtrado.
 - Todos os filtros são SQL parametrizado sobre `attributes`/`company_profiles`. Um filtro que não exista numa categoria não rebenta: simplesmente não corresponde a essas listagens.
 - `publishedAt` é a data de publicação: `createdAt` no backfill das linhas `ACTIVE`, `now()` ao criar/publicar, preservada ao editar, pausar ou arquivar. Ordena “recentes”, alimenta o boost de recência da relevância e o `lastModified` do sitemap.
-- `total` aplica `q` + todos os filtros. As facetas são calculadas sobre o catálogo `ACTIVE`; **só o filtro de categoria as limita** (decisão para manter as opções estáveis enquanto se combinam filtros). `q` e os restantes filtros não reduzem as facetas.
+- `total` aplica `q` + todos os filtros. As facetas são calculadas sobre o catálogo `ACTIVE`. A lista de `categories` é sempre completa, para se poder trocar de categoria; as restantes facetas são limitadas pela categoria selecionada (decisão para manter as opções estáveis enquanto se combinam filtros). `q` e os restantes filtros não reduzem as facetas.
+- `filterSupport` descreve os `AttributeDefinition` filtráveis da categoria selecionada (ou do conjunto de categorias quando não há filtro). A UI usa-o para mostrar só os filtros aplicáveis — por exemplo, “temperatura controlada” só aparece em categorias que têm `temperatureControlled`.
 - Máximo de 200 resultados alcançáveis por cursor; `nextCursor` para antes desse limite.
 - Cursor inválido devolve `BAD_REQUEST`.
 

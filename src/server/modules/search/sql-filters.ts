@@ -22,6 +22,16 @@ export const CAPACITY_KEYS = [
   "dailyCapacity",
 ] as const;
 
+/**
+ * Chaves que alimentam o filtro "Tipo". A lista é usada também pelas facetas
+ * para dizer à UI qual rótulo de tipo se aplica à categoria.
+ */
+export const TYPE_KEYS = [
+  "productionType",
+  "storageType",
+  "equipmentType",
+] as const;
+
 function attributesSql(alias: ListingAlias): Prisma.Sql {
   return Prisma.sql`${Prisma.raw(alias)}."attributes"`;
 }

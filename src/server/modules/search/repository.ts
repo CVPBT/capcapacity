@@ -8,9 +8,11 @@ import {
 import { getPublicReputations } from "@/server/modules/feedback/service";
 import type { ParsedSearchQuery } from "./query";
 import {
+  CAPACITY_KEYS,
   capacityValueSql,
   excludeOwnOrganizationSql,
   filterClause,
+  TYPE_KEYS,
 } from "./sql-filters";
 import {
   emptySearchFacets,
@@ -407,9 +409,11 @@ function sortFacetValues(
 }
 
 /**
- * Facetas do catálogo `ACTIVE`. Só o filtro de categoria é aplicado (ver a
- * decisão documentada em `types.ts`); `q` e os restantes filtros não reduzem
- * as opções apresentadas.
+ * Facetas do catálogo `ACTIVE`. A lista de categorias é sempre completa, para
+ * se poder trocar de categoria; as restantes facetas e o `filterSupport` são
+ * limitados pela categoria. `q` e os restantes filtros não reduzem as opções
+ * apresentadas. As chaves filtráveis da categoria alimentam `filterSupport`,
+ * para a UI esconder filtros que não se aplicam.
  */
 export async function getFacets(args: {
   db: Db;
@@ -455,9 +459,15 @@ export async function getFacets(args: {
         AND (f.category_id IS NULL OR o."categoryId" = f.category_id)
         ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
     ),
+    catalog AS (
+      SELECT o."id", o."categoryId"
+      FROM ${table} o
+      WHERE o."status" = 'ACTIVE'
+        ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
+    ),
     facet_values AS (
-      SELECT 'category'::text AS facet, a."categoryId" AS value, a."id" AS listing_id
-      FROM active a
+      SELECT 'category'::text AS facet, c."categoryId" AS value, c."id" AS listing_id
+      FROM catalog c
 
       UNION ALL
 
@@ -503,6 +513,14 @@ export async function getFacets(args: {
       FROM active a
       WHERE a."attributes"->>'availability' IS NOT NULL
         AND a."attributes"->>'availability' <> ''
+
+      UNION ALL
+
+      SELECT 'attribute_key', ad."key", a."id"
+      FROM active a
+      JOIN "attribute_definitions" ad
+        ON ad."categoryId" = a."categoryId"
+      WHERE ad."isFilterable" = true
     )
     SELECT
       v.facet,
@@ -518,6 +536,7 @@ export async function getFacets(args: {
   `);
 
   const facets = emptySearchFacets();
+  const filterableKeys = new Set<string>();
 
   for (const row of rows) {
     const count = Number(row.count);
@@ -548,10 +567,21 @@ export async function getFacets(args: {
       case "availability":
         facets.availability.push({ value: row.value, count });
         break;
+      case "attribute_key":
+        filterableKeys.add(row.value);
+        break;
       default:
         break;
     }
   }
+
+  const typeKeys = TYPE_KEYS.filter((key) => filterableKeys.has(key));
+
+  facets.filterSupport = {
+    typeKey: typeKeys.length === 1 ? typeKeys[0] : null,
+    temperature: filterableKeys.has("temperatureControlled"),
+    minCapacity: CAPACITY_KEYS.some((key) => filterableKeys.has(key)),
+  };
 
   facets.categories.sort((a, b) => facetCollator.compare(a.name, b.name));
   sortFacetValues(facets.regions);

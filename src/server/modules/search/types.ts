@@ -84,11 +84,34 @@ export type SearchCategoryFacet = {
 };
 
 /**
+ * Filtros opcionais que fazem sentido no âmbito atual da pesquisa.
+ *
+ * A UI usa isto para adaptar o painel à categoria selecionada: uma categoria
+ * sem `temperatureControlled` (ex.: Produção CNC) não mostra o filtro de
+ * temperatura, e uma categoria sem chaves de capacidade não mostra a
+ * capacidade mínima.
+ */
+export type SearchFacetSupport = {
+  /**
+   * Chave do atributo de tipo aplicável quando o âmbito tem exatamente uma
+   * (`productionType`, `storageType` ou `equipmentType`). `null` quando não há
+   * tipo definido ou quando o âmbito cobre mais do que um.
+   */
+  typeKey: string | null;
+  /** O âmbito tem o atributo filtrável booleano `temperatureControlled`. */
+  temperature: boolean;
+  /** O âmbito tem pelo menos uma chave numérica de capacidade/área. */
+  minCapacity: boolean;
+};
+
+/**
  * Facetas calculadas sobre o catálogo `ACTIVE`.
  *
- * Decisão: só o filtro de categoria limita as facetas. `q` e os restantes
- * filtros não as limitam, para que as opções continuem estáveis enquanto o
- * utilizador combina filtros (e não desapareçam ao selecionar a primeira).
+ * Decisão: a lista de categorias é sempre completa, para o utilizador poder
+ * trocar de categoria. As restantes facetas — e o `filterSupport` — são
+ * limitadas pela categoria selecionada. `q` e os restantes filtros não as
+ * limitam, para que as opções continuem estáveis enquanto o utilizador combina
+ * filtros (e não desapareçam ao selecionar a primeira).
  */
 export type SearchFacets = {
   categories: SearchCategoryFacet[];
@@ -97,6 +120,7 @@ export type SearchFacets = {
   materials: SearchFacetValue[];
   certifications: SearchFacetValue[];
   availability: SearchFacetValue[];
+  filterSupport: SearchFacetSupport;
 };
 
 export type SearchListingsPage = {
@@ -124,5 +148,10 @@ export function emptySearchFacets(): SearchFacets {
     materials: [],
     certifications: [],
     availability: [],
+    filterSupport: {
+      typeKey: null,
+      temperature: false,
+      minCapacity: false,
+    },
   };
 }

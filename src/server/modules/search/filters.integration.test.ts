@@ -68,14 +68,35 @@ async function createCategory(name: string): Promise<string> {
       slug: `filters-${name.toLowerCase().replace(/\s+/g, "-")}-${suffix}`,
       attributeDefinitions: {
         create: [
-          { name: "Tipo", key: "productionType", dataType: "STRING" },
-          { name: "Materiais", key: "materials", dataType: "ARRAY" },
-          { name: "Capacidade", key: "monthlyCapacity", dataType: "INTEGER" },
-          { name: "Disponibilidade", key: "availability", dataType: "STRING" },
+          {
+            name: "Tipo",
+            key: "productionType",
+            dataType: "STRING",
+            isFilterable: true,
+          },
+          {
+            name: "Materiais",
+            key: "materials",
+            dataType: "ARRAY",
+            isFilterable: true,
+          },
+          {
+            name: "Capacidade",
+            key: "monthlyCapacity",
+            dataType: "INTEGER",
+            isFilterable: true,
+          },
+          {
+            name: "Disponibilidade",
+            key: "availability",
+            dataType: "STRING",
+            isFilterable: true,
+          },
           {
             name: "Temperatura controlada",
             key: "temperatureControlled",
             dataType: "BOOLEAN",
+            isFilterable: true,
           },
         ],
       },
@@ -467,7 +488,14 @@ describe("filtros server-side", () => {
 
     expect(page.items).toHaveLength(0);
     expect(page.total).toBe(0);
-    expect(page.facets.categories).toHaveLength(1);
+    // A lista de categorias não é afetada pelos filtros, para se poder trocar.
+    expect(page.facets.categories.map((entry) => entry.id)).toEqual(
+      expect.arrayContaining([
+        categoryId,
+        otherCategoryId,
+        publishedCategoryId,
+      ]),
+    );
   });
 
   it("só devolve ACTIVE e calcula o total sobre todo o catálogo filtrado", async () => {
@@ -579,8 +607,10 @@ describe("facetas", () => {
       input: { kind: "offer", categoryId, limit: 50 },
     });
 
-    expect(facetValues(page.facets, "categories")).toEqual({
+    expect(facetValues(page.facets, "categories")).toMatchObject({
       [categoryId]: 5,
+      [otherCategoryId]: 1,
+      [publishedCategoryId]: 2,
     });
     expect(facetValues(page.facets, "regions")).toEqual({
       [regionA]: 3,
@@ -609,7 +639,7 @@ describe("facetas", () => {
     expect(facetValues(page.facets, "certifications").Segredo).toBeUndefined();
   });
 
-  it("limita as facetas à categoria selecionada mas não aos restantes filtros", async () => {
+  it("limita as facetas de valor à categoria mas mantém todas as categorias", async () => {
     const scoped = await searchListings({
       db,
       input: {
@@ -621,8 +651,10 @@ describe("facetas", () => {
       },
     });
 
-    expect(facetValues(scoped.facets, "categories")).toEqual({
+    expect(facetValues(scoped.facets, "categories")).toMatchObject({
       [categoryId]: 5,
+      [otherCategoryId]: 1,
+      [publishedCategoryId]: 2,
     });
     expect(facetValues(scoped.facets, "regions")).toEqual({
       [regionA]: 3,
@@ -638,12 +670,64 @@ describe("facetas", () => {
       },
     });
 
-    expect(facetValues(other.facets, "categories")).toEqual({
+    expect(facetValues(other.facets, "categories")).toMatchObject({
+      [categoryId]: 5,
       [otherCategoryId]: 1,
+      [publishedCategoryId]: 2,
     });
     expect(Object.keys(facetValues(other.facets, "regions"))).toEqual([
       regionA,
     ]);
+  });
+
+  it("indica os filtros que se aplicam à categoria selecionada", async () => {
+    const equipmentCategory = await db.category.create({
+      data: {
+        name: "Filtros equipamento",
+        slug: `filters-equipment-${suffix}`,
+        attributeDefinitions: {
+          create: [
+            {
+              name: "Tipo de equipamento",
+              key: "equipmentType",
+              dataType: "STRING",
+              isFilterable: true,
+            },
+          ],
+        },
+      },
+    });
+    categoryIds.push(equipmentCategory.id);
+
+    await createOfferFixture({
+      key: "filterSupportEquipment",
+      organizationId: ids.orgD,
+      categoryId: equipmentCategory.id,
+      title: "Equipamento para filtros",
+      attributes: { equipmentType: "Empilhador" },
+    });
+
+    const equipment = await searchListings({
+      db,
+      input: { kind: "offer", categoryId: equipmentCategory.id, limit: 50 },
+    });
+
+    expect(equipment.facets.filterSupport).toEqual({
+      typeKey: "equipmentType",
+      temperature: false,
+      minCapacity: false,
+    });
+
+    const full = await searchListings({
+      db,
+      input: { kind: "offer", categoryId, limit: 50 },
+    });
+
+    expect(full.facets.filterSupport).toEqual({
+      typeKey: "productionType",
+      temperature: true,
+      minCapacity: true,
+    });
   });
 });
 

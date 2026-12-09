@@ -86,6 +86,16 @@ const SORT_OPTIONS: SortOption[] = [
 
 const MAX_CARD_ATTRIBUTES = 3;
 
+// Rótulo do filtro "Tipo" consoante o atributo que a categoria usa.
+const TYPE_LABEL_KEYS: Record<
+  string,
+  "typeProduction" | "typeStorage" | "typeEquipment"
+> = {
+  productionType: "typeProduction",
+  storageType: "typeStorage",
+  equipmentType: "typeEquipment",
+};
+
 function parseSort(value: string | null): SortOption {
   const allowed = DEMO_MODE
     ? SORT_OPTIONS
@@ -369,6 +379,73 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   const materialOptions = facets?.materials ?? [];
   const certificationOptions = facets?.certifications ?? [];
   const availabilityOptions = facets?.availability ?? [];
+  const filterSupport = facets?.filterSupport;
+  const typeKey = filterSupport?.typeKey ?? null;
+  const typeLabelKey = typeKey ? TYPE_LABEL_KEYS[typeKey] : undefined;
+
+  // Se a categoria mudar — ou um link antigo trouxer filtros que já não se
+  // aplicam — limpamos o estado para não ficar um filtro ativo sem controlo
+  // visível a reduzir os resultados.
+  useEffect(() => {
+    if (!facets || listingQuery.isPlaceholderData) {
+      return;
+    }
+
+    if (!facets.filterSupport.temperature) {
+      setTemperature(false);
+    }
+
+    if (!facets.filterSupport.minCapacity) {
+      setMinCapacity("");
+    }
+
+    if (type && !typeOptions.some((option) => option.value === type)) {
+      setType("");
+    }
+
+    if (
+      material &&
+      !materialOptions.some((option) => option.value === material)
+    ) {
+      setMaterial("");
+    }
+
+    if (
+      availability &&
+      !availabilityOptions.some((option) => option.value === availability)
+    ) {
+      setAvailability("");
+    }
+
+    setCertifications((current) => {
+      const next = current.filter((value) =>
+        certificationOptions.some((option) => option.value === value),
+      );
+
+      return sameStrings(current, next) ? current : next;
+    });
+  }, [
+    availability,
+    availabilityOptions,
+    certificationOptions,
+    facets,
+    listingQuery.isPlaceholderData,
+    material,
+    materialOptions,
+    type,
+    typeOptions,
+  ]);
+
+  function changeCategory(value: string) {
+    setCategoryId(value);
+    // Os atributos variam por categoria. Limpar os dependentes na troca evita
+    // um filtro invisível enquanto chegam as facetas da nova categoria.
+    setType("");
+    setMaterial("");
+    setMinCapacity("");
+    setTemperature(false);
+    setAvailability("");
+  }
 
   function clearAll() {
     setSearch("");
@@ -449,7 +526,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           <Select
             id="filter-category"
             value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
+            onChange={(event) => changeCategory(event.target.value)}
           >
             <option value="">{t("allCategories")}</option>
             {categoryOptions.map((category) => (
@@ -491,20 +568,25 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </FilterField>
         ) : null}
 
-        <FilterField label={t("type")} htmlFor="filter-type">
-          <Select
-            id="filter-type"
-            value={type}
-            onChange={(event) => setType(event.target.value)}
+        {typeOptions.length > 0 ? (
+          <FilterField
+            label={typeLabelKey ? t(typeLabelKey) : t("type")}
+            htmlFor="filter-type"
           >
-            <option value="">{t("typeAny")}</option>
-            {typeOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.value} ({option.count})
-              </option>
-            ))}
-          </Select>
-        </FilterField>
+            <Select
+              id="filter-type"
+              value={type}
+              onChange={(event) => setType(event.target.value)}
+            >
+              <option value="">{t("typeAny")}</option>
+              {typeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.value} ({option.count})
+                </option>
+              ))}
+            </Select>
+          </FilterField>
+        ) : null}
 
         {materialOptions.length > 0 ? (
           <FilterField label={t("material")} htmlFor="filter-material">
@@ -523,18 +605,20 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </FilterField>
         ) : null}
 
-        <FilterField label={t("minCapacity")} htmlFor="filter-min-capacity">
-          <Input
-            id="filter-min-capacity"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            placeholder={t("minCapacityPlaceholder")}
-            value={minCapacity}
-            onChange={(event) => setMinCapacity(event.target.value)}
-            className="tabular-nums"
-          />
-        </FilterField>
+        {filterSupport?.minCapacity ? (
+          <FilterField label={t("minCapacity")} htmlFor="filter-min-capacity">
+            <Input
+              id="filter-min-capacity"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder={t("minCapacityPlaceholder")}
+              value={minCapacity}
+              onChange={(event) => setMinCapacity(event.target.value)}
+              className="tabular-nums"
+            />
+          </FilterField>
+        ) : null}
 
         {certificationOptions.length > 0 ? (
           <fieldset className="flex flex-col gap-1.5">
@@ -563,15 +647,17 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           </fieldset>
         ) : null}
 
-        <label className="flex min-h-8 items-center gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={temperature}
-            onChange={(event) => setTemperature(event.target.checked)}
-          />
-          {t("temperature")}
-        </label>
+        {filterSupport?.temperature ? (
+          <label className="flex min-h-8 items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={temperature}
+              onChange={(event) => setTemperature(event.target.checked)}
+            />
+            {t("temperature")}
+          </label>
+        ) : null}
 
         {availabilityOptions.length > 0 ? (
           <FilterField label={t("availability")} htmlFor="filter-availability">
