@@ -1,3 +1,9 @@
+export type MatchReputation = {
+  average: number | null;
+  count: number;
+  published: boolean;
+};
+
 export type MatchIntroductionStatus =
   | "REQUESTED"
   | "ACCEPTED"
@@ -50,6 +56,7 @@ export type MatchItem = {
       id: string;
       country: string | null;
       certifications: string[];
+      reputation: MatchReputation;
     };
   };
   compatibilityScore: number;

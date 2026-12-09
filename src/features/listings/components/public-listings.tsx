@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { regionName } from "@/features/company/regions";
+import type { ListingReputationData } from "@/features/listings/components/listing-reputation";
 import { ListingSkeleton } from "@/features/listings/components/listing-skeleton";
 import { MarketListingRow } from "@/features/listings/components/market-listing-row";
 import {
@@ -39,6 +40,7 @@ type MarketOrganization =
       name: string;
       slug: string;
       profile: { city: string | null; region: string | null } | null;
+      reputation: ListingReputationData;
     }
   | {
       id: string;
@@ -47,6 +49,7 @@ type MarketOrganization =
         country: string | null;
         certifications: string[];
       };
+      reputation: ListingReputationData;
     };
 
 type ListingItem = {

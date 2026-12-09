@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countryName } from "@/features/company/countries";
+import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 import { LOW_COVERAGE_THRESHOLD, percent } from "../format";
@@ -479,7 +480,12 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
               </Link>
             </h3>
 
-            <p className="text-sm text-muted-foreground">{meta}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <p className="text-sm text-muted-foreground">{meta}</p>
+              <ListingReputation
+                reputation={match.counterpart.organization.reputation}
+              />
+            </div>
 
             {match.counterpart.description ? (
               <p className="line-clamp-1 max-w-[80ch] text-sm leading-relaxed text-muted-foreground">

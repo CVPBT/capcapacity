@@ -5,6 +5,7 @@ import {
   marketOrganizationSelect,
   toMarketOrganization,
 } from "@/server/modules/companies/market-profile";
+import { getPublicReputations } from "@/server/modules/feedback/service";
 import type { ParsedSearchQuery } from "./query";
 import {
   capacityValueSql,
@@ -106,11 +107,24 @@ async function hydrate(
       (!viewerOrganizationId || row.organization.id !== viewerOrganizationId),
   );
   const byId = new Map(visible.map((row) => [row.id, row]));
+  const reputations = await getPublicReputations(
+    db,
+    visible.map((row) => row.organization.id),
+  );
 
   return ids
     .map((id) => byId.get(id))
     .filter((row): row is NonNullable<typeof row> => row !== undefined)
-    .map((row) => toItem(kind, row, toMarketOrganization(row.organization)));
+    .map((row) =>
+      toItem(
+        kind,
+        row,
+        toMarketOrganization(
+          row.organization,
+          reputations.get(row.organization.id),
+        ),
+      ),
+    );
 }
 
 function tableFor(kind: SearchKind): Prisma.Sql {

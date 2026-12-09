@@ -508,6 +508,50 @@ describe("feedback pós-contacto", () => {
     expect(summary.count).toBe(1);
     expect(summary.published).toBe(false);
   });
+
+  it("expõe a visão privada sem revelar distribuição abaixo do limite", async () => {
+    const author = await createOrganization("Visão autor");
+    const subject = await createOrganization("Visão sujeito");
+    const introduction = await createIntroduction(author, subject);
+    const authorCaller = callerFor(author);
+    const subjectCaller = callerFor(subject);
+
+    await submit(author, introduction.id, {
+      overall: 4,
+      quality: 5,
+      comment: "Comentário do próprio autor",
+    });
+
+    const authorView = await authorCaller.feedback.ownOverview();
+
+    expect(authorView.summary).toMatchObject({
+      count: 0,
+      published: false,
+      averageOverall: null,
+    });
+    expect(authorView.distribution.every((entry) => entry.count === 0)).toBe(
+      true,
+    );
+    expect(authorView.authored).toHaveLength(1);
+    expect(authorView.authored[0]).toMatchObject({
+      overall: 4,
+      quality: 5,
+      comment: "Comentário do próprio autor",
+      subject: { id: subject.id, name: subject.name, slug: subject.slug },
+    });
+
+    const subjectView = await subjectCaller.feedback.ownOverview();
+
+    expect(subjectView.summary).toMatchObject({
+      count: 1,
+      published: false,
+      averageOverall: null,
+    });
+    expect(subjectView.distribution.every((entry) => entry.count === 0)).toBe(
+      true,
+    );
+    expect(subjectView.authored).toEqual([]);
+  });
 });
 
 describe("feedback na área de administração", () => {

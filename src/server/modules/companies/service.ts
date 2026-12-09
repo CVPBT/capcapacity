@@ -3,6 +3,11 @@ import {
   type MarketCompanyBlindProfile,
   toMarketOrganization,
 } from "@/server/modules/companies/market-profile";
+import {
+  getCompanyFeedbackSummary,
+  type PublicReputationSummary,
+  toPublicReputationSummary,
+} from "@/server/modules/feedback/service";
 
 type ListingSummary = {
   id: string;
@@ -19,6 +24,7 @@ export type PublicCompany = {
   id: string;
   identified: false;
   blindProfile: MarketCompanyBlindProfile;
+  reputation: PublicReputationSummary;
   offers: ListingSummary[];
   needs: ListingSummary[];
 };
@@ -77,10 +83,15 @@ export async function getPublicCompany(
     return null;
   }
 
+  const reputation = toPublicReputationSummary(
+    await getCompanyFeedbackSummary(db, company.id),
+  );
+
   return {
     id: market.id,
     identified: false,
     blindProfile: market.blindProfile,
+    reputation,
     offers: company.offers,
     needs: company.needs,
   };

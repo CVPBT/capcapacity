@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
+import { CompanyReputationPanel } from "@/features/feedback/components/company-reputation";
 import { MarketBlindCompany } from "@/features/listings/components/market-blind-company";
 import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
@@ -72,6 +73,8 @@ async function CompanyContent({ params }: Props) {
           className="mt-5 max-w-xl"
         />
       </header>
+
+      <CompanyReputationPanel reputation={company.reputation} />
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
         <section className="flex flex-col">

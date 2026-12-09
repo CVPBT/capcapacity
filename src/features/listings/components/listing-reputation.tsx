@@ -7,6 +7,12 @@ export type ListingReputationData = {
   average: number | null;
   count: number;
   published: boolean;
+  /** Opcional: os cartões não usam as dimensões, os painéis usam. */
+  dimensions?: {
+    communication: number | null;
+    quality: number | null;
+    timeliness: number | null;
+  };
 };
 
 type Props = {

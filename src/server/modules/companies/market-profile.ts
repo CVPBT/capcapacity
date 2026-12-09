@@ -1,8 +1,11 @@
+import type { PublicReputationSummary } from "@/server/modules/feedback/service";
+
 /**
  * Public market projection. Company identity is never part of the market
- * payload: viewers only see the country and certifications of the company.
- * The real identity is revealed exclusively in an accepted introduction
- * between the two companies.
+ * payload: viewers only see the country, certifications and the aggregated
+ * reputation of the company. Reputation is aggregate-only and never exposes
+ * who reviewed whom. The real identity is revealed exclusively in an accepted
+ * introduction between the two companies.
  */
 export type MarketCompanyProfile = {
   description: string | null;
@@ -24,11 +27,13 @@ export type MarketOrganization =
       slug: string;
       profile: MarketCompanyProfile | null;
       blindProfile: null;
+      reputation: PublicReputationSummary;
     }
   | {
       id: string;
       identified: false;
       blindProfile: MarketCompanyBlindProfile;
+      reputation: PublicReputationSummary;
     };
 
 export type MarketOrganizationRow = {
@@ -105,12 +110,25 @@ function blindProfile(row: MarketOrganizationRow): MarketCompanyBlindProfile {
   };
 }
 
+export const EMPTY_PUBLIC_REPUTATION: PublicReputationSummary = {
+  average: null,
+  count: 0,
+  published: false,
+  dimensions: {
+    communication: null,
+    quality: null,
+    timeliness: null,
+  },
+};
+
 export function toMarketOrganization(
   row: MarketOrganizationRow,
+  reputation: PublicReputationSummary = EMPTY_PUBLIC_REPUTATION,
 ): MarketOrganization {
   return {
     id: row.id,
     identified: false,
     blindProfile: blindProfile(row),
+    reputation,
   };
 }

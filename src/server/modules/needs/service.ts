@@ -16,6 +16,7 @@ import {
   toMarketOrganization,
 } from "@/server/modules/companies/market-profile";
 import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
+import { getPublicReputations } from "@/server/modules/feedback/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -361,10 +362,20 @@ export async function listPublicNeeds(args: {
   const visible = items.filter((item) => item.organization !== null);
   const next = visible.length > limit ? visible[limit] : undefined;
   const page = visible.slice(0, limit);
+  const reputations = await getPublicReputations(
+    db,
+    page.map((item) => item.organization.id),
+  );
 
   return {
     items: page.map((item) =>
-      toPublicNeed(item, toMarketOrganization(item.organization)),
+      toPublicNeed(
+        item,
+        toMarketOrganization(
+          item.organization,
+          reputations.get(item.organization.id),
+        ),
+      ),
     ),
     nextCursor: next?.id ?? null,
   };
@@ -384,7 +395,17 @@ export async function getPublicNeedById(args: {
     return null;
   }
 
-  return toPublicNeed(need, toMarketOrganization(need.organization));
+  const reputations = await getPublicReputations(args.db, [
+    need.organization.id,
+  ]);
+
+  return toPublicNeed(
+    need,
+    toMarketOrganization(
+      need.organization,
+      reputations.get(need.organization.id),
+    ),
+  );
 }
 
 export async function getNeedById(args: {
@@ -419,9 +440,16 @@ export async function getNeedById(args: {
     return null;
   }
 
+  const reputations = await getPublicReputations(args.db, [
+    need.organization.id,
+  ]);
+
   return {
     ...need,
-    organization: toMarketOrganization(need.organization),
+    organization: toMarketOrganization(
+      need.organization,
+      reputations.get(need.organization.id),
+    ),
   };
 }
 

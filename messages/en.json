@@ -618,6 +618,7 @@
     "activateError": "Could not activate the company",
     "activateErrorBody": "Refresh the page or sign in again.",
     "overview": "Overview",
+    "reputation": "Reputation",
     "dashboard": {
       "subtitle": "Track your listings, matches and the state of your company profile.",
       "editProfile": "Edit profile",
@@ -630,7 +631,26 @@
       "noMatches": "No matches yet. Publish an offer or a need to get started.",
       "profileTitle": "Company profile",
       "completeness": "Completeness",
-      "completeProfile": "Complete profile"
+      "completeProfile": "Complete profile",
+      "reputation": "Reputation",
+      "reputationPublished": "Your public reputation is already visible in the market and matching.",
+      "reputationPending": "Reputation becomes public after 3 reviews.",
+      "reputationCta": "View feedback"
+    },
+    "reputationPage": {
+      "eyebrow": "Reputation",
+      "title": "Your reputation",
+      "subtitle": "How your company is seen by companies you have contacted, and the feedback you have left.",
+      "distributionTitle": "Rating distribution",
+      "distributionTotal": "{count, plural, =0 {No reviews} one {# review} other {# reviews}}",
+      "distributionEmpty": "No reviews received yet.",
+      "distributionPending": "The distribution is published once there are at least 3 reviews.",
+      "authoredTitle": "Feedback you left",
+      "authoredBody": "The reviews your company submitted about other companies. The comment is private and is not published.",
+      "authoredEmptyTitle": "No feedback left yet",
+      "authoredEmptyBody": "After an accepted contact, you can review the counterpart on the contacts page.",
+      "authoredCta": "Go to contacts",
+      "ratingValue": "{value} out of 5"
     },
     "region": "Region",
     "regionPlaceholder": "Choose a region",
@@ -801,6 +821,7 @@
       "outOfFive": "out of 5",
       "count": "{count, plural, =0 {No reviews} one {# review} other {# reviews}}",
       "anonymousNote": "Anonymous, aggregated reviews. Comments are not published.",
+      "dimensionsTitle": "By dimension",
       "dimensions": {
         "communication": "Communication",
         "quality": "Quality",

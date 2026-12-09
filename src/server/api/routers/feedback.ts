@@ -7,6 +7,7 @@ import {
 import {
   FEEDBACK_COMMENT_MAX_LENGTH,
   getCompanyFeedbackSummary,
+  getOwnFeedbackOverview,
   listPendingFeedback,
   submitFeedback,
 } from "@/server/modules/feedback/service";
@@ -46,5 +47,11 @@ export const feedbackRouter = router({
 
   pending: organizationProcedure.query(({ ctx }) =>
     listPendingFeedback(ctx.db, ctx.activeOrganizationId),
+  ),
+
+  // Visão privada da própria organização. Não exige contrato ativo para
+  // consultar; só a submissão de feedback é que está limitada ao contrato.
+  ownOverview: organizationProcedure.query(({ ctx }) =>
+    getOwnFeedbackOverview(ctx.db, ctx.activeOrganizationId),
   ),
 });

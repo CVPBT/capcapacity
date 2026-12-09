@@ -4,6 +4,10 @@ import { Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { countryName } from "@/features/company/countries";
+import {
+  ListingReputation,
+  type ListingReputationData,
+} from "@/features/listings/components/listing-reputation";
 
 export type MarketBlindCompanyProfile = {
   country: string | null;
@@ -12,16 +16,19 @@ export type MarketBlindCompanyProfile = {
 
 type Props = {
   profile: MarketBlindCompanyProfile;
+  reputation?: ListingReputationData;
   className?: string;
 };
 
 /**
  * Company information allowed in the market before an accepted introduction:
- * country and certifications only. Name, logo, website, region, city, sector,
- * size and reputation are deliberately absent from the public payload.
+ * country, certifications and the aggregate reputation. Name, logo, website,
+ * region, city and other profile fields remain absent from the public payload; reputation is
+ * aggregate-only and never exposes individual reviews or reviewers.
  */
-export function MarketBlindCompany({ profile, className }: Props) {
+export function MarketBlindCompany({ profile, reputation, className }: Props) {
   const t = useTranslations("Public");
+  const tFeedback = useTranslations("Feedback");
   const locale = useLocale();
   const country = profile.country ? countryName(profile.country, locale) : null;
 
@@ -55,6 +62,16 @@ export function MarketBlindCompany({ profile, className }: Props) {
           <div>
             <dt className="text-muted-foreground">{t("country")}</dt>
             <dd className="font-medium text-foreground">{country}</dd>
+          </div>
+        ) : null}
+        {reputation ? (
+          <div>
+            <dt className="text-muted-foreground">
+              {tFeedback("company.title")}
+            </dt>
+            <dd className="mt-0.5">
+              <ListingReputation reputation={reputation} />
+            </dd>
           </div>
         ) : null}
       </dl>

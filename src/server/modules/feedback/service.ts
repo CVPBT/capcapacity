@@ -56,6 +56,37 @@ export type PublicReputation = {
   published: boolean;
 };
 
+/** Projeção usada nos painéis públicos de empresa e de correspondência. */
+export type PublicReputationSummary = PublicReputation & {
+  dimensions: FeedbackDimensionAverages;
+};
+
+/** Contagem de avaliações recebidas por classificação (1–5). */
+export type FeedbackDistributionEntry = {
+  rating: number;
+  count: number;
+};
+
+/** Feedback que a própria organização submeteu, visível apenas para ela. */
+export type OwnAuthoredFeedback = {
+  id: string;
+  overall: number;
+  communication: number | null;
+  quality: number | null;
+  timeliness: number | null;
+  comment: string | null;
+  createdAt: Date;
+  subject: { id: string; name: string; slug: string };
+  listing: { kind: "offer" | "need"; id: string; title: string } | null;
+};
+
+export type OwnFeedbackOverview = {
+  /** Agregado recebido; nunca inclui autores nem comentários. */
+  summary: CompanyFeedbackSummary;
+  distribution: FeedbackDistributionEntry[];
+  authored: OwnAuthoredFeedback[];
+};
+
 export type PendingFeedbackItem = {
   introductionId: string;
   direction: "inbox" | "outbox";
@@ -403,6 +434,38 @@ export function toPublicReputation(
   };
 }
 
+/** Agregado público com dimensões, para os painéis de reputação. */
+export function toPublicReputationSummary(
+  summary: CompanyFeedbackSummary | undefined,
+): PublicReputationSummary {
+  return {
+    ...toPublicReputation(summary),
+    dimensions: summary?.dimensions ?? {
+      communication: null,
+      quality: null,
+      timeliness: null,
+    },
+  };
+}
+
+/**
+ * Reputações de várias organizações numa única query. Usado pelos cartões e
+ * pelo matching para não introduzir N+1.
+ */
+export async function getPublicReputations(
+  db: Db,
+  organizationIds: string[],
+): Promise<Map<string, PublicReputationSummary>> {
+  const summaries = await getCompanyFeedbackSummaries(db, organizationIds);
+  const reputations = new Map<string, PublicReputationSummary>();
+
+  for (const [organizationId, summary] of summaries) {
+    reputations.set(organizationId, toPublicReputationSummary(summary));
+  }
+
+  return reputations;
+}
+
 /**
  * Contactos aceites em que a organização ainda não deixou feedback. Serve o
  * aviso in-app na página de negócios; não há lembretes por email na Fase 1.
@@ -465,6 +528,90 @@ export async function listPendingFeedback(
       updatedAt: record.updatedAt,
     };
   });
+}
+
+/**
+ * Visão privada da própria organização: agregado recebido, distribuição por
+ * classificação e feedback que ela própria submeteu. Nunca devolve autores,
+ * comentários recebidos nem avaliações individuais sobre a empresa.
+ */
+export async function getOwnFeedbackOverview(
+  db: Db,
+  organizationId: string,
+): Promise<OwnFeedbackOverview> {
+  const [summary, grouped, authoredRows] = await Promise.all([
+    getCompanyFeedbackSummary(db, organizationId),
+    db.opportunityFeedback.groupBy({
+      by: ["overall"],
+      where: { subjectOrganizationId: organizationId },
+      _count: { _all: true },
+    }),
+    db.opportunityFeedback.findMany({
+      where: { authorOrganizationId: organizationId },
+      select: {
+        id: true,
+        overall: true,
+        communication: true,
+        quality: true,
+        timeliness: true,
+        comment: true,
+        createdAt: true,
+        subjectOrganization: {
+          select: { id: true, name: true, slug: true },
+        },
+        introduction: {
+          select: {
+            offer: { select: { id: true, title: true } },
+            need: { select: { id: true, title: true } },
+          },
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 50,
+    }),
+  ]);
+
+  const counts = new Map(
+    grouped.map((row) => [row.overall, row._count._all] as const),
+  );
+  // Abaixo do limite, a distribuição também não sai do servidor: com 1 ou 2
+  // avaliações, a contagem por estrela revelaria a classificação individual.
+  const distribution = [1, 2, 3, 4, 5].map((rating) => ({
+    rating,
+    count: summary.published ? (counts.get(rating) ?? 0) : 0,
+  }));
+
+  return {
+    summary,
+    distribution,
+    authored: authoredRows.map((row) => {
+      const listing = row.introduction.offer
+        ? {
+            kind: "offer" as const,
+            id: row.introduction.offer.id,
+            title: row.introduction.offer.title,
+          }
+        : row.introduction.need
+          ? {
+              kind: "need" as const,
+              id: row.introduction.need.id,
+              title: row.introduction.need.title,
+            }
+          : null;
+
+      return {
+        id: row.id,
+        overall: row.overall,
+        communication: row.communication,
+        quality: row.quality,
+        timeliness: row.timeliness,
+        comment: row.comment,
+        createdAt: row.createdAt,
+        subject: row.subjectOrganization,
+        listing,
+      };
+    }),
+  };
 }
 
 const adminFeedbackSelect = {

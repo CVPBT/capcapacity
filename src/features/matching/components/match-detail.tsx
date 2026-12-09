@@ -6,7 +6,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { countryName } from "@/features/company/countries";
 import { RequestIntroductionCta } from "@/features/deals/components/request-introduction-cta";
+import { CompanyReputationPanel } from "@/features/feedback/components/company-reputation";
 import { CertificationBadge } from "@/features/listings/components/certification-badge";
+import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import { formatAttributeValue } from "@/features/listings/format";
 import { factorPriority, LOW_COVERAGE_THRESHOLD, percent } from "../format";
 import type { MatchFactor, MatchItem } from "../types";
@@ -162,6 +164,11 @@ export default function MatchDetail({ match }: { match: MatchItem }) {
               {match.counterpart.title}
             </p>
             <p className="text-xs text-muted-foreground">{counterpartMeta}</p>
+            <div className="mt-1">
+              <ListingReputation
+                reputation={match.counterpart.organization.reputation}
+              />
+            </div>
           </div>
         </div>
 
@@ -175,6 +182,10 @@ export default function MatchDetail({ match }: { match: MatchItem }) {
           ) : null}
         </div>
       </section>
+
+      <CompanyReputationPanel
+        reputation={match.counterpart.organization.reputation}
+      />
 
       <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-xs">
         <div className="flex flex-col gap-2 p-5 sm:p-6">

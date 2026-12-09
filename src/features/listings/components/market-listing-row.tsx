@@ -6,6 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { countryName } from "@/features/company/countries";
 import { regionName } from "@/features/company/regions";
 import { CertificationBadge } from "@/features/listings/components/certification-badge";
+import {
+  ListingReputation,
+  type ListingReputationData,
+} from "@/features/listings/components/listing-reputation";
 import type { MarketBlindCompanyProfile } from "@/features/listings/components/market-blind-company";
 import { monogram } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
@@ -17,11 +21,13 @@ type MarketOrganization =
       name: string;
       slug: string;
       profile: { city: string | null; region: string | null } | null;
+      reputation: ListingReputationData;
     }
   | {
       id: string;
       identified: false;
       blindProfile: MarketBlindCompanyProfile;
+      reputation: ListingReputationData;
     };
 
 type ListingRowItem = {
@@ -89,6 +95,7 @@ export function MarketListingRow({
               <span aria-hidden="true" className="h-px w-4 bg-primary/60" />
               {item.category.name}
             </span>
+            <ListingReputation reputation={org.reputation} />
             {score !== null ? (
               <Badge variant="accent">{t("matchScore", { score })}</Badge>
             ) : null}

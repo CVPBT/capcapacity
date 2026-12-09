@@ -16,6 +16,7 @@ import {
   toMarketOrganization,
 } from "@/server/modules/companies/market-profile";
 import { enqueueEmbeddingForListing } from "@/server/modules/embeddings/service";
+import { getPublicReputations } from "@/server/modules/feedback/service";
 
 export type ListingStatus = "DRAFT" | "ACTIVE" | "PAUSED";
 
@@ -361,10 +362,20 @@ export async function listPublicOffers(args: {
   const visible = items.filter((item) => item.organization !== null);
   const next = visible.length > limit ? visible[limit] : undefined;
   const page = visible.slice(0, limit);
+  const reputations = await getPublicReputations(
+    db,
+    page.map((item) => item.organization.id),
+  );
 
   return {
     items: page.map((item) =>
-      toPublicOffer(item, toMarketOrganization(item.organization)),
+      toPublicOffer(
+        item,
+        toMarketOrganization(
+          item.organization,
+          reputations.get(item.organization.id),
+        ),
+      ),
     ),
     nextCursor: next?.id ?? null,
   };
@@ -384,7 +395,17 @@ export async function getPublicOfferById(args: {
     return null;
   }
 
-  return toPublicOffer(offer, toMarketOrganization(offer.organization));
+  const reputations = await getPublicReputations(args.db, [
+    offer.organization.id,
+  ]);
+
+  return toPublicOffer(
+    offer,
+    toMarketOrganization(
+      offer.organization,
+      reputations.get(offer.organization.id),
+    ),
+  );
 }
 
 export async function getOfferById(args: {
@@ -419,9 +440,16 @@ export async function getOfferById(args: {
     return null;
   }
 
+  const reputations = await getPublicReputations(args.db, [
+    offer.organization.id,
+  ]);
+
   return {
     ...offer,
-    organization: toMarketOrganization(offer.organization),
+    organization: toMarketOrganization(
+      offer.organization,
+      reputations.get(offer.organization.id),
+    ),
   };
 }
 

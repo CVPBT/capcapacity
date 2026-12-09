@@ -1,7 +1,12 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { EMPTY_PUBLIC_REPUTATION } from "@/server/modules/companies/market-profile";
 import type { ProtectedContact } from "@/server/modules/contacts/parse";
 import { getEmbeddingConfig } from "@/server/modules/embeddings/config";
 import { loadEmbeddingVectors } from "@/server/modules/embeddings/vectors";
+import {
+  getPublicReputations,
+  type PublicReputationSummary,
+} from "@/server/modules/feedback/service";
 import { isMatchingSemanticEnabled } from "./config";
 import {
   type MatchExplanation,
@@ -61,6 +66,7 @@ export type MatchItem = {
       id: string;
       country: string | null;
       certifications: string[];
+      reputation: PublicReputationSummary;
     };
   };
   compatibilityScore: number;
@@ -155,6 +161,7 @@ function publicOrganization(organization: {
     id: organization.id,
     country: normalizeCountry(metadata.country),
     certifications: normalizeCertifications(metadata.certifications),
+    reputation: EMPTY_PUBLIC_REPUTATION,
   };
 }
 
@@ -499,6 +506,18 @@ export async function listMatches(args: {
         ...toPublicScore(score),
       });
     }
+  }
+
+  // Reputação agregada das contrapartes, numa única query. A identidade
+  // continua oculta; só a média pública e a contagem são anexadas.
+  const reputations = await getPublicReputations(db, [
+    ...new Set(results.map((item) => item.counterpart.organization.id)),
+  ]);
+
+  for (const item of results) {
+    item.counterpart.organization.reputation =
+      reputations.get(item.counterpart.organization.id) ??
+      EMPTY_PUBLIC_REPUTATION;
   }
 
   const semanticEnabled = isMatchingSemanticEnabled();

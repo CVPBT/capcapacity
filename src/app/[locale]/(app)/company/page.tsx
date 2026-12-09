@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
+import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
@@ -65,10 +66,11 @@ async function DashboardContent({ params }: Props) {
   const caller = await createCaller();
   const organizationId = session.session.activeOrganizationId;
   const hasContract = await hasActiveContract(getPrisma(), organizationId);
-  const [profile, offers, needs] = await Promise.all([
+  const [profile, offers, needs, reputation] = await Promise.all([
     caller.organization.profile(),
     caller.offer.listMine(),
     caller.need.listMine(),
+    caller.feedback.companySummary({ organizationId }),
   ]);
   // O dashboard continua acessível sem contrato; só os matches ficam
   // bloqueados. Nunca deixar o CONTRACT_REQUIRED rebentar a página.
@@ -178,9 +180,14 @@ async function DashboardContent({ params }: Props) {
                       </p>
                     </div>
 
-                    <Badge variant={scoreVariant(match.compatibilityScore)}>
-                      {percent(match.compatibilityScore)}
-                    </Badge>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <ListingReputation
+                        reputation={match.counterpart.organization.reputation}
+                      />
+                      <Badge variant={scoreVariant(match.compatibilityScore)}>
+                        {percent(match.compatibilityScore)}
+                      </Badge>
+                    </span>
                   </li>
                 );
               })}
@@ -225,6 +232,33 @@ async function DashboardContent({ params }: Props) {
                 : "dashboard.editProfile",
             )}
           </Link>
+
+          <div className="mt-1 flex flex-col gap-2 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm text-muted-foreground">
+                {t("dashboard.reputation")}
+              </span>
+              <ListingReputation
+                reputation={{
+                  average: reputation.averageOverall,
+                  count: reputation.count,
+                  published: reputation.published,
+                }}
+              />
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {reputation.published
+                ? t("dashboard.reputationPublished")
+                : t("dashboard.reputationPending")}
+            </p>
+            <Link
+              href="/company/reputation"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("dashboard.reputationCta")}
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          </div>
         </section>
       </div>
     </div>

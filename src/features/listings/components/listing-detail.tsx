@@ -17,7 +17,12 @@ import { countryName } from "@/features/company/countries";
 import { regionName } from "@/features/company/regions";
 import { MarketInterestCta } from "@/features/deals/components/market-interest-cta";
 import type { IntroRequestTarget } from "@/features/deals/types";
+import { CompanyReputationPanel } from "@/features/feedback/components/company-reputation";
 import { CertificationBadge } from "@/features/listings/components/certification-badge";
+import {
+  ListingReputation,
+  type ListingReputationData,
+} from "@/features/listings/components/listing-reputation";
 import type { MarketBlindCompanyProfile } from "@/features/listings/components/market-blind-company";
 import {
   asRecord,
@@ -55,11 +60,13 @@ type MarketOrganization =
         city: string | null;
         region: string | null;
       } | null;
+      reputation: ListingReputationData;
     }
   | {
       id: string;
       identified: false;
       blindProfile: MarketBlindCompanyProfile;
+      reputation: ListingReputationData;
     };
 
 export type ListingDetailData = {
@@ -324,6 +331,7 @@ export default function ListingDetail({
                         <span className="truncate text-sm font-semibold transition-colors group-hover:text-primary">
                           {identifiedCompany.name}
                         </span>
+                        <ListingReputation reputation={company.reputation} />
                         {verified ? (
                           <Badge variant="success">
                             <ShieldCheck
@@ -371,12 +379,15 @@ export default function ListingDetail({
                       {blindCountry ?? t("countryUnknown")}
                     </span>
                   </span>
+                  <ListingReputation reputation={company.reputation} />
                 </div>
               )}
             </div>
           </header>
 
           <div className="lg:hidden">{contactPanel}</div>
+
+          <CompanyReputationPanel reputation={company.reputation} />
 
           <section className="rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">

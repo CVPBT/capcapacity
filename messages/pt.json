@@ -632,6 +632,7 @@
     "activateError": "Não foi possível ativar a empresa",
     "activateErrorBody": "Atualize a página ou volte a iniciar sessão.",
     "overview": "Visão geral",
+    "reputation": "Reputação",
     "dashboard": {
       "subtitle": "Acompanhe as suas publicações, correspondências e o estado do perfil da empresa.",
       "editProfile": "Editar perfil",
@@ -649,6 +650,21 @@
       "reputationPublished": "A sua reputação pública já está visível no mercado e nas correspondências.",
       "reputationPending": "A reputação só se torna pública a partir de 3 avaliações.",
       "reputationCta": "Ver avaliações"
+    },
+    "reputationPage": {
+      "eyebrow": "Reputação",
+      "title": "A sua reputação",
+      "subtitle": "Como a sua empresa é vista por quem já contactou, e o feedback que já deixou.",
+      "distributionTitle": "Distribuição das avaliações",
+      "distributionTotal": "{count, plural, =0 {Sem avaliações} one {# avaliação} other {# avaliações}}",
+      "distributionEmpty": "Ainda não há avaliações recebidas.",
+      "distributionPending": "A distribuição é publicada quando existirem pelo menos 3 avaliações.",
+      "authoredTitle": "Feedback que deixou",
+      "authoredBody": "As avaliações que a sua empresa submeteu sobre outras empresas. O comentário é privado e não é publicado.",
+      "authoredEmptyTitle": "Ainda não deixou feedback",
+      "authoredEmptyBody": "Depois de um contacto aceite, pode avaliar a contraparte na página de contactos.",
+      "authoredCta": "Ir para contactos",
+      "ratingValue": "{value} de 5"
     },
     "region": "Região",
     "regionPlaceholder": "Escolha a região",
@@ -820,7 +836,6 @@
       "count": "{count, plural, =0 {Sem avaliações} one {# avaliação} other {# avaliações}}",
       "anonymousNote": "Avaliações anónimas e agregadas. Os comentários não são publicados.",
       "dimensionsTitle": "Por dimensão",
-      "panelNote": "Média das avaliações deixadas por empresas após um contacto aceite. As avaliações individuais e os comentários nunca são publicados.",
       "dimensions": {
         "communication": "Comunicação",
         "quality": "Qualidade",
