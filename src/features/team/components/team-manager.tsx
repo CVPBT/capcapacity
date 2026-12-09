@@ -27,6 +27,7 @@ type Invitation = {
 const ASSIGNABLE_ROLES = ["admin", "member", "viewer"] as const;
 const MEMBER_ROLES = ["owner", "admin", "member", "viewer"] as const;
 type MemberRole = (typeof MEMBER_ROLES)[number];
+type TeamError = "invite" | "role" | "remove";
 
 function isMemberRole(value: string): value is MemberRole {
   return (MEMBER_ROLES as readonly string[]).includes(value);
@@ -57,16 +58,22 @@ export default function TeamManager() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<(typeof ASSIGNABLE_ROLES)[number]>("member");
   const [pending, setPending] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [activeRole, setActiveRole] = useState<string | null>(null);
+  const [error, setError] = useState<TeamError | null>(null);
 
   const load = useCallback(async () => {
-    const [membersResult, invitationsResult] = await Promise.all([
-      authClient.organization.listMembers(),
-      authClient.organization.listInvitations(),
-    ]);
+    const [membersResult, invitationsResult, activeMemberResult] =
+      await Promise.all([
+        authClient.organization.listMembers(),
+        authClient.organization.listInvitations(),
+        authClient.organization.getActiveMember(),
+      ]);
+
+    const activeMember = activeMemberResult.data as { role?: string } | null;
 
     setMembers(toList<Member>(membersResult.data, "members"));
     setInvitations(toList<Invitation>(invitationsResult.data, "invitations"));
+    setActiveRole(activeMember?.role ?? null);
   }, []);
 
   useEffect(() => {
@@ -76,17 +83,17 @@ export default function TeamManager() {
   async function onInvite(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
-    setHasError(false);
+    setError(null);
 
-    const { error } = await authClient.organization.inviteMember({
+    const { error: inviteError } = await authClient.organization.inviteMember({
       email,
       role,
     });
 
     setPending(false);
 
-    if (error) {
-      setHasError(true);
+    if (inviteError) {
+      setError("invite");
       return;
     }
 
@@ -95,14 +102,42 @@ export default function TeamManager() {
   }
 
   async function onRemove(memberId: string) {
-    await authClient.organization.removeMember({ memberIdOrEmail: memberId });
+    setError(null);
+
+    const { error: removeError } = await authClient.organization.removeMember({
+      memberIdOrEmail: memberId,
+    });
+
+    if (removeError) {
+      setError("remove");
+      return;
+    }
+
     void load();
   }
 
   async function onRoleChange(memberId: string, newRole: string) {
-    await authClient.organization.updateMemberRole({ memberId, role: newRole });
+    setError(null);
+
+    const { error: roleError } = await authClient.organization.updateMemberRole(
+      {
+        memberId,
+        role: newRole,
+      },
+    );
+
+    if (roleError) {
+      setError("role");
+      return;
+    }
+
     void load();
   }
+
+  const canManageTeam = activeRole === "owner" || activeRole === "admin";
+  const canManageOwners = activeRole === "owner";
+  const ownerCount = members.filter((member) => member.role === "owner").length;
+  const selectableRoles = canManageOwners ? MEMBER_ROLES : ASSIGNABLE_ROLES;
 
   const roleLabel = (value: string | null | undefined) => {
     if (value && isMemberRole(value)) {
@@ -114,6 +149,8 @@ export default function TeamManager() {
 
   return (
     <div className="flex flex-col gap-10">
+      {error ? <Alert variant="danger" title={t(`${error}Error`)} /> : null}
+
       <section className="flex flex-col gap-4">
         <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
           <h3 className="text-h3">{t("members")}</h3>
@@ -131,6 +168,11 @@ export default function TeamManager() {
               const memberName =
                 member.user?.name ?? member.user?.email ?? member.userId;
               const memberEmail = member.user?.email ?? member.userId;
+              const isOwner = member.role === "owner";
+              const canEditMember =
+                canManageTeam && (!isOwner || canManageOwners);
+              const canRemoveMember =
+                canEditMember && (!isOwner || ownerCount > 1);
 
               return (
                 <li
@@ -156,28 +198,34 @@ export default function TeamManager() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Select
-                      selectSize="sm"
-                      containerClassName="w-auto min-w-32"
-                      aria-label={`${t("role")}: ${memberEmail}`}
-                      value={member.role}
-                      onChange={(event) =>
-                        onRoleChange(member.id, event.target.value)
-                      }
-                    >
-                      {MEMBER_ROLES.map((item) => (
-                        <option key={item} value={item}>
-                          {t(`roles.${item}`)}
-                        </option>
-                      ))}
-                    </Select>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onRemove(member.id)}
-                    >
-                      {t("remove")}
-                    </Button>
+                    {canEditMember ? (
+                      <Select
+                        selectSize="sm"
+                        containerClassName="w-auto min-w-32"
+                        aria-label={`${t("role")}: ${memberEmail}`}
+                        value={member.role}
+                        onChange={(event) =>
+                          onRoleChange(member.id, event.target.value)
+                        }
+                      >
+                        {selectableRoles.map((item) => (
+                          <option key={item} value={item}>
+                            {t(`roles.${item}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <Badge variant="neutral">{roleLabel(member.role)}</Badge>
+                    )}
+                    {canRemoveMember ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onRemove(member.id)}
+                      >
+                        {t("remove")}
+                      </Button>
+                    ) : null}
                   </div>
                 </li>
               );
@@ -214,52 +262,59 @@ export default function TeamManager() {
         )}
       </section>
 
-      <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-h3">{t("invite")}</h3>
-        </div>
-        <form
-          onSubmit={onInvite}
-          className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end lg:grid-cols-[minmax(0,1fr)_11rem_auto]"
-          aria-busy={pending}
-        >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="inviteEmail">{t("email")}</Label>
-            <Input
-              id="inviteEmail"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
+      {canManageTeam ? (
+        <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-h3">{t("invite")}</h3>
           </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="inviteRole">{t("role")}</Label>
-            <Select
-              id="inviteRole"
-              value={role}
-              onChange={(event) =>
-                setRole(event.target.value as (typeof ASSIGNABLE_ROLES)[number])
-              }
-            >
-              {ASSIGNABLE_ROLES.map((item) => (
-                <option key={item} value={item}>
-                  {t(`roles.${item}`)}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <Button
-            type="submit"
-            disabled={pending}
-            className="sm:col-span-2 lg:col-span-1"
+          <form
+            onSubmit={onInvite}
+            className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end lg:grid-cols-[minmax(0,1fr)_11rem_auto]"
+            aria-busy={pending}
           >
-            {t("send")}
-          </Button>
-        </form>
-        {hasError ? <Alert variant="danger" title={t("error")} /> : null}
-      </section>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="inviteEmail">{t("email")}</Label>
+              <Input
+                id="inviteEmail"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="inviteRole">{t("role")}</Label>
+              <Select
+                id="inviteRole"
+                value={role}
+                onChange={(event) =>
+                  setRole(
+                    event.target.value as (typeof ASSIGNABLE_ROLES)[number],
+                  )
+                }
+              >
+                {ASSIGNABLE_ROLES.map((item) => (
+                  <option key={item} value={item}>
+                    {t(`roles.${item}`)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button
+              type="submit"
+              disabled={pending}
+              className="sm:col-span-2 lg:col-span-1"
+            >
+              {t("send")}
+            </Button>
+          </form>
+        </section>
+      ) : activeRole ? (
+        <p className="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-sm text-muted-foreground">
+          {t("readOnlyNote")}
+        </p>
+      ) : null}
     </div>
   );
 }
