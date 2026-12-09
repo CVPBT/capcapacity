@@ -215,7 +215,7 @@ export async function updateOffer(args: {
   assertCanWrite(role);
 
   const existing = await db.offer.findFirst({
-    where: { id: offerId, organizationId },
+    where: { id: offerId, organizationId, deletedAt: null },
     select: {
       id: true,
       categoryId: true,
@@ -292,7 +292,7 @@ export async function archiveOffer(args: {
   assertCanWrite(role);
 
   const existing = await db.offer.findFirst({
-    where: { id: offerId, organizationId },
+    where: { id: offerId, organizationId, deletedAt: null },
     select: { id: true, title: true },
   });
 
@@ -318,9 +318,45 @@ export async function archiveOffer(args: {
   });
 }
 
+/**
+ * Soft delete de uma oferta arquivada. O registo e as relações (matches,
+ * introduções, deals) mantêm-se; apenas deixa de aparecer na lista da empresa.
+ */
+export async function deleteArchivedOffer(args: {
+  db: Db;
+  organizationId: string;
+  role: string;
+  offerId: string;
+}) {
+  const { db, organizationId, role, offerId } = args;
+  assertCanWrite(role);
+
+  const existing = await db.offer.findFirst({
+    where: { id: offerId, organizationId, deletedAt: null },
+    select: { id: true, status: true },
+  });
+
+  if (!existing) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  if (existing.status !== "ARCHIVED") {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Apenas publicações arquivadas podem ser eliminadas.",
+    });
+  }
+
+  return db.offer.update({
+    where: { id: offerId },
+    data: { deletedAt: new Date() },
+    select: { id: true, deletedAt: true },
+  });
+}
+
 export function listMineOffers(args: { db: Db; organizationId: string }) {
   return args.db.offer.findMany({
-    where: { organizationId: args.organizationId },
+    where: { organizationId: args.organizationId, deletedAt: null },
     include: {
       category: {
         select: {
@@ -459,6 +495,10 @@ export function getOfferForOrganization(args: {
   offerId: string;
 }) {
   return args.db.offer.findFirst({
-    where: { id: args.offerId, organizationId: args.organizationId },
+    where: {
+      id: args.offerId,
+      organizationId: args.organizationId,
+      deletedAt: null,
+    },
   });
 }

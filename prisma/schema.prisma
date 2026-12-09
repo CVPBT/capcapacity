@@ -269,6 +269,7 @@ model Offer {
   description      String?
   attributes       Json              @default("{}") @db.JsonB
   status           OfferStatus       @default(DRAFT)
+  deletedAt        DateTime?         @db.Timestamptz(3)
   availabilityType AvailabilityType?
   availableFrom    DateTime?         @db.Date
   availableUntil   DateTime?         @db.Date
@@ -307,6 +308,7 @@ model Need {
   description      String?
   attributes       Json              @default("{}") @db.JsonB
   status           NeedStatus        @default(DRAFT)
+  deletedAt        DateTime?         @db.Timestamptz(3)
   availabilityType AvailabilityType?
   availableFrom    DateTime?         @db.Date
   availableUntil   DateTime?         @db.Date
@@ -465,6 +467,7 @@ enum IntroductionStatus {
   ACCEPTED
   DECLINED
   EXPIRED
+  CANCELLED
 
   @@map("introduction_status")
 }

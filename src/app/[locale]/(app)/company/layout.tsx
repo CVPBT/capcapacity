@@ -15,7 +15,7 @@ export default async function CompanyLayout({ children, params }: Props) {
     <>
       <h1 className="sr-only">{t("title")}</h1>
       <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
-        <aside className="min-w-0">
+        <aside className="min-w-0 lg:sticky lg:top-24">
           <Suspense fallback={<CompanyNavFallback />}>
             <CompanyNav />
           </Suspense>

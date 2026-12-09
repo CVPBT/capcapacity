@@ -137,16 +137,20 @@ test("criar oferta, arquivar com confirmação e ficar em leitura", async ({
   await expect(
     page.getByRole("heading", { name: "Nova oferta" }),
   ).toBeVisible();
-  await expect(page.getByText("0/3 publicações")).toBeVisible();
 
   await page.getByLabel("Categoria", { exact: true }).selectOption({
     label: "Produção CNC",
   });
   await page.getByLabel("Título").fill(title);
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+
   await page.getByLabel("Tipo de produção").fill("CNC");
   await page.getByLabel("Materiais").fill("steel, aluminium");
   await page.getByLabel("Capacidade mensal").fill("12000");
 
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Publicar" }).click();
 
   await expect(page).toHaveURL(/\/pt\/company\/offers$/);
@@ -225,7 +229,9 @@ test("atributo obrigatório em falta mostra erro acessível e foca o campo", asy
   await titleInput.fill(`Oferta E2E validação ${suffix}`);
   await expect(titleInput).toHaveValue(`Oferta E2E validação ${suffix}`);
 
-  await page.getByRole("button", { name: "Guardar rascunho" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
 
   // O foco vai para o primeiro atributo obrigatório na ordem da categoria;
   // não fixar o teste a um atributo específico.
@@ -260,6 +266,14 @@ test("publicar Armazenagem com opções, condições e preview", async ({
   });
   await page.getByLabel("Título").fill(title);
 
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  await page.getByLabel("Tipo de disponibilidade").selectOption("FROM_DATE");
+  await page.getByLabel("Disponível desde").fill("2027-03-15");
+  await page.getByLabel("Disponível até (opcional)").fill("2027-06-30");
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+
   // A unidade é sugerida quando o tipo é Paletes, sem substituir um valor já
   // escolhido pelo utilizador.
   await page.getByLabel("Tipo de armazenagem").selectOption("Paletes");
@@ -279,13 +293,10 @@ test("publicar Armazenagem com opções, condições e preview", async ({
   await page.getByLabel("Temperatura mínima suportada").fill("-18");
   await page.getByLabel("Temperatura máxima suportada").fill("4");
   await page.getByLabel("ISO 9001").check();
-  await page.getByLabel("Tipo de disponibilidade").selectOption("FROM_DATE");
-  await page.getByLabel("Disponível desde").fill("2027-03-15");
-  await page.getByLabel("Disponível até (opcional)").fill("2027-06-30");
 
-  const preview = page
-    .locator("aside")
-    .filter({ hasText: "Pré-visualização do card" });
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  const preview = page.locator("aside").filter({ hasText: "Pré-visualização" });
   await expect(preview.getByText("Capacidade disponível")).toBeVisible();
   await expect(preview.getByText("Temperatura mínima suportada")).toBeVisible();
   await expect(preview.getByText("500", { exact: true })).toBeVisible();
@@ -356,7 +367,6 @@ test("o limite aparece na gestão, não nos detalhes nem na escolha da publicaç
   await expect(page.getByText("3/3 publicações")).toHaveCount(0);
 
   await page.goto("/pt/company/offers/new");
-  await expect(page.getByText("3/3 publicações")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Arquivar uma publicação" }),
   ).toBeVisible();

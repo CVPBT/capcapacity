@@ -215,7 +215,7 @@ export async function updateNeed(args: {
   assertCanWrite(role);
 
   const existing = await db.need.findFirst({
-    where: { id: needId, organizationId },
+    where: { id: needId, organizationId, deletedAt: null },
     select: {
       id: true,
       categoryId: true,
@@ -292,7 +292,7 @@ export async function archiveNeed(args: {
   assertCanWrite(role);
 
   const existing = await db.need.findFirst({
-    where: { id: needId, organizationId },
+    where: { id: needId, organizationId, deletedAt: null },
     select: { id: true, title: true },
   });
 
@@ -318,9 +318,45 @@ export async function archiveNeed(args: {
   });
 }
 
+/**
+ * Soft delete de uma necessidade arquivada. O registo e as relações mantêm-se;
+ * apenas deixa de aparecer na lista da empresa.
+ */
+export async function deleteArchivedNeed(args: {
+  db: Db;
+  organizationId: string;
+  role: string;
+  needId: string;
+}) {
+  const { db, organizationId, role, needId } = args;
+  assertCanWrite(role);
+
+  const existing = await db.need.findFirst({
+    where: { id: needId, organizationId, deletedAt: null },
+    select: { id: true, status: true },
+  });
+
+  if (!existing) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  if (existing.status !== "ARCHIVED") {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Apenas publicações arquivadas podem ser eliminadas.",
+    });
+  }
+
+  return db.need.update({
+    where: { id: needId },
+    data: { deletedAt: new Date() },
+    select: { id: true, deletedAt: true },
+  });
+}
+
 export function listMineNeeds(args: { db: Db; organizationId: string }) {
   return args.db.need.findMany({
-    where: { organizationId: args.organizationId },
+    where: { organizationId: args.organizationId, deletedAt: null },
     include: {
       category: {
         select: {
@@ -459,6 +495,10 @@ export function getNeedForOrganization(args: {
   needId: string;
 }) {
   return args.db.need.findFirst({
-    where: { id: args.needId, organizationId: args.organizationId },
+    where: {
+      id: args.needId,
+      organizationId: args.organizationId,
+      deletedAt: null,
+    },
   });
 }

@@ -22,21 +22,36 @@ export default function CompanyProfilePage({ params }: Props) {
 
 function ProfileSkeleton() {
   return (
-    <div
-      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
-      aria-hidden="true"
-    >
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3 border-b border-border pb-5">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-9 w-64" />
-        </div>
-        <Skeleton className="h-48 w-full" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-40 w-full" />
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      <div className="flex flex-col gap-4 border-b border-border pb-4">
+        <Skeleton className="h-9 w-72 max-w-full" />
       </div>
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-48 w-full" />
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border border-t-2 border-t-primary bg-surface shadow-xs">
+          <div className="grid grid-cols-2 border-b border-border">
+            <div className="flex min-h-12 items-center justify-center">
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <div className="flex min-h-12 items-center justify-center">
+              <Skeleton className="h-4 w-24" />
+            </div>
+          </div>
+          <div className="flex flex-1 flex-col gap-4 px-5 py-5 sm:px-6">
+            <Skeleton className="h-10 w-full" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              {["size", "country", "city"].map((key) => (
+                <Skeleton key={key} className="h-10 w-full" />
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between border-t border-border bg-surface-subtle/35 px-5 py-4 sm:px-6">
+            <Skeleton className="h-10 w-32" />
+            <Skeleton className="h-11 w-40" />
+          </div>
+        </div>
+
+        <Skeleton className="h-[32rem] w-full rounded-lg" />
       </div>
     </div>
   );

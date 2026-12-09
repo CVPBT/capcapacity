@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { CircleAlert, Info } from "lucide-react";
+import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import type * as React from "react";
 
 type AlertProps = React.ComponentProps<"div"> & {
-  variant?: "danger" | "info";
+  variant?: "danger" | "info" | "success";
   title?: string;
   action?: React.ReactNode;
 };
@@ -16,7 +16,12 @@ function Alert({
   children,
   ...props
 }: AlertProps) {
-  const Icon = variant === "danger" ? CircleAlert : Info;
+  const Icon =
+    variant === "danger"
+      ? CircleAlert
+      : variant === "success"
+        ? CircleCheck
+        : Info;
 
   return (
     <div
@@ -26,7 +31,9 @@ function Alert({
         "flex flex-col gap-3 rounded-md border p-4 text-sm sm:flex-row sm:items-center sm:justify-between",
         variant === "danger"
           ? "border-danger/25 bg-danger-subtle text-danger"
-          : "border-border bg-surface-subtle text-foreground",
+          : variant === "success"
+            ? "border-success/25 bg-success-subtle text-success"
+            : "border-border bg-surface-subtle text-foreground",
         className,
       )}
       {...props}
@@ -36,7 +43,11 @@ function Alert({
           aria-hidden="true"
           className={cn(
             "mt-0.5 size-4 shrink-0",
-            variant === "danger" ? "text-danger" : "text-primary",
+            variant === "danger"
+              ? "text-danger"
+              : variant === "success"
+                ? "text-success"
+                : "text-primary",
           )}
           strokeWidth={1.75}
         />

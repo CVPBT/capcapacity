@@ -1,6 +1,8 @@
 "use client";
 
 import { TRPCClientError } from "@trpc/client";
+import { cn } from "cn";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -32,13 +34,13 @@ import {
   validateListingForm,
 } from "../validation";
 import ListingPreview from "./listing-preview";
-import { ListingQuota as ListingQuotaMeter } from "./listing-quota";
 import { ListingStatusBadge } from "./listing-status-badge";
 
 type Kind = "offer" | "need";
 type Status = "DRAFT" | "ACTIVE" | "PAUSED";
 type ServerError = "quota" | "attributes" | "generic";
 type SubmitIntent = "draft" | "publish" | "pause" | "save";
+type CreateStep = 1 | 2 | 3 | 4;
 
 // Tipo local e defensivo: os novos campos de AttributeDefinition são
 // opcionais para manter compatibilidade com categorias antigas (e com o
@@ -219,9 +221,12 @@ export default function ListingForm({
     null,
   );
   const [pendingIntent, setPendingIntent] = useState<SubmitIntent | null>(null);
+  const [createStep, setCreateStep] = useState<CreateStep>(1);
   const categoryDialogRef = useRef<HTMLDialogElement>(null);
+  const formCardRef = useRef<HTMLDivElement>(null);
   const firstErrorIdRef = useRef<string | null>(null);
   const shouldFocusErrorRef = useRef(false);
+  const isCreate = !initial;
 
   // O foco tem de acontecer depois de o erro ser pintado. Um rAF no handler
   // corre antes do commit do React; o efeito abaixo corre depois.
@@ -237,6 +242,20 @@ export default function ListingForm({
       document.getElementById(fieldId)?.focus();
     }
   }, [errors]);
+
+  useEffect(() => {
+    if (isCreate && createStep === 2 && availabilityError) {
+      document.getElementById("availabilityType")?.focus();
+    }
+  }, [availabilityError, createStep, isCreate]);
+
+  useEffect(() => {
+    if (!isCreate || createStep === 1) {
+      return;
+    }
+
+    formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [createStep, isCreate]);
 
   const createOffer = trpc.offer.create.useMutation();
   const createNeed = trpc.need.create.useMutation();
@@ -310,6 +329,13 @@ export default function ListingForm({
     initial?.status === "ACTIVE" || initial?.status === "PAUSED"
       ? initial.status
       : "DRAFT";
+
+  const createSteps: Array<{ step: CreateStep; label: string }> = [
+    { step: 1, label: t("stepDetails") },
+    { step: 2, label: t("availabilityTitle") },
+    { step: 3, label: t("attributes") },
+    { step: 4, label: t("preview") },
+  ];
 
   const quotaFull = quota ? quota.used >= quota.limit : false;
   const listHref =
@@ -542,6 +568,98 @@ export default function ListingForm({
     return status;
   }
 
+  function setCreateStepErrors(nextErrors: Record<string, ListingFormError>) {
+    const allAttributes = buildAttributes();
+    const visibleForFocus = sortAttributeDefinitions(definitions).filter(
+      (definition) => isAttributeVisible(definition, allAttributes),
+    );
+    const fieldOrder = [
+      "categoryId",
+      "title",
+      ...visibleForFocus.map((definition) => `attr-${definition.key}`),
+    ];
+    const firstInvalid = fieldOrder.find((fieldId) => nextErrors[fieldId]);
+
+    firstErrorIdRef.current = firstInvalid ?? null;
+    shouldFocusErrorRef.current = Boolean(firstInvalid);
+  }
+
+  function goToNextCreateStep() {
+    setServerError(null);
+
+    if (createStep === 1) {
+      const nextErrors: Record<string, ListingFormError> = {};
+
+      if (!categoryId) {
+        nextErrors.categoryId = "required";
+      }
+
+      if (title.trim().length < 3) {
+        nextErrors.title = "title";
+      }
+
+      if (Object.keys(nextErrors).length > 0) {
+        setErrors((current) => ({ ...current, ...nextErrors }));
+        setCreateStepErrors(nextErrors);
+        return;
+      }
+
+      setErrors((current) => {
+        const next = { ...current };
+        delete next.categoryId;
+        delete next.title;
+        return next;
+      });
+      setCreateStep(2);
+      return;
+    }
+
+    if (createStep === 2) {
+      const error = validateAvailability(buildAvailabilityInput());
+
+      if (error) {
+        setAvailabilityError(error);
+        return;
+      }
+
+      setAvailabilityError(null);
+      setCreateStep(3);
+      return;
+    }
+
+    if (createStep === 3) {
+      const allAttributes = buildAttributes();
+      const nextErrors = validateListingForm({
+        categoryId,
+        title,
+        attributes: allAttributes,
+        definitions,
+        existingAttributes: initialAttributes,
+      });
+
+      if (Object.keys(nextErrors).length > 0) {
+        setErrors(nextErrors);
+        setCreateStepErrors(nextErrors);
+
+        if (nextErrors.categoryId || nextErrors.title) {
+          setCreateStep(1);
+        }
+
+        return;
+      }
+
+      setErrors({});
+      setCreateStep(4);
+    }
+  }
+
+  function goToPreviousCreateStep() {
+    setServerError(null);
+    setCreateStep((current) =>
+      current > 1 ? ((current - 1) as CreateStep) : current,
+    );
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
@@ -561,6 +679,7 @@ export default function ListingForm({
 
     if (availabilityValidationError) {
       setAvailabilityError(availabilityValidationError);
+      if (isCreate) setCreateStep(2);
       document.getElementById("availabilityType")?.focus();
       return;
     }
@@ -577,6 +696,9 @@ export default function ListingForm({
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
+      if (isCreate) {
+        setCreateStep(nextErrors.categoryId || nextErrors.title ? 1 : 3);
+      }
 
       const visibleForFocus = sortAttributeDefinitions(definitions).filter(
         (definition) => isAttributeVisible(definition, allAttributes),
@@ -1040,255 +1162,310 @@ export default function ListingForm({
       onSubmit={onSubmit}
       noValidate
       aria-busy={pending}
-      className="flex flex-col gap-8"
+      className="flex flex-col gap-4"
     >
-      {!initial && quota ? (
-        <div className="flex flex-col gap-3">
-          <div className="border-y border-border py-3">
-            <ListingQuotaMeter
-              used={quota.used}
-              limit={quota.limit}
-              label={t("quota", { used: quota.used, limit: quota.limit })}
-            />
-          </div>
-          {quotaFull ? (
-            <Alert
-              variant="info"
-              title={t("quotaReachedTitle")}
-              action={
-                <Link
-                  href={listHref}
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                  })}
-                >
-                  {t("quotaCta")}
-                </Link>
-              }
+      {isCreate && quotaFull ? (
+        <Alert
+          variant="info"
+          title={t("quotaReachedTitle")}
+          action={
+            <Link
+              href={listHref}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+              })}
             >
-              {t("quotaReachedBody", { limit: quota.limit })}
-            </Alert>
-          ) : null}
-        </div>
+              {t("quotaCta")}
+            </Link>
+          }
+        >
+          {t("quotaReachedBody", { limit: quota?.limit ?? 3 })}
+        </Alert>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-7">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="categoryId">{t("category")}</Label>
-              <Select
-                id="categoryId"
-                required
-                value={categoryId}
-                aria-invalid={errors.categoryId ? true : undefined}
-                aria-describedby={
-                  errors.categoryId ? "categoryId-error" : undefined
-                }
-                onChange={(event) => requestCategoryChange(event.target.value)}
+      <div
+        className={cn(
+          "grid gap-4",
+          (!isCreate || createStep === 4) &&
+            "xl:grid-cols-[minmax(0,1fr)_19rem]",
+        )}
+      >
+        <div
+          ref={formCardRef}
+          className={cn(
+            "flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-lg border border-border border-t-2 border-t-primary bg-surface shadow-xs",
+            isCreate && createStep < 4 && "mx-auto w-full max-w-[52rem]",
+          )}
+        >
+          {isCreate ? (
+            <div className="flex flex-col gap-2.5 border-b border-border px-5 py-4 sm:px-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="label-tech">
+                  {t("createStepProgress", {
+                    current: createStep,
+                    total: createSteps.length,
+                  })}
+                </p>
+                <p className="text-sm font-medium" aria-live="polite">
+                  {createSteps[createStep - 1].label}
+                </p>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuemin={1}
+                aria-valuemax={createSteps.length}
+                aria-valuenow={createStep}
+                aria-label={t("createStepProgress", {
+                  current: createStep,
+                  total: createSteps.length,
+                })}
+                className="grid grid-cols-4 gap-1"
               >
-                <option value="" disabled>
-                  {isLoading ? "…" : t("chooseCategory")}
-                </option>
-                {categories?.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
+                {createSteps.map((step) => (
+                  <span
+                    key={step.step}
+                    aria-hidden="true"
+                    className={cn(
+                      "h-1.5 rounded-[1px]",
+                      step.step <= createStep ? "bg-primary" : "bg-border",
+                    )}
+                  />
                 ))}
-              </Select>
-              {errors.categoryId ? (
-                <p
-                  id="categoryId-error"
-                  role="alert"
-                  className="text-sm text-danger"
-                >
-                  {errorMessage(errors.categoryId)}
-                </p>
-              ) : null}
+              </div>
             </div>
+          ) : null}
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="title">{t("title")}</Label>
-              <Input
-                id="title"
-                required
-                minLength={3}
-                maxLength={120}
-                value={title}
-                aria-invalid={errors.title ? true : undefined}
-                aria-describedby={errors.title ? "title-error" : undefined}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                  clearError("title");
-                }}
-              />
-              {errors.title ? (
-                <p
-                  id="title-error"
-                  role="alert"
-                  className="text-sm text-danger"
-                >
-                  {errorMessage(errors.title)}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="description">{t("description")}</Label>
-              <Textarea
-                id="description"
-                maxLength={5000}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </div>
-          </div>
-
-          <section
-            aria-labelledby="availability-title"
-            className="flex flex-col gap-4 border-t border-border pt-6"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="availability-title" className="text-sm font-semibold">
-                {t("availabilityTitle")}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {t("availabilityHint")}
-              </p>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
+          {!isCreate || createStep === 1 ? (
+            <div className="flex flex-col gap-5 px-5 py-5 sm:px-6">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="availabilityType">
-                  {t("availabilityLabel")}
-                </Label>
+                <Label htmlFor="categoryId">{t("category")}</Label>
                 <Select
-                  id="availabilityType"
-                  value={availabilityType}
-                  aria-invalid={availabilityError ? true : undefined}
+                  id="categoryId"
+                  required
+                  value={categoryId}
+                  aria-invalid={errors.categoryId ? true : undefined}
                   aria-describedby={
-                    availabilityError ? "availability-error" : undefined
+                    errors.categoryId ? "categoryId-error" : undefined
                   }
-                  onChange={(event) => {
-                    setAvailabilityType(
-                      event.target.value as AvailabilityType | "",
-                    );
-                    setAvailabilityError(null);
-                  }}
+                  onChange={(event) =>
+                    requestCategoryChange(event.target.value)
+                  }
                 >
-                  <option value="">{t("availabilityNone")}</option>
-                  <option value="IMMEDIATE">
-                    {t("availabilityImmediate")}
+                  <option value="" disabled>
+                    {isLoading ? "…" : t("chooseCategory")}
                   </option>
-                  <option value="LEAD_TIME">{t("availabilityLeadTime")}</option>
-                  <option value="FROM_DATE">{t("availabilityFromDate")}</option>
-                  <option value="ON_REQUEST">
-                    {t("availabilityOnRequest")}
-                  </option>
+                  {categories?.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
                 </Select>
+                {errors.categoryId ? (
+                  <p
+                    id="categoryId-error"
+                    role="alert"
+                    className="text-sm text-danger"
+                  >
+                    {errorMessage(errors.categoryId)}
+                  </p>
+                ) : null}
               </div>
 
-              {availabilityType === "LEAD_TIME" ? (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="title">{t("title")}</Label>
+                <Input
+                  id="title"
+                  required
+                  minLength={3}
+                  maxLength={120}
+                  value={title}
+                  aria-invalid={errors.title ? true : undefined}
+                  aria-describedby={errors.title ? "title-error" : undefined}
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                    clearError("title");
+                  }}
+                />
+                {errors.title ? (
+                  <p
+                    id="title-error"
+                    role="alert"
+                    className="text-sm text-danger"
+                  >
+                    {errorMessage(errors.title)}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="description">{t("description")}</Label>
+                <Textarea
+                  id="description"
+                  maxLength={5000}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {!isCreate || createStep === 2 ? (
+            <section
+              aria-labelledby="availability-title"
+              className={cn(
+                "flex flex-col gap-4 px-5 py-5 sm:px-6",
+                !isCreate && "border-t border-border",
+              )}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="availability-title" className="text-sm font-semibold">
+                  {t("availabilityTitle")}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {t("availabilityHint")}
+                </p>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="leadTimeDays">
-                    {t("availabilityLeadTimeDays")}
+                  <Label htmlFor="availabilityType">
+                    {t("availabilityLabel")}
                   </Label>
-                  <Input
-                    id="leadTimeDays"
-                    type="number"
-                    min={0}
-                    max={3650}
-                    step={1}
-                    inputMode="numeric"
-                    value={leadTimeDays}
+                  <Select
+                    id="availabilityType"
+                    value={availabilityType}
                     aria-invalid={availabilityError ? true : undefined}
                     aria-describedby={
                       availabilityError ? "availability-error" : undefined
                     }
-                    placeholder={t("availabilityLeadTimePlaceholder")}
                     onChange={(event) => {
-                      setLeadTimeDays(event.target.value);
+                      setAvailabilityType(
+                        event.target.value as AvailabilityType | "",
+                      );
+                      setAvailabilityError(null);
+                    }}
+                  >
+                    <option value="">{t("availabilityNone")}</option>
+                    <option value="IMMEDIATE">
+                      {t("availabilityImmediate")}
+                    </option>
+                    <option value="LEAD_TIME">
+                      {t("availabilityLeadTime")}
+                    </option>
+                    <option value="FROM_DATE">
+                      {t("availabilityFromDate")}
+                    </option>
+                    <option value="ON_REQUEST">
+                      {t("availabilityOnRequest")}
+                    </option>
+                  </Select>
+                </div>
+
+                {availabilityType === "LEAD_TIME" ? (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="leadTimeDays">
+                      {t("availabilityLeadTimeDays")}
+                    </Label>
+                    <Input
+                      id="leadTimeDays"
+                      type="number"
+                      min={0}
+                      max={3650}
+                      step={1}
+                      inputMode="numeric"
+                      value={leadTimeDays}
+                      aria-invalid={availabilityError ? true : undefined}
+                      aria-describedby={
+                        availabilityError ? "availability-error" : undefined
+                      }
+                      placeholder={t("availabilityLeadTimePlaceholder")}
+                      onChange={(event) => {
+                        setLeadTimeDays(event.target.value);
+                        setAvailabilityError(null);
+                      }}
+                    />
+                  </div>
+                ) : null}
+
+                {availabilityType === "FROM_DATE" ? (
+                  <>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="availableFrom">
+                        {t("availabilityFrom")}
+                      </Label>
+                      <Input
+                        id="availableFrom"
+                        type="date"
+                        value={availableFrom}
+                        aria-invalid={availabilityError ? true : undefined}
+                        aria-describedby={
+                          availabilityError ? "availability-error" : undefined
+                        }
+                        onChange={(event) => {
+                          setAvailableFrom(event.target.value);
+                          setAvailabilityError(null);
+                        }}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="availableUntil">
+                        {t("availabilityUntil")}
+                      </Label>
+                      <Input
+                        id="availableUntil"
+                        type="date"
+                        min={availableFrom || undefined}
+                        value={availableUntil}
+                        aria-invalid={availabilityError ? true : undefined}
+                        aria-describedby={
+                          availabilityError ? "availability-error" : undefined
+                        }
+                        onChange={(event) => {
+                          setAvailableUntil(event.target.value);
+                          setAvailabilityError(null);
+                        }}
+                      />
+                    </div>
+                  </>
+                ) : null}
+
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <Label htmlFor="availabilityNote">
+                    {t("availabilityNote")}
+                  </Label>
+                  <Input
+                    id="availabilityNote"
+                    maxLength={500}
+                    value={availabilityNote}
+                    placeholder={t("availabilityNotePlaceholder")}
+                    onChange={(event) => {
+                      setAvailabilityNote(event.target.value);
                       setAvailabilityError(null);
                     }}
                   />
                 </div>
-              ) : null}
-
-              {availabilityType === "FROM_DATE" ? (
-                <>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="availableFrom">
-                      {t("availabilityFrom")}
-                    </Label>
-                    <Input
-                      id="availableFrom"
-                      type="date"
-                      value={availableFrom}
-                      aria-invalid={availabilityError ? true : undefined}
-                      aria-describedby={
-                        availabilityError ? "availability-error" : undefined
-                      }
-                      onChange={(event) => {
-                        setAvailableFrom(event.target.value);
-                        setAvailabilityError(null);
-                      }}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <Label htmlFor="availableUntil">
-                      {t("availabilityUntil")}
-                    </Label>
-                    <Input
-                      id="availableUntil"
-                      type="date"
-                      min={availableFrom || undefined}
-                      value={availableUntil}
-                      aria-invalid={availabilityError ? true : undefined}
-                      aria-describedby={
-                        availabilityError ? "availability-error" : undefined
-                      }
-                      onChange={(event) => {
-                        setAvailableUntil(event.target.value);
-                        setAvailabilityError(null);
-                      }}
-                    />
-                  </div>
-                </>
-              ) : null}
-
-              <div className="flex flex-col gap-2 sm:col-span-2">
-                <Label htmlFor="availabilityNote">
-                  {t("availabilityNote")}
-                </Label>
-                <Input
-                  id="availabilityNote"
-                  maxLength={500}
-                  value={availabilityNote}
-                  placeholder={t("availabilityNotePlaceholder")}
-                  onChange={(event) => {
-                    setAvailabilityNote(event.target.value);
-                    setAvailabilityError(null);
-                  }}
-                />
               </div>
-            </div>
 
-            {availabilityError ? (
-              <p
-                id="availability-error"
-                role="alert"
-                className="text-sm text-danger"
-              >
-                {availabilityErrorMessage(availabilityError)}
-              </p>
-            ) : null}
-          </section>
+              {availabilityError ? (
+                <p
+                  id="availability-error"
+                  role="alert"
+                  className="text-sm text-danger"
+                >
+                  {availabilityErrorMessage(availabilityError)}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
 
-          {selected ? (
+          {(!isCreate || createStep === 3) && selected ? (
             <section
               aria-labelledby="attributes-title"
-              className="flex flex-col gap-5 border-t border-border pt-6"
+              className={cn(
+                "flex flex-col gap-5 px-5 py-5 sm:px-6",
+                !isCreate && "border-t border-border",
+              )}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="attributes-title" className="text-sm font-semibold">
@@ -1300,6 +1477,12 @@ export default function ListingForm({
                   </p>
                 ) : null}
               </div>
+
+              {groups.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("noAttributes")}
+                </p>
+              ) : null}
 
               {groups.map((group, index) => {
                 const headingId = `attributes-group-${index}`;
@@ -1321,119 +1504,179 @@ export default function ListingForm({
               })}
             </section>
           ) : null}
-        </div>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-          <ListingPreview
-            kind={kind}
-            title={title}
-            description={description}
-            categoryName={selected?.name ?? ""}
-            status={status}
-            availabilityLabel={availabilitySummary()}
-            attributes={previewAttributes}
-            definitions={definitions}
-          />
+          {isCreate && createStep === 4 ? (
+            <div className="flex flex-col items-center gap-2 px-5 py-10 text-center sm:px-6">
+              <span className="grid size-10 place-items-center rounded-full border border-success/25 bg-success-subtle text-success">
+                <Check aria-hidden="true" className="size-5" strokeWidth={2} />
+              </span>
+              <h2 className="text-lg font-semibold">{t("reviewTitle")}</h2>
+              <p className="max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
+                {t("reviewBody")}
+              </p>
+            </div>
+          ) : null}
 
-          {serverError === "quota" ? (
-            <Alert
-              variant="danger"
-              title={t("quotaReachedTitle")}
-              action={
+          <div className="flex flex-col gap-3 border-t border-border bg-surface-subtle/35 px-5 py-4 sm:px-6">
+            {serverError === "quota" ? (
+              <Alert
+                variant="danger"
+                title={t("quotaReachedTitle")}
+                action={
+                  <Link
+                    href={listHref}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
+                  >
+                    {t("quotaCta")}
+                  </Link>
+                }
+              >
+                {t("quotaReachedBody", {
+                  limit: quota?.limit ?? 3,
+                })}
+              </Alert>
+            ) : null}
+            {serverError === "attributes" ? (
+              <Alert variant="danger" title={t("error")}>
+                {t("attributeServerError")}
+              </Alert>
+            ) : null}
+            {serverError === "generic" ? (
+              <Alert variant="danger" title={t("error")} />
+            ) : null}
+
+            {isCreate ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                {createStep > 1 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={goToPreviousCreateStep}
+                    className="group w-full sm:w-auto"
+                  >
+                    <ArrowLeft
+                      aria-hidden="true"
+                      className="size-4 transition-transform group-hover:-translate-x-0.5"
+                    />
+                    {t("backAction")}
+                  </Button>
+                ) : (
+                  <Link
+                    href={listHref}
+                    className={buttonVariants({
+                      variant: "ghost",
+                      size: "sm",
+                      className: "w-full sm:w-auto",
+                    })}
+                  >
+                    {t("backToList")}
+                  </Link>
+                )}
+
+                {createStep < 4 ? (
+                  <Button
+                    type="button"
+                    onClick={goToNextCreateStep}
+                    className="group w-full sm:w-auto"
+                  >
+                    {t("continueAction")}
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 transition-transform group-hover:translate-x-0.5"
+                    />
+                  </Button>
+                ) : (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Button
+                      type="submit"
+                      name="intent"
+                      value="draft"
+                      variant="outline"
+                      disabled={pending}
+                      className="w-full sm:w-auto"
+                    >
+                      {pending && pendingIntent === "draft"
+                        ? t("saving")
+                        : t("saveDraftAction")}
+                    </Button>
+                    <Button
+                      type="submit"
+                      name="intent"
+                      value="publish"
+                      disabled={pending}
+                      className="w-full sm:w-auto"
+                    >
+                      {pending && pendingIntent === "publish"
+                        ? t("saving")
+                        : t("publishNow")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <Link
                   href={listHref}
                   className={buttonVariants({
-                    variant: "outline",
+                    variant: "ghost",
                     size: "sm",
+                    className: "w-full sm:w-auto",
                   })}
                 >
-                  {t("quotaCta")}
+                  {t("backToList")}
                 </Link>
-              }
-            >
-              {t("quotaReachedBody", {
-                limit: quota?.limit ?? 3,
-              })}
-            </Alert>
-          ) : null}
-          {serverError === "attributes" ? (
-            <Alert variant="danger" title={t("error")}>
-              {t("attributeServerError")}
-            </Alert>
-          ) : null}
-          {serverError === "generic" ? (
-            <Alert variant="danger" title={t("error")} />
-          ) : null}
 
-          <div className="flex flex-col gap-2 border-t border-border pt-5">
-            {initial ? (
-              <>
-                <Button
-                  type="submit"
-                  name="intent"
-                  value="save"
-                  disabled={pending}
-                  className="w-full"
-                >
-                  {pending && pendingIntent === "save"
-                    ? t("saving")
-                    : t("saveChangesAction")}
-                </Button>
-                <Button
-                  type="submit"
-                  name="intent"
-                  value={status === "ACTIVE" ? "pause" : "publish"}
-                  variant="outline"
-                  disabled={pending}
-                  className="w-full"
-                >
-                  {pending &&
-                  pendingIntent === (status === "ACTIVE" ? "pause" : "publish")
-                    ? t("saving")
-                    : status === "ACTIVE"
-                      ? t("pauseAction")
-                      : t("publishNow")}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="submit"
-                  name="intent"
-                  value="draft"
-                  variant="outline"
-                  disabled={pending}
-                  className="w-full"
-                >
-                  {pending && pendingIntent === "draft"
-                    ? t("saving")
-                    : t("saveDraftAction")}
-                </Button>
-                <Button
-                  type="submit"
-                  name="intent"
-                  value="publish"
-                  disabled={pending}
-                  className="w-full"
-                >
-                  {pending && pendingIntent === "publish"
-                    ? t("saving")
-                    : t("publishNow")}
-                </Button>
-              </>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button
+                    type="submit"
+                    name="intent"
+                    value={status === "ACTIVE" ? "pause" : "publish"}
+                    variant="outline"
+                    disabled={pending}
+                    className="w-full sm:w-auto"
+                  >
+                    {pending &&
+                    pendingIntent ===
+                      (status === "ACTIVE" ? "pause" : "publish")
+                      ? t("saving")
+                      : status === "ACTIVE"
+                        ? t("pauseAction")
+                        : t("publishNow")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    name="intent"
+                    value="save"
+                    disabled={pending}
+                    className="w-full sm:w-auto"
+                  >
+                    {pending && pendingIntent === "save"
+                      ? t("saving")
+                      : t("saveChangesAction")}
+                  </Button>
+                </div>
+              </div>
             )}
-            <Link
-              href={listHref}
-              className={buttonVariants({
-                variant: "ghost",
-                size: "sm",
-                className: "w-full",
-              })}
-            >
-              {t("backToList")}
-            </Link>
           </div>
-        </aside>
+        </div>
+
+        {(!isCreate || createStep === 4) && (
+          <aside className="flex min-w-0 flex-col">
+            <ListingPreview
+              kind={kind}
+              title={title}
+              description={description}
+              categoryName={selected?.name ?? ""}
+              status={status}
+              availabilityLabel={availabilitySummary()}
+              attributes={previewAttributes}
+              definitions={definitions}
+            />
+          </aside>
+        )}
       </div>
 
       <dialog

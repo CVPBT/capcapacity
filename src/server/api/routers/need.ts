@@ -10,6 +10,7 @@ import { requireActiveContract } from "@/server/modules/contracts/service";
 import {
   archiveNeed,
   createNeed,
+  deleteArchivedNeed,
   getNeedById,
   getNeedForOrganization,
   getPublicNeedById,
@@ -73,6 +74,17 @@ export const needRouter = router({
     .input(z.object({ needId: z.string().min(1) }))
     .mutation(({ ctx, input }) =>
       archiveNeed({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        role: ctx.membership.role,
+        needId: input.needId,
+      }),
+    ),
+
+  delete: organizationProcedure
+    .input(z.object({ needId: z.string().min(1) }))
+    .mutation(({ ctx, input }) =>
+      deleteArchivedNeed({
         db: ctx.db,
         organizationId: ctx.activeOrganizationId,
         role: ctx.membership.role,

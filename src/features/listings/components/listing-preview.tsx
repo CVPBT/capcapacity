@@ -55,19 +55,19 @@ export default function ListingPreview({
   );
 
   return (
-    <aside
+    <section
       aria-labelledby="listing-preview-title"
-      className="flex flex-col gap-3"
+      className="flex flex-col overflow-hidden rounded-lg border border-border border-t-2 border-t-primary bg-surface shadow-xs"
     >
-      <h2
-        id="listing-preview-title"
-        className="label-tech text-muted-foreground"
-      >
-        {t("previewTitle")}
-      </h2>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+        <h2 id="listing-preview-title" className="label-tech">
+          {t("preview")}
+        </h2>
+        <ListingStatusBadge status={status} />
+      </div>
 
-      <div className="flex flex-col gap-4 border border-border border-t-2 border-t-primary bg-surface p-5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3.5 px-4 py-4">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant="outline">{categoryName || t("category")}</Badge>
           <Badge variant="neutral">
             {kind === "offer" ? t("offers") : t("needs")}
@@ -83,23 +83,23 @@ export default function ListingPreview({
           </p>
         ) : null}
 
-        <div className="flex flex-col gap-1.5">
-          <h3 className="text-h3 leading-snug break-words">
+        <div className="flex flex-col gap-1.5 border-t border-border pt-3">
+          <h3 className="text-lg leading-snug font-semibold break-words">
             {title.trim() || t("previewUntitled")}
           </h3>
           {description.trim() ? (
-            <p className="line-clamp-4 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+            <p className="line-clamp-3 text-xs leading-relaxed whitespace-pre-line text-muted-foreground">
               {description}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("previewNoDescription")}
             </p>
           )}
         </div>
 
         {visible.length > 0 ? (
-          <dl className="flex flex-col gap-2.5 border-t border-border pt-4">
+          <dl className="flex flex-col gap-2 border-t border-border pt-3">
             {visible.map((definition) => (
               <div
                 key={definition.key}
@@ -122,18 +122,15 @@ export default function ListingPreview({
             ))}
           </dl>
         ) : (
-          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+          <p className="border-t border-border pt-3 text-xs text-muted-foreground">
             {t("previewEmpty")}
           </p>
         )}
-
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("previewNote")}
-          </p>
-          <ListingStatusBadge status={status} />
-        </div>
       </div>
-    </aside>
+
+      <p className="border-t border-border bg-surface-subtle/60 px-4 py-2.5 text-xs leading-relaxed text-muted-foreground">
+        {t("previewNote")}
+      </p>
+    </section>
   );
 }
