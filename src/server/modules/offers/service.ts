@@ -6,7 +6,6 @@ import {
   normalizeAvailability,
 } from "@/lib/availability";
 import { assertRole } from "@/server/api/trpc";
-import { assertListingQuota } from "@/server/modules/billing/limits";
 import {
   AttributeValidationError,
   validateAttributes,
@@ -172,10 +171,6 @@ export async function createOffer(args: {
   const status = input.status ?? "DRAFT";
 
   return db.$transaction(async (tx) => {
-    // A quota é contada dentro da transação e com a organização bloqueada:
-    // duas criações concorrentes serializam e nenhuma ultrapassa o limite.
-    await assertListingQuota({ tx, organizationId, kind: "offer" });
-
     const offer = await tx.offer.create({
       data: {
         organizationId,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -38,13 +38,13 @@ export default function ResetPasswordForm() {
       token,
     });
 
-    setPending(false);
-
     if (error) {
+      setPending(false);
       setHasError(true);
       return;
     }
 
+    // Mantém o botão ocupado durante a navegação para o login.
     router.push("/sign-in");
     router.refresh();
   }
@@ -113,13 +113,7 @@ export default function ResetPasswordForm() {
       ) : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? (
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-4 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
-        {t("resetPassword")}
+        {pending ? t("savingPassword") : t("resetPassword")}
       </Button>
     </form>
   );

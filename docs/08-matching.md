@@ -180,12 +180,9 @@ Estratégia de cálculo:
 
 **Regra de ouro:** os contactos protegidos **nunca** entram em payloads públicos ([10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos)). `match.list` só inclui o contacto da contraparte para sessões com organização ativa e para pares entre empresas diferentes. A interface não é o controlo de acesso; a projeção é feita no servidor.
 
-### Plano gratuito (MVP)
+### Limites de publicações
 
-| Limite | Valor |
-|---|---|
-| Ofertas não arquivadas por empresa | 3 |
-| Necessidades não arquivadas por empresa | 3 |
+Não existem limites de publicações nem quotas por empresa: as ofertas e necessidades podem ser criadas sem restrições de plano.
 
 ### Fluxo de partilha de contacto
 

@@ -38,7 +38,7 @@ import { ListingStatusBadge } from "./listing-status-badge";
 
 type Kind = "offer" | "need";
 type Status = "DRAFT" | "ACTIVE" | "PAUSED";
-type ServerError = "quota" | "attributes" | "generic";
+type ServerError = "attributes" | "generic";
 type SubmitIntent = "draft" | "publish" | "pause" | "save";
 type CreateStep = 1 | 2 | 3 | 4;
 
@@ -86,11 +86,6 @@ const GROUP_LABEL_KEYS: Record<string, string> = {
 };
 
 const PALLET_CAPACITY_UNIT = "lugares de palete";
-
-export type ListingQuota = {
-  used: number;
-  limit: number;
-};
 
 export type InitialListing = {
   id: string;
@@ -175,11 +170,9 @@ function resolveSubmitIntent(submitter: HTMLElement | null): SubmitIntent {
 export default function ListingForm({
   kind,
   initial,
-  quota,
 }: {
   kind: Kind;
   initial?: InitialListing;
-  quota?: ListingQuota;
 }) {
   const t = useTranslations("Listings");
   const locale = useLocale();
@@ -337,7 +330,6 @@ export default function ListingForm({
     { step: 4, label: t("preview") },
   ];
 
-  const quotaFull = quota ? quota.used >= quota.limit : false;
   const listHref =
     kind === "offer"
       ? "/company/publications?type=offer"
@@ -553,7 +545,6 @@ export default function ListingForm({
 
   function resolveServerError(error: unknown): ServerError {
     if (error instanceof TRPCClientError) {
-      if (error.message.includes("Limite do plano gratuito")) return "quota";
       if (error.data?.code === "BAD_REQUEST") return "attributes";
     }
 
@@ -1164,26 +1155,6 @@ export default function ListingForm({
       aria-busy={pending}
       className="flex flex-col gap-4"
     >
-      {isCreate && quotaFull ? (
-        <Alert
-          variant="info"
-          title={t("quotaReachedTitle")}
-          action={
-            <Link
-              href={listHref}
-              className={buttonVariants({
-                variant: "outline",
-                size: "sm",
-              })}
-            >
-              {t("quotaCta")}
-            </Link>
-          }
-        >
-          {t("quotaReachedBody", { limit: quota?.limit ?? 3 })}
-        </Alert>
-      ) : null}
-
       <div
         className={cn(
           "grid gap-4",
@@ -1518,27 +1489,6 @@ export default function ListingForm({
           ) : null}
 
           <div className="flex flex-col gap-3 border-t border-border bg-surface-subtle/35 px-5 py-4 sm:px-6">
-            {serverError === "quota" ? (
-              <Alert
-                variant="danger"
-                title={t("quotaReachedTitle")}
-                action={
-                  <Link
-                    href={listHref}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                  >
-                    {t("quotaCta")}
-                  </Link>
-                }
-              >
-                {t("quotaReachedBody", {
-                  limit: quota?.limit ?? 3,
-                })}
-              </Alert>
-            ) : null}
             {serverError === "attributes" ? (
               <Alert variant="danger" title={t("error")}>
                 {t("attributeServerError")}

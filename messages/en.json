@@ -195,10 +195,14 @@
     "password": "Password",
     "newPassword": "New password",
     "signIn": "Sign in",
+    "signingIn": "Signing in…",
     "signUp": "Create account",
     "signOut": "Sign out",
+    "signingOut": "Signing out…",
     "sendReset": "Send link",
+    "sendingReset": "Sending link…",
     "resetPassword": "Save password",
+    "savingPassword": "Saving…",
     "haveAccount": "Already have an account?",
     "noAccount": "Don't have an account yet?",
     "forgot": "Forgot your password?",
@@ -296,6 +300,11 @@
     "email": "Email",
     "role": "Role",
     "send": "Send invitation",
+    "sending": "Sending…",
+    "removing": "Removing…",
+    "updatingRole": "Updating…",
+    "accepting": "Accepting…",
+    "checkingInvitation": "Checking invitation…",
     "remove": "Remove",
     "save": "Save",
     "noMembers": "No members.",
@@ -400,10 +409,6 @@
     "publishNeedTitle": "I need capacity",
     "publishNeedBody": "Publish a need and see companies with compatible capacity.",
     "publishNeedCta": "Create need",
-    "quota": "{used}/{limit} listings",
-    "quotaReachedTitle": "Free plan limit",
-    "quotaReachedBody": "You have used all {limit} listings on the free plan. Archive a listing to create another.",
-    "quotaCta": "Archive a listing",
     "saveDraft": "Save draft",
     "saveChanges": "Save changes",
     "savePaused": "Save as paused",
@@ -417,13 +422,15 @@
     "archivedReadOnly": "Read only",
     "backToList": "Back to list",
     "archiveConfirmTitle": "Archive listing?",
-    "archiveConfirmBody": "You are about to archive “{title}”. It will stop appearing in the market and will free up free-plan quota. This action cannot be undone automatically.",
+    "archiveConfirmBody": "You are about to archive “{title}”. It will stop appearing in the market. This action cannot be undone automatically.",
     "archiveConfirm": "Archive listing",
+    "archiving": "Archiving…",
     "archiveError": "Could not archive. Try again.",
     "delete": "Delete",
     "deleteConfirmTitle": "Delete listing?",
     "deleteConfirmBody": "This removes “{title}” from your listings. The related match and deal history is retained internally. This action cannot be undone.",
     "deleteConfirm": "Delete",
+    "deleting": "Deleting…",
     "deleteError": "Could not delete. Please try again.",
     "cancel": "Cancel",
     "categoryChangeTitle": "Change category?",
@@ -908,7 +915,8 @@
       "title": "Contact this company",
       "body": "Send an interest message to this company. Contacts are shared only after it accepts; both companies must have signed the platform contract.",
       "note": "Managed deals keep both companies in control of when contacts are shared.",
-      "interestCta": "I’m interested",
+      "interestCta": "I'm interested",
+      "interestLoading": "Loading…",
       "ownListing": "This is your listing."
     },
     "status": {
@@ -1056,7 +1064,8 @@
         "termsReminder": "Your company has already signed the platform terms. Just confirm that you have read them before sending this request; no new signature is needed.",
         "termsAcknowledge": "I have read the platform terms.",
         "termsAcknowledgeRequired": "Confirm that you have read the platform terms to send the request.",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "submitting": "Sending request…"
       }
     },
     "deal": {
@@ -1613,7 +1622,7 @@
       "empty": "No recorded activity.",
       "openModeration": "Open moderation",
       "openCategories": "Manage categories",
-      "quotaNote": "Archiving removes a listing from the marketplace and is recorded in the audit trail with a reason."
+      "archiveNote": "Archiving removes a listing from the marketplace and is recorded in the audit trail with a reason."
     },
     "categories": {
       "metaTitle": "Categories — Administration",
@@ -1890,7 +1899,7 @@
         "introductionCreatedAt": "Introduction created",
         "fromOrganization": "From",
         "toOrganization": "To",
-        "counterpartHint": "{organization} confirms or disputes this report before invoicing.",
+        "counterpartHint": "The CapCapacity team confirms or disputes this report before invoicing.",
         "invoiceTitle": "Invoice",
         "invoiceStatus": "Status",
         "invoiceNumber": "Invoice number",
@@ -1899,8 +1908,8 @@
         "createdAt": "Reported at",
         "notSet": "Not set"
       },
-      "reviewTitle": "Counterpart confirmation",
-      "reviewBody": "Confirm the deal when the reported value matches the closed deal, or dispute it to open a manual review. The reporting company cannot confirm its own report.",
+      "reviewTitle": "Report review",
+      "reviewBody": "Confirm the deal when the reported value matches the closed deal, or dispute it to open a manual review. CapCapacity's confirmation unlocks commission invoicing.",
       "confirm": "Confirm deal",
       "dispute": "Dispute",
       "saving": "Saving…",
@@ -2130,14 +2139,14 @@
         },
         "contacts": {
           "title": "Contacts and limits",
-          "body": "Professional contacts are protected. They are shared with authorised members of companies that have an active match. The free plan allows 3 offers and 3 non-archived needs per company. Contacts must only be used to evaluate and negotiate legitimate opportunities; reselling, scraping or sending unsolicited communications is prohibited."
+          "body": "Professional contacts are protected. They are shared with authorised members of companies that have an active match. Contacts must only be used to evaluate and negotiate legitimate opportunities; reselling, scraping or sending unsolicited communications is prohibited."
         },
         "acceptable": {
           "title": "Acceptable use",
           "body": "You may not:",
           "items": [
             "Publish false, misleading or unlawful content, or content that infringes intellectual property rights.",
-            "Attempt to bypass authentication, authorisation, quotas or access limits.",
+            "Attempt to bypass authentication, authorisation or access limits.",
             "Extract data in bulk, scrape or automate requests without permission.",
             "Introduce malware, interfere with security or overload the platform.",
             "Harass, threaten or discriminate against other people or companies.",
@@ -2184,7 +2193,7 @@
       },
       "publish": {
         "question": "How do I publish an offer or need?",
-        "answer": "At /company/offers or /company/needs, choose a category and fill in the required attributes. You can save a draft or publish it as active. The free plan allows 3 offers and 3 non-archived needs per company."
+        "answer": "At /company/offers or /company/needs, choose a category and fill in the required attributes. You can save a draft or publish it as active."
       },
       "contacts": {
         "question": "Why can't I see a company's contacts?",
@@ -2257,53 +2266,11 @@
       }
     },
     "review": {
-      "title": "Deal status",
-      "awaiting": "Awaiting confirmation from {organization}.",
-      "reportedBy": "{organization} reported a closed deal.",
-      "amount": "Reported value: {amount}",
-      "commission": "Commission: {amount}",
-      "invoice": "Invoice: {status}",
-      "invoiceStatus": {
-        "pending": "Pending",
-        "invoiced": "Invoiced",
-        "paid": "Paid",
-        "waived": "Waived"
-      },
-      "confirmCta": "Confirm deal",
-      "disputeCta": "Dispute",
-      "confirmTitle": "Confirm deal",
-      "confirmBody": "Confirm that you closed this deal with {organization} for {amount}?",
-      "disputeTitle": "Dispute deal",
-      "disputeBody": "If you dispute, the CapCapacity team will mediate. The deal is recorded as disputed.",
-      "dialogHint": "When you continue, the deal status is updated for both companies.",
-      "cancel": "Cancel",
-      "submitting": "Processing…",
-      "readOnly": "Read only. Confirmation must be made by a member with write permissions.",
-      "status": {
-        "reported": "Reported",
-        "confirmed": "Confirmed",
-        "disputed": "Disputed",
-        "cancelled": "Cancelled"
-      },
-      "confirmedBody": "The deal was confirmed by both companies.",
-      "disputedBody": "The CapCapacity team will mediate the deal.",
-      "cancelledBody": "The report for this deal was cancelled.",
       "notices": {
-        "reported": "Deal reported. Awaiting confirmation.",
+        "reported": "Deal reported.",
         "confirmed": "Deal confirmed.",
         "disputed": "Deal disputed.",
         "cancelled": "Report cancelled."
-      },
-      "errors": {
-        "contractRequired": "Your company needs an active platform contract.",
-        "changed": "The deal status changed. Refresh the page and try again.",
-        "notDisputable": "This deal can no longer be disputed.",
-        "notFound": "This deal is no longer available.",
-        "notReported": "This deal is no longer awaiting confirmation.",
-        "reporterCannotConfirm": "The company that reported the deal cannot confirm it.",
-        "forbidden": "Your role does not allow confirming deals.",
-        "unauthorized": "Your session expired. Sign in again.",
-        "unknown": "Something went wrong. Try again."
       }
     }
   }

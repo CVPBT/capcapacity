@@ -60,14 +60,13 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 | `/company/profile` | Perfil da empresa (nome, descrição, website, localização) | RSC + form cliente | Autenticado |
 | `/company/team` | Gestão de equipa e permissões | RSC + tabela cliente | Autenticado |
 | `/company/publish` | Ponto de entrada para publicar: oferta ou necessidade | RSC | Autenticado |
-| `/company/offers` | Ofertas da empresa, quota e ações | RSC | Autenticado |
+| `/company/offers` | Ofertas da empresa e ações | RSC | Autenticado |
 | `/company/offers/new` | Criar oferta (formulário dinâmico) | Client | Autenticado |
 | `/company/offers/[id]/edit` | Editar oferta | Client | Autenticado |
-| `/company/needs` | Necessidades da empresa, quota e ações | RSC | Autenticado |
+| `/company/needs` | Necessidades da empresa e ações | RSC | Autenticado |
 | `/company/needs/new` | Criar necessidade | Client | Autenticado |
 | `/company/needs/[id]/edit` | Editar necessidade | Client | Autenticado |
 | `/accept-invitation/[id]` | Aceitar convite | Client | Autenticado |
-| `/subscription` | Subscrição e limites | RSC | Autenticado — previsto (Sprint 1) |
 | `/admin` | Painel administrativo (visão geral real) | RSC | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/categories` | Catálogo editável (categorias + atributos) | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
 | `/admin/moderation` | Moderação + auditoria | Client | Admin — allowlist `ADMIN_EMAILS` (Sprint 4) |
@@ -100,7 +99,7 @@ As páginas vivem em `(app)/admin`, mas têm um guard adicional. O layout e cada
 ### 3.3 Publicação e gestão (Sprint 6)
 
 - **Um ponto de entrada:** `/company/publish` oferece duas escolhas — “Tenho capacidade disponível” → `/company/offers/new` e “Preciso de capacidade” → `/company/needs/new`. O company nav e os cabeçalhos das listas apontam para esta página; as rotas profundas continuam a funcionar.
-- **Quota visível:** as listas e o formulário de criação mostram “2/3 publicações”, calculado no servidor a partir de `FREE_PLAN_LIMITS` e de `offer.listMine`/`need.listMine` (rascunhos e pausadas contam; arquivadas não). Quando o limite está cheio, aparece uma CTA para a lista com as publicações a arquivar. A validação continua a ser feita no servidor.
+- **Sem limites de publicações:** não há quota por empresa; as listas e o formulário não mostram limites nem CTAs para arquivar por quota.
 - **Estados explícitos:** o formulário inclui `DRAFT`, `ACTIVE` e `PAUSED`; o rótulo do botão segue a intenção (“Guardar rascunho”, “Publicar”, “Guardar como pausada”, “Guardar alterações”). Uma publicação `ARCHIVED` é apresentada em leitura, sem submit.
 - **Ações destrutivas:** arquivar abre uma confirmação nativa (`<dialog>`) com o nome da publicação e a consequência; nunca dispara num único clique. Publicações arquivadas não mostram editar/arquivar.
 - **Sem perda silenciosa:** mudar de categoria com atributos preenchidos pede confirmação antes de limpar os valores.

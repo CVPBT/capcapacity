@@ -19,8 +19,8 @@
 | `pnpm build` | ✅ (workaround `--webpack`, ver Sprint 0) |
 | PostgreSQL | ✅ `pgvector/pgvector:pg18` (vector 0.8.7, unaccent 1.1, pg_trgm 1.6) |
 | Sprint 0 | ✅ fechado, exceto abrir PR/push |
-| Sprint 1 | ✅ contactos protegidos, quota e testes |
-| Fases 0–6 do produto | ✅ implementadas (Fase 6 = limites; contactos partilhados nas correspondências) |
+| Sprint 1 | ✅ contactos protegidos e testes |
+| Fases 0–6 do produto | ✅ implementadas (Fase 6 = contactos partilhados nas correspondências; sem limites de publicações) |
 | Sprints 2–5 | ⬜ por executar |
 | Pesquisa lexical (Fase 0) | ⬜ por executar |
 | Pesquisa vetorial (Fase 1 local) | ⬜ por executar |

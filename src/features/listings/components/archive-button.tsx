@@ -79,7 +79,7 @@ export default function ArchiveButton({
           returnFocusToTrigger();
         }}
       >
-        <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-4 p-5" aria-busy={pending}>
           <h2 id={`archive-title-${id}`} className="text-h3 font-semibold">
             {t("archiveConfirmTitle")}
           </h2>
@@ -111,7 +111,7 @@ export default function ArchiveButton({
               disabled={pending}
               onClick={onConfirm}
             >
-              {t("archiveConfirm")}
+              {pending ? t("archiving") : t("archiveConfirm")}
             </Button>
           </div>
         </div>

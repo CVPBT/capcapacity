@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useMemo, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -164,6 +164,7 @@ export default function DiscoverMatches() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const filterKey = searchParams.toString();
+  const [filterPending, startFilterTransition] = useTransition();
   const filter = useMemo(
     () => parseMatchFilter(new URLSearchParams(filterKey)),
     [filterKey],
@@ -229,7 +230,11 @@ export default function DiscoverMatches() {
     }
 
     const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    startFilterTransition(() => {
+      router.push(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      });
+    });
   }
 
   return (
@@ -271,7 +276,7 @@ export default function DiscoverMatches() {
               onChange={(event) =>
                 updateFilter(parseSelectValue(event.target.value))
               }
-              disabled={filtersQuery.isLoading}
+              disabled={filtersQuery.isLoading || filterPending}
             >
               <option value="all">{t("all")}</option>
               <option value="offers">{t("allOffers")}</option>
@@ -305,8 +310,14 @@ export default function DiscoverMatches() {
         </div>
 
         {matchesQuery.data ? (
-          <p className="text-sm text-muted-foreground">
-            {t("results", { count: matches.length })}
+          <p
+            className="text-sm text-muted-foreground"
+            aria-live="polite"
+            aria-busy={filterPending || undefined}
+          >
+            {filterPending
+              ? t("loading")
+              : t("results", { count: matches.length })}
           </p>
         ) : null}
       </div>
@@ -400,7 +411,13 @@ export default function DiscoverMatches() {
       ) : null}
 
       {matches.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul
+          className={cn(
+            "flex flex-col gap-3 transition-opacity duration-150",
+            filterPending && "opacity-60",
+          )}
+          aria-busy={filterPending || undefined}
+        >
           {matches.map((match, index) => (
             <li key={match.id}>
               <MatchCard match={match} isBest={index === 0} />

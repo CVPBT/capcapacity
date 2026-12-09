@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -799,8 +800,9 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
 
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <p
-                className="text-sm text-muted-foreground tabular-nums"
+                className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums"
                 aria-live="polite"
+                aria-busy={isLoading || isSearching || undefined}
               >
                 {isLoading || isSearching
                   ? t("loading")
@@ -862,7 +864,13 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           ) : null}
 
           {displayItems.length > 0 ? (
-            <ul className="flex flex-col gap-4">
+            <ul
+              className={cn(
+                "flex flex-col gap-4 transition-opacity duration-150",
+                isSearching && "opacity-60",
+              )}
+              aria-busy={isSearching || undefined}
+            >
               {displayItems.map((item) => {
                 const href = `${basePath}/${item.id}`;
                 const org = item.organization;

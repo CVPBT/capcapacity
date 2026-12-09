@@ -27,7 +27,7 @@ function MarketInterestCta({ target }: Props) {
   if (query.isPending || !query.data) {
     return (
       <Button type="button" size="lg" disabled className="w-full">
-        {t("interestCta")}
+        {t("interestLoading")}
       </Button>
     );
   }

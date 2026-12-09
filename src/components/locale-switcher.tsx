@@ -3,8 +3,8 @@
 import { cn } from "cn";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
-import { Link, usePathname } from "@/i18n/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
 export default function LocaleSwitcher({
@@ -17,7 +17,9 @@ export default function LocaleSwitcher({
   const t = useTranslations("LocaleSwitcher");
   const locale = useLocale();
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [switching, startSwitching] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -57,8 +59,10 @@ export default function LocaleSwitcher({
         aria-label={`${t(locale)} (${locale.toUpperCase()})`}
         title={t("label")}
         onClick={() => setOpen((value) => !value)}
+        disabled={switching}
+        aria-busy={switching || undefined}
         className={cn(
-          "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-2.5 transition-colors",
+          "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-2.5 transition-colors disabled:cursor-wait disabled:opacity-70",
           open
             ? "bg-surface-subtle text-foreground"
             : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
@@ -70,7 +74,7 @@ export default function LocaleSwitcher({
           strokeWidth={1.75}
         />
         <span className="text-sm font-medium tracking-normal uppercase">
-          {locale}
+          {switching ? "…" : locale}
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -103,7 +107,18 @@ export default function LocaleSwitcher({
                 hrefLang={loc}
                 lang={loc}
                 aria-current={isActive ? "page" : undefined}
-                onClick={() => setOpen(false)}
+                onClick={(event) => {
+                  if (isActive) {
+                    setOpen(false);
+                    return;
+                  }
+
+                  event.preventDefault();
+                  setOpen(false);
+                  startSwitching(() => {
+                    router.push(pathname, { locale: loc });
+                  });
+                }}
                 className={cn(
                   "flex items-center gap-2.5 rounded-md px-2 py-2 text-sm transition-colors hover:bg-surface-subtle",
                   isActive

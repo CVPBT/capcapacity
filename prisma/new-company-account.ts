@@ -94,7 +94,7 @@ export async function seedNewCompanyAccount(
       id: randomUUID(),
       name: seed.companyName,
       slug: seed.slug,
-      metadata: JSON.stringify({ sector: seed.sector }),
+      metadata: JSON.stringify({ country: "PT", sector: seed.sector }),
       profile: {
         create: {
           city: seed.city,

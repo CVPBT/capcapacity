@@ -82,7 +82,7 @@ export default function DeleteListingButton({
           returnFocusToTrigger();
         }}
       >
-        <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-4 p-5" aria-busy={pending}>
           <h2 id={`delete-title-${id}`} className="text-h3 font-semibold">
             {t("deleteConfirmTitle")}
           </h2>
@@ -114,7 +114,7 @@ export default function DeleteListingButton({
               disabled={pending}
               onClick={onConfirm}
             >
-              {t("deleteConfirm")}
+              {pending ? t("deleting") : t("deleteConfirm")}
             </Button>
           </div>
         </div>

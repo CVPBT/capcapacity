@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { monogram } from "@/features/listings/format";
 import { authClient } from "@/lib/auth-client";
 
@@ -58,22 +59,29 @@ export default function TeamManager() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<(typeof ASSIGNABLE_ROLES)[number]>("member");
   const [pending, setPending] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [rolePendingId, setRolePendingId] = useState<string | null>(null);
   const [activeRole, setActiveRole] = useState<string | null>(null);
   const [error, setError] = useState<TeamError | null>(null);
 
   const load = useCallback(async () => {
-    const [membersResult, invitationsResult, activeMemberResult] =
-      await Promise.all([
-        authClient.organization.listMembers(),
-        authClient.organization.listInvitations(),
-        authClient.organization.getActiveMember(),
-      ]);
+    try {
+      const [membersResult, invitationsResult, activeMemberResult] =
+        await Promise.all([
+          authClient.organization.listMembers(),
+          authClient.organization.listInvitations(),
+          authClient.organization.getActiveMember(),
+        ]);
 
-    const activeMember = activeMemberResult.data as { role?: string } | null;
+      const activeMember = activeMemberResult.data as { role?: string } | null;
 
-    setMembers(toList<Member>(membersResult.data, "members"));
-    setInvitations(toList<Invitation>(invitationsResult.data, "invitations"));
-    setActiveRole(activeMember?.role ?? null);
+      setMembers(toList<Member>(membersResult.data, "members"));
+      setInvitations(toList<Invitation>(invitationsResult.data, "invitations"));
+      setActiveRole(activeMember?.role ?? null);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -85,53 +93,72 @@ export default function TeamManager() {
     setPending(true);
     setError(null);
 
-    const { error: inviteError } = await authClient.organization.inviteMember({
-      email,
-      role,
-    });
+    try {
+      const { error: inviteError } = await authClient.organization.inviteMember(
+        {
+          email,
+          role,
+        },
+      );
 
-    setPending(false);
+      if (inviteError) {
+        setError("invite");
+        return;
+      }
 
-    if (inviteError) {
-      setError("invite");
-      return;
+      setEmail("");
+      await load();
+    } finally {
+      setPending(false);
     }
-
-    setEmail("");
-    void load();
   }
 
   async function onRemove(memberId: string) {
+    if (removingId || rolePendingId) return;
+
     setError(null);
+    setRemovingId(memberId);
 
-    const { error: removeError } = await authClient.organization.removeMember({
-      memberIdOrEmail: memberId,
-    });
+    try {
+      const { error: removeError } = await authClient.organization.removeMember(
+        {
+          memberIdOrEmail: memberId,
+        },
+      );
 
-    if (removeError) {
-      setError("remove");
-      return;
+      if (removeError) {
+        setError("remove");
+        return;
+      }
+
+      await load();
+    } finally {
+      setRemovingId(null);
     }
-
-    void load();
   }
 
   async function onRoleChange(memberId: string, newRole: string) {
+    if (removingId || rolePendingId) return;
+
     setError(null);
+    setRolePendingId(memberId);
 
-    const { error: roleError } = await authClient.organization.updateMemberRole(
-      {
-        memberId,
-        role: newRole,
-      },
-    );
+    try {
+      const { error: roleError } =
+        await authClient.organization.updateMemberRole({
+          memberId,
+          role: newRole,
+        });
 
-    if (roleError) {
-      setError("role");
-      return;
+      if (roleError) {
+        setError("role");
+        return;
+      }
+
+      await load();
+    } finally {
+      setRolePendingId(null);
     }
-
-    void load();
   }
 
   const canManageTeam = activeRole === "owner" || activeRole === "admin";
@@ -146,6 +173,39 @@ export default function TeamManager() {
 
     return value && value.length > 0 ? value : t("roles.member");
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-8" aria-hidden="true">
+        {[0, 1].map((section) => (
+          <section key={section} className="flex flex-col gap-4">
+            <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-3 w-6" />
+            </div>
+            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+              {[0, 1, 2].map((row) => (
+                <div
+                  key={row}
+                  className="flex items-center justify-between gap-4 p-4"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Skeleton className="size-9 shrink-0 rounded-sm" />
+                    <div className="flex flex-col gap-2">
+                      <Skeleton className="h-4 w-40 max-w-full" />
+                      <Skeleton className="h-3 w-56 max-w-full" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-8 w-24" />
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+        <Skeleton className="h-32 w-full rounded-lg" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-10">
@@ -173,10 +233,13 @@ export default function TeamManager() {
                 canManageTeam && (!isOwner || canManageOwners);
               const canRemoveMember =
                 canEditMember && (!isOwner || ownerCount > 1);
+              const busy =
+                removingId === member.id || rolePendingId === member.id;
 
               return (
                 <li
                   key={member.id}
+                  aria-busy={busy || undefined}
                   className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -199,21 +262,29 @@ export default function TeamManager() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {canEditMember ? (
-                      <Select
-                        selectSize="sm"
-                        containerClassName="w-auto min-w-32"
-                        aria-label={`${t("role")}: ${memberEmail}`}
-                        value={member.role}
-                        onChange={(event) =>
-                          onRoleChange(member.id, event.target.value)
-                        }
-                      >
-                        {selectableRoles.map((item) => (
-                          <option key={item} value={item}>
-                            {t(`roles.${item}`)}
-                          </option>
-                        ))}
-                      </Select>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          selectSize="sm"
+                          containerClassName="w-auto min-w-32"
+                          aria-label={`${t("role")}: ${memberEmail}`}
+                          value={member.role}
+                          disabled={busy}
+                          onChange={(event) =>
+                            onRoleChange(member.id, event.target.value)
+                          }
+                        >
+                          {selectableRoles.map((item) => (
+                            <option key={item} value={item}>
+                              {t(`roles.${item}`)}
+                            </option>
+                          ))}
+                        </Select>
+                        {rolePendingId === member.id ? (
+                          <span className="text-xs text-muted-foreground">
+                            {t("updatingRole")}
+                          </span>
+                        ) : null}
+                      </div>
                     ) : (
                       <Badge variant="neutral">{roleLabel(member.role)}</Badge>
                     )}
@@ -221,9 +292,14 @@ export default function TeamManager() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        disabled={
+                          removingId !== null ||
+                          rolePendingId !== null ||
+                          pending
+                        }
                         onClick={() => onRemove(member.id)}
                       >
-                        {t("remove")}
+                        {removingId === member.id ? t("removing") : t("remove")}
                       </Button>
                     ) : null}
                   </div>
@@ -306,7 +382,7 @@ export default function TeamManager() {
               disabled={pending}
               className="sm:col-span-2 lg:col-span-1"
             >
-              {t("send")}
+              {pending ? t("sending") : t("send")}
             </Button>
           </form>
         </section>

@@ -195,10 +195,14 @@
     "password": "Palavra-passe",
     "newPassword": "Nova palavra-passe",
     "signIn": "Entrar",
+    "signingIn": "A entrar…",
     "signUp": "Criar conta",
     "signOut": "Sair",
+    "signingOut": "A sair…",
     "sendReset": "Enviar ligação",
+    "sendingReset": "A enviar ligação…",
     "resetPassword": "Guardar palavra-passe",
+    "savingPassword": "A guardar…",
     "haveAccount": "Já tem conta?",
     "noAccount": "Ainda não tem conta?",
     "forgot": "Esqueceu-se da palavra-passe?",
@@ -296,6 +300,11 @@
     "email": "Email",
     "role": "Papel",
     "send": "Enviar convite",
+    "sending": "A enviar…",
+    "removing": "A remover…",
+    "updatingRole": "A atualizar…",
+    "accepting": "A aceitar…",
+    "checkingInvitation": "A verificar convite…",
     "remove": "Remover",
     "save": "Guardar",
     "noMembers": "Sem membros.",
@@ -400,10 +409,6 @@
     "publishNeedTitle": "Preciso de capacidade",
     "publishNeedBody": "Publique uma necessidade e veja empresas com capacidade compatível.",
     "publishNeedCta": "Criar necessidade",
-    "quota": "{used}/{limit} publicações",
-    "quotaReachedTitle": "Limite do plano gratuito",
-    "quotaReachedBody": "Já utilizou as {limit} publicações do plano gratuito. Arquive uma publicação para criar outra.",
-    "quotaCta": "Arquivar uma publicação",
     "saveDraft": "Guardar rascunho",
     "saveChanges": "Guardar alterações",
     "savePaused": "Guardar como pausada",
@@ -417,13 +422,15 @@
     "archivedReadOnly": "Apenas leitura",
     "backToList": "Voltar à lista",
     "archiveConfirmTitle": "Arquivar publicação?",
-    "archiveConfirmBody": "Vai arquivar «{title}». A publicação deixa de aparecer no mercado e liberta quota do plano gratuito. Esta ação não tem reposição automática.",
+    "archiveConfirmBody": "Vai arquivar «{title}». A publicação deixa de aparecer no mercado. Esta ação não tem reposição automática.",
     "archiveConfirm": "Arquivar publicação",
+    "archiving": "A arquivar…",
     "archiveError": "Não foi possível arquivar. Tente novamente.",
     "delete": "Eliminar",
     "deleteConfirmTitle": "Eliminar publicação?",
     "deleteConfirmBody": "Vai remover «{title}» da sua lista de publicações. O histórico de correspondências e negócios associado é conservado internamente. Esta ação não pode ser desfeita.",
     "deleteConfirm": "Eliminar",
+    "deleting": "A eliminar…",
     "deleteError": "Não foi possível eliminar. Tente novamente.",
     "cancel": "Cancelar",
     "categoryChangeTitle": "Mudar de categoria?",
@@ -909,6 +916,7 @@
       "body": "Envie uma mensagem de interesse a esta empresa. Os contactos só são partilhados depois de ela aceitar; ambas as empresas têm de ter o contrato da plataforma assinado.",
       "note": "Nos negócios geridos, ambas as empresas controlam quando os contactos são partilhados.",
       "interestCta": "Tenho interesse",
+      "interestLoading": "A carregar…",
       "ownListing": "Esta é a sua publicação."
     },
     "status": {
@@ -1056,7 +1064,8 @@
         "termsReminder": "A sua empresa já assinou os termos da plataforma. Confirme apenas que os leu antes de enviar este pedido; não é necessário assinar novamente.",
         "termsAcknowledge": "Li os termos da plataforma.",
         "termsAcknowledgeRequired": "Confirme que leu os termos da plataforma para enviar o pedido.",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "submitting": "A enviar pedido…"
       }
     },
     "deal": {
@@ -1613,7 +1622,7 @@
       "empty": "Sem atividade registada.",
       "openModeration": "Abrir moderação",
       "openCategories": "Gerir categorias",
-      "quotaNote": "Arquivar remove a publicação do mercado e fica registado na auditoria com motivo."
+      "archiveNote": "Arquivar remove a publicação do mercado e fica registado na auditoria com motivo."
     },
     "categories": {
       "metaTitle": "Categorias — Administração",
@@ -1890,7 +1899,7 @@
         "introductionCreatedAt": "Introdução criada",
         "fromOrganization": "De",
         "toOrganization": "Para",
-        "counterpartHint": "{organization} confirma ou disputa esta comunicação antes da faturação.",
+        "counterpartHint": "A equipa CapCapacity confirma ou contesta esta comunicação antes da faturação.",
         "invoiceTitle": "Fatura",
         "invoiceStatus": "Estado",
         "invoiceNumber": "Número da fatura",
@@ -1899,8 +1908,8 @@
         "createdAt": "Comunicado em",
         "notSet": "Não definido"
       },
-      "reviewTitle": "Confirmação da contraparte",
-      "reviewBody": "Confirme o negócio quando o valor comunicado corresponde ao negócio fechado, ou dispute para abrir uma revisão manual. A empresa que comunicou não pode confirmar a própria comunicação.",
+      "reviewTitle": "Revisão da comunicação",
+      "reviewBody": "Confirme o negócio quando o valor comunicado corresponde ao negócio fechado, ou conteste para abrir uma revisão manual. A confirmação da CapCapacity desbloqueia a faturação da comissão.",
       "confirm": "Confirmar negócio",
       "dispute": "Disputar",
       "saving": "A guardar…",
@@ -2130,14 +2139,14 @@
         },
         "contacts": {
           "title": "Contactos e limites",
-          "body": "Os contactos profissionais estão protegidos. São partilhados com membros autorizados de empresas que tenham uma correspondência ativa. O plano gratuito permite 3 ofertas e 3 necessidades não arquivadas por empresa. Os contactos só podem ser usados para avaliar e negociar oportunidades legítimas; é proibido revender, fazer scraping ou enviar comunicações não solicitadas."
+          "body": "Os contactos profissionais estão protegidos. São partilhados com membros autorizados de empresas que tenham uma correspondência ativa. Os contactos só podem ser usados para avaliar e negociar oportunidades legítimas; é proibido revender, fazer scraping ou enviar comunicações não solicitadas."
         },
         "acceptable": {
           "title": "Uso aceitável",
           "body": "Não pode:",
           "items": [
             "Publicar conteúdo falso, enganoso, ilícito ou que viole direitos de propriedade intelectual.",
-            "Tentar contornar autenticação, autorização, quotas ou limites de acesso.",
+            "Tentar contornar autenticação, autorização ou limites de acesso.",
             "Extrair dados em massa, fazer scraping ou automatizar pedidos sem autorização.",
             "Introduzir malware, interferir com a segurança ou sobrecarregar a plataforma.",
             "Assediar, ameaçar ou discriminar outras pessoas ou empresas.",
@@ -2184,7 +2193,7 @@
       },
       "publish": {
         "question": "Como publico uma oferta ou necessidade?",
-        "answer": "Em /company/offers ou /company/needs, escolha a categoria e preencha os atributos obrigatórios. Pode guardar como rascunho ou publicar como ativa. O plano gratuito permite 3 ofertas e 3 necessidades não arquivadas por empresa."
+        "answer": "Em /company/offers ou /company/needs, escolha a categoria e preencha os atributos obrigatórios. Pode guardar como rascunho ou publicar como ativa."
       },
       "contacts": {
         "question": "Por que razão não vejo os contactos de uma empresa?",
@@ -2257,53 +2266,11 @@
       }
     },
     "review": {
-      "title": "Estado do negócio",
-      "awaiting": "A aguardar confirmação de {organization}.",
-      "reportedBy": "{organization} comunicou um negócio fechado.",
-      "amount": "Valor comunicado: {amount}",
-      "commission": "Comissão: {amount}",
-      "invoice": "Fatura: {status}",
-      "invoiceStatus": {
-        "pending": "Pendente",
-        "invoiced": "Faturada",
-        "paid": "Paga",
-        "waived": "Isenta"
-      },
-      "confirmCta": "Confirmar negócio",
-      "disputeCta": "Contestar",
-      "confirmTitle": "Confirmar negócio",
-      "confirmBody": "Confirma que fechou este negócio com {organization} por {amount}?",
-      "disputeTitle": "Contestar negócio",
-      "disputeBody": "Ao contestar, a equipa CapCapacity vai mediar. O negócio fica registado como contestado.",
-      "dialogHint": "Ao continuar, o estado do negócio é atualizado para ambas as empresas.",
-      "cancel": "Cancelar",
-      "submitting": "A processar…",
-      "readOnly": "Apenas leitura. A confirmação tem de ser feita por um membro com permissões de escrita.",
-      "status": {
-        "reported": "Comunicado",
-        "confirmed": "Confirmado",
-        "disputed": "Contestado",
-        "cancelled": "Cancelado"
-      },
-      "confirmedBody": "O negócio foi confirmado pelas duas empresas.",
-      "disputedBody": "A equipa CapCapacity vai mediar o negócio.",
-      "cancelledBody": "A comunicação deste negócio foi cancelada.",
       "notices": {
-        "reported": "Negócio comunicado. A aguardar confirmação.",
+        "reported": "Negócio comunicado.",
         "confirmed": "Negócio confirmado.",
         "disputed": "Negócio contestado.",
         "cancelled": "Comunicação cancelada."
-      },
-      "errors": {
-        "contractRequired": "A sua empresa precisa de um contrato ativo com a plataforma.",
-        "changed": "O estado do negócio mudou. Atualize a página e tente novamente.",
-        "notDisputable": "Este negócio já não pode ser contestado.",
-        "notFound": "Este negócio já não está disponível.",
-        "notReported": "Este negócio já não está a aguardar confirmação.",
-        "reporterCannotConfirm": "A empresa que comunicou o negócio não o pode confirmar.",
-        "forbidden": "O seu papel não permite confirmar negócios.",
-        "unauthorized": "A sua sessão expirou. Inicie sessão novamente.",
-        "unknown": "Algo correu mal. Tente novamente."
       }
     }
   }

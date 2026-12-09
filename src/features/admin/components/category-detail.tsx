@@ -305,7 +305,10 @@ export function CategoryDetail({ categoryId }: { categoryId: string }) {
                       onClick={() => confirmDeleteAttribute(attribute)}
                     >
                       <Trash2 aria-hidden="true" className="size-3.5" />
-                      {t("deleteAttribute")}
+                      {removeAttribute.isPending &&
+                      removeAttribute.variables?.attributeId === attribute.id
+                        ? t("deleting")
+                        : t("deleteAttribute")}
                     </Button>
                   </div>
                 </div>

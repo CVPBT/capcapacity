@@ -237,7 +237,7 @@ export default async function AdminOverviewPage({
             strokeWidth={1.75}
           />
           <p className="max-w-[70ch] text-sm text-muted-foreground">
-            {t("quotaNote")}
+            {t("archiveNote")}
           </p>
         </div>
         <Link

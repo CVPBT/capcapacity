@@ -436,9 +436,11 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
       dto.status !== "ACCEPTED" && dto.status !== "CANCELLED"
         ? toBlindCompanyProfile(dto.counterpartBlind)
         : null,
-    // Defensive: only accepted contacts can have feedback.
+    // Defensive: only closed contacts (accepted or cancelled) can have
+    // feedback.
     viewerFeedbackSubmitted:
-      dto.status === "ACCEPTED" && Boolean(dto.viewerFeedbackSubmitted),
+      (dto.status === "ACCEPTED" || dto.status === "CANCELLED") &&
+      Boolean(dto.viewerFeedbackSubmitted),
   };
 }
 

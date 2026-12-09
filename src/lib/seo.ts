@@ -50,14 +50,19 @@ export function localeAlternates(
   locale: string,
   path: string,
 ): NonNullable<Metadata["alternates"]> {
+  const languages = Object.fromEntries(
+    routing.locales.map((item) => [
+      item,
+      absoluteUrl(localizedPath(item, path)),
+    ]),
+  );
+
   return {
     canonical: absoluteUrl(localizedPath(locale, path)),
-    languages: Object.fromEntries(
-      routing.locales.map((item) => [
-        item,
-        absoluteUrl(localizedPath(item, path)),
-      ]),
-    ),
+    languages: {
+      ...languages,
+      "x-default": absoluteUrl(localizedPath(routing.defaultLocale, path)),
+    },
   };
 }
 

@@ -113,7 +113,11 @@ function IntroRequestDialog({
 
       <DealDialog
         open={open}
-        onClose={close}
+        onClose={() => {
+          if (!pending) {
+            close();
+          }
+        }}
         title={t("title")}
         description={t("description", {
           organization:
@@ -123,11 +127,16 @@ function IntroRequestDialog({
         initialFocusRef={messageRef}
         footer={
           <>
-            <Button type="button" variant="outline" onClick={close}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={close}
+              disabled={pending}
+            >
               {t("cancel")}
             </Button>
             <Button type="submit" form={formId} disabled={pending}>
-              {t("submit")}
+              {pending ? t("submitting") : t("submit")}
             </Button>
           </>
         }

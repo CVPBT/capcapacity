@@ -207,11 +207,11 @@
 - **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. As correspondências passaram para `/matches` (route group `(app)`, protegido no `proxy.ts`), assim como publicar e ver contactos. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` ou sign-in. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
 - **Revisão (2026-11-26):** o mercado, detalhes de publicações e perfis de empresa passam a exigir sessão. O visitante continua a poder consultar a landing, Contacto e páginas legais. O proxy, as páginas e as procedures verificam o acesso; as rotas reservadas ficam fora do sitemap e usam `noindex`.
 
-### D31. Contactos e limites do plano gratuito
+### D31. Contactos e limites de publicações
 - **Contexto:** os contactos são partilhados com empresas que tenham uma correspondência; não há quota nem registo de desbloqueios.
 - **Opções consideradas:** desbloqueio por correspondência com quota mensal · créditos por organização · contactos sempre públicos.
 - **Decisão original:** **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
-- **Estado:** **desbloqueio removido (2026-11-23).** O contacto da contraparte é devolvido diretamente em `match.list`; a tabela `match_access` e a quota foram eliminadas. Mantêm-se os limites de publicações.
+- **Estado:** **desbloqueio removido (2026-11-23)** e **limites de publicações removidos (2026-12-09).** O contacto da contraparte é devolvido diretamente em `match.list`; não existem quotas nem limites por empresa.
 - **Critério:** proteger o valor do produto sem bloquear os primeiros utilizadores.
 - **Quando:** Sprint 1. **Impacto:** alto.
 

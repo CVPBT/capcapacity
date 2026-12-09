@@ -1,6 +1,5 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -53,10 +52,6 @@ export default function ActivateCompany({
 
   return (
     <output className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-sm text-muted-foreground">
-      <LoaderCircle
-        aria-hidden="true"
-        className="size-4 animate-spin text-primary motion-reduce:animate-none"
-      />
       <span>{t("activating")}</span>
     </output>
   );

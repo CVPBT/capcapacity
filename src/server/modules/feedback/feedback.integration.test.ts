@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { appRouter } from "@/server/api/root";
 import type { Context } from "@/server/api/trpc";
 import { getPrisma } from "@/server/db/client";
+import { reportDeal } from "@/server/modules/commissions/service";
 import { acceptContract } from "@/server/modules/contracts/service";
 import { listIntroductions } from "@/server/modules/deals/intro";
 import {
@@ -125,7 +126,7 @@ async function createOrganization(
 function createIntroduction(
   from: TestOrganization,
   to: TestOrganization,
-  status: "ACCEPTED" | "REQUESTED" = "ACCEPTED",
+  status: "ACCEPTED" | "REQUESTED" | "CANCELLED" = "CANCELLED",
 ) {
   return db.introduction.create({
     data: {
@@ -135,7 +136,8 @@ function createIntroduction(
       toOrganizationId: to.id,
       requestedByUserId: from.userId,
       status,
-      contactRevealedAt: status === "ACCEPTED" ? new Date() : null,
+      contactRevealedAt:
+        status === "ACCEPTED" || status === "CANCELLED" ? new Date() : null,
       expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     },
     select: { id: true },
@@ -172,6 +174,14 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await db.dealReport.deleteMany({
+    where: {
+      OR: [
+        { reporterOrganizationId: { in: organizationIds } },
+        { counterpartOrganizationId: { in: organizationIds } },
+      ],
+    },
+  });
   await db.opportunityFeedback.deleteMany({
     where: {
       OR: [
@@ -283,7 +293,7 @@ describe("feedback pós-contacto", () => {
   it("rejeita feedback duplicado da mesma organização", async () => {
     const buyer = await createOrganization("Duplicado");
     const supplier = await createOrganization("Duplicado contraparte");
-    const introduction = await createIntroduction(buyer, supplier);
+    const introduction = await createIntroduction(buyer, supplier, "CANCELLED");
 
     await submit(buyer, introduction.id);
 
@@ -296,14 +306,14 @@ describe("feedback pós-contacto", () => {
     const buyer = await createOrganization("Parte");
     const supplier = await createOrganization("Outra parte");
     const outsider = await createOrganization("Externa");
-    const introduction = await createIntroduction(buyer, supplier);
+    const introduction = await createIntroduction(buyer, supplier, "CANCELLED");
 
     await expect(submit(outsider, introduction.id)).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });
 
-  it("só aceita feedback de introduções aceites", async () => {
+  it("só aceita feedback depois do fecho do negócio", async () => {
     const buyer = await createOrganization("Pendente");
     const supplier = await createOrganization("Pendente contraparte");
     const pendingIntroduction = await createIntroduction(
@@ -315,6 +325,35 @@ describe("feedback pós-contacto", () => {
     await expect(submit(buyer, pendingIntroduction.id)).rejects.toMatchObject({
       code: "CONFLICT",
     });
+
+    const acceptedNoReport = await createIntroduction(
+      buyer,
+      supplier,
+      "ACCEPTED",
+    );
+    await expect(submit(buyer, acceptedNoReport.id)).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  });
+
+  it("aceita feedback de um negócio com comunicação fechada", async () => {
+    const buyer = await createOrganization("Reportado");
+    const supplier = await createOrganization("Reportado contraparte");
+    const introduction = await createIntroduction(buyer, supplier, "ACCEPTED");
+
+    await reportDeal({
+      db,
+      organizationId: buyer.id,
+      userId: buyer.userId,
+      role: buyer.role,
+      introductionId: introduction.id,
+      amount: "1000.00",
+      closedAt: new Date(),
+    });
+
+    const feedback = await submit(supplier, introduction.id, { overall: 5 });
+
+    expect(feedback.subjectOrganizationId).toBe(buyer.id);
   });
 
   it("exige contrato ativo para submeter", async () => {
@@ -333,7 +372,7 @@ describe("feedback pós-contacto", () => {
   it("valida classificações entre 1 e 5", async () => {
     const buyer = await createOrganization("Validação");
     const supplier = await createOrganization("Validação contraparte");
-    const introduction = await createIntroduction(buyer, supplier);
+    const introduction = await createIntroduction(buyer, supplier, "CANCELLED");
 
     await expect(
       submit(buyer, introduction.id, { overall: 0 }),
@@ -353,9 +392,9 @@ describe("feedback pós-contacto", () => {
     const author = await createOrganization("Autor anónimo");
     const subject = await createOrganization("Sujeito público");
 
-    const first = await createIntroduction(author, subject);
-    const second = await createIntroduction(author, subject);
-    const third = await createIntroduction(author, subject);
+    const first = await createIntroduction(author, subject, "CANCELLED");
+    const second = await createIntroduction(author, subject, "CANCELLED");
+    const third = await createIntroduction(author, subject, "CANCELLED");
 
     await submit(author, first.id, {
       overall: 4,

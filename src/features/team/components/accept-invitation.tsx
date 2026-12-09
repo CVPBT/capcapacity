@@ -49,7 +49,7 @@ export default function AcceptInvitation({
       await authClient.organization.setActive({ organizationId });
     }
 
-    setPending(false);
+    // Mantém o botão ocupado enquanto a área da empresa carrega.
     router.push("/company");
     router.refresh();
   }
@@ -59,8 +59,12 @@ export default function AcceptInvitation({
       {hasError ? (
         <p className="text-sm text-destructive">{t("acceptError")}</p>
       ) : null}
-      <Button onClick={onAccept} disabled={pending}>
-        {t("accept")}
+      <Button onClick={onAccept} disabled={pending || isLoadingOrganizations}>
+        {isLoadingOrganizations
+          ? t("checkingInvitation")
+          : pending
+            ? t("accepting")
+            : t("accept")}
       </Button>
     </div>
   );

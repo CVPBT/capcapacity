@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowRight,
-  Check,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -202,9 +195,8 @@ export default function AccountStep({
       callbackURL: verificationCallback,
     });
 
-    setPending(false);
-
     if (signUpError) {
+      setPending(false);
       setError(t("accountError"));
       return;
     }
@@ -212,6 +204,7 @@ export default function AccountStep({
     // Com verificação obrigatória o Better Auth não cria sessão e devolve
     // `token: null`; mostramos o estado de confirmação no mesmo passo.
     if (!data?.token) {
+      setPending(false);
       setPendingVerification(email.trim());
       setVerificationSent(true);
       return;
@@ -219,6 +212,7 @@ export default function AccountStep({
 
     clearPendingVerification();
 
+    // Mantém o botão ocupado durante a navegação para o destino seguinte.
     if (nextPath) {
       router.push(nextPath);
       router.refresh();
@@ -253,12 +247,6 @@ export default function AccountStep({
             onClick={onResendVerification}
             disabled={resendPending}
           >
-            {resendPending ? (
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-4 animate-spin motion-reduce:animate-none"
-              />
-            ) : null}
             {resendPending ? t("verifyResending") : t("verifyResend")}
           </Button>
 
@@ -365,12 +353,6 @@ export default function AccountStep({
         {error ? <Alert variant="danger" title={error} /> : null}
 
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? (
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-4 animate-spin motion-reduce:animate-none"
-            />
-          ) : null}
           {pending ? t("creatingAccount") : t("continue")}
           <ArrowRight aria-hidden="true" className="size-4" />
         </Button>

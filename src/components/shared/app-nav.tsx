@@ -34,7 +34,7 @@ function AppNav() {
                 : "text-muted-foreground",
             )}
           >
-            {t(item.key)}
+            <span className="truncate">{t(item.key)}</span>
           </Link>
         );
       })}

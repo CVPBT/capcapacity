@@ -118,14 +118,14 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 **Critérios de saída:** ✅ resultados determinísticos, explicados, com comportamento correto em dados incompletos.
 
-> A partilha de contactos por correspondência faz parte da Fase 5: `match.list` devolve o contacto da contraparte. Os limites do plano gratuito entram na Fase 6 (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)).
+> A partilha de contactos por correspondência faz parte da Fase 5: `match.list` devolve o contacto da contraparte. Não existem limites de publicações.
 
 ### Fase 6 — Monetização ✅
 
-> **MVP concluído.** Limites do plano gratuito implementados (Sprint 1 do [plano de execução](./16-plano-de-execucao.md)); os contactos são partilhados diretamente nas correspondências desde a Fase 5. Subscrições e pagamentos continuam pós-MVP.
+> **MVP concluído.** Não existem limites de publicações nem quotas; os contactos são partilhados diretamente nas correspondências desde a Fase 5. Subscrições e pagamentos continuam pós-MVP.
 
 **MVP — limites:**
-- [x] Definir limites globais da versão gratuita ([F-BILL-01](./05-funcionalidades.md#f-bill-01--limites-da-versão-gratuita--mvp)): 3 ofertas + 3 necessidades não arquivadas.
+- [x] Remover limites de publicações: as empresas publicam sem quota.
 - [x] Remover o desbloqueio de contactos: `match.list` inclui o contacto da contraparte, sem quota nem registo de acesso.
 
 **Pós-MVP — quando o modelo comercial estabilizar:**
@@ -196,7 +196,7 @@ graph LR
     F6 --> F7[Fase 7<br/>Produção]
 ```
 
-**Nota:** os limites do plano gratuito (Fase 6) só fazem sentido depois de existir publicação e matching (Fases 4–5). A Fase 7 é contínua: partes (testes, logs, segredos) podem ser antecipadas.
+**Nota:** não existem limites de publicações; a Fase 6 fica limitada a monetização pós-MVP. A Fase 7 é contínua: partes (testes, logs, segredos) podem ser antecipadas.
 
 ---
 

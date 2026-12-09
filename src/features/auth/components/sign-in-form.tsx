@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -45,9 +45,9 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
 
     const { error } = await authClient.signIn.email({ email, password });
 
-    setPending(false);
-
     if (error) {
+      setPending(false);
+
       // O Better Auth só devolve este código depois de validar a
       // palavra-passe; não revela a existência da conta a terceiros.
       if (error.code === "EMAIL_NOT_VERIFIED") {
@@ -59,6 +59,8 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
       return;
     }
 
+    // Mantém o botão ocupado durante a navegação para /post-login, que volta
+    // a validar a sessão e pode encaminhar para outra área.
     router.push(nextPath ?? "/post-login");
     router.refresh();
   }
@@ -163,12 +165,6 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
             disabled={resendPending}
             className="w-fit border-warning/30 bg-surface text-foreground"
           >
-            {resendPending ? (
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-4 animate-spin motion-reduce:animate-none"
-              />
-            ) : null}
             {resendPending
               ? t("resendingVerification")
               : t("resendVerification")}
@@ -191,13 +187,7 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
       ) : null}
 
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? (
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-4 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
-        {t("signIn")}
+        {pending ? t("signingIn") : t("signIn")}
       </Button>
 
       <p className="border-t border-border pt-4 text-sm text-muted-foreground">

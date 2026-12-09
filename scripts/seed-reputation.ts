@@ -11,6 +11,10 @@ import { getPrisma } from "../src/server/db/client";
  */
 const SEED_MARKER = "[seed:reputation]";
 const DAY_MS = 86_400_000;
+// A conta demo e a conta nova têm negócios curados no seed de demonstração.
+// Não lhes aplicamos avaliações sintéticas para não poluir os 7 recebidos /
+// 3 enviados nem o estado "sem contrato".
+const EXCLUDED_SLUGS = ["oficina-demo", "vertice-industrial"] as const;
 
 type Organization = {
   id: string;
@@ -58,21 +62,9 @@ function clampRating(value: number): number {
 }
 
 function targetReviewCount(organization: Organization): number {
-  const bucket = hash(`${organization.id}:reputation-bucket`);
-
-  if (bucket < 0.1) {
-    return 0;
-  }
-
-  if (bucket < 0.2) {
-    return 1 + (hash(`${organization.id}:reputation-low`) < 0.5 ? 0 : 1);
-  }
-
-  if (bucket < 0.3) {
-    return 3;
-  }
-
-  return 4 + Math.floor(hash(`${organization.id}:reputation-high`) * 3);
+  // Para a demo, todas as empresas com publicações devem ter reputação
+  // publicada (mínimo 3 avaliações), mas com contagens e médias diferentes.
+  return 3 + Math.floor(hash(`${organization.id}:reputation-high`) * 3);
 }
 
 function ratingFor(seed: string, perspective: string): Rating {
@@ -127,6 +119,7 @@ async function main() {
 
   const organizations = await db.organization.findMany({
     where: {
+      slug: { notIn: [...EXCLUDED_SLUGS] },
       OR: [
         { offers: { some: { status: "ACTIVE" } } },
         { needs: { some: { status: "ACTIVE" } } },

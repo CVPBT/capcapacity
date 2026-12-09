@@ -163,7 +163,7 @@ test("criar oferta, arquivar com confirmação e ficar em leitura", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(title);
-  await expect(dialog).toContainText("liberta quota do plano gratuito");
+  await expect(dialog).toContainText("deixa de aparecer no mercado");
 
   // O clique em “Arquivar” abre a confirmação; ainda não alterou o estado.
   await expect(row.getByText("Publicado")).toBeVisible();
@@ -325,49 +325,5 @@ test("publicar Armazenagem com opções, condições e preview", async ({
   await page.goto(`/pt/offers/${offerId}`);
   await expect(
     page.getByText("De 15/03/2027 até 30/06/2027").first(),
-  ).toBeVisible();
-});
-
-test("o limite aparece na gestão, não nos detalhes nem na escolha da publicação", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  const origin = baseURL ?? "http://localhost:3000";
-  const suffix = uniqueSuffix();
-
-  await setupCompany(context.request, origin, suffix);
-  await page.goto("/pt/company/profile");
-  const companySummary = page.locator("aside");
-  for (const label of [
-    "Ofertas ativas",
-    "Necessidades ativas",
-    "Correspondências",
-    "Membros",
-  ]) {
-    await expect(companySummary.getByText(label, { exact: true })).toHaveCount(
-      0,
-    );
-  }
-
-  const categoryId = await getCncCategoryId(context.request, origin);
-
-  for (let index = 1; index <= 3; index += 1) {
-    await createOffer(context.request, origin, {
-      categoryId,
-      title: `Oferta E2E quota ${index} ${suffix}`,
-      status: "DRAFT",
-    });
-  }
-
-  await page.goto("/pt/company/offers");
-  await expect(page.getByText("3/3 publicações")).toBeVisible();
-
-  await page.goto("/pt/company/publish");
-  await expect(page.getByText("3/3 publicações")).toHaveCount(0);
-
-  await page.goto("/pt/company/offers/new");
-  await expect(
-    page.getByRole("link", { name: "Arquivar uma publicação" }),
   ).toBeVisible();
 });

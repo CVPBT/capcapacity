@@ -54,7 +54,7 @@ Reverse proxy / balanceador  ──►  Contentor Next.js (1 instância)
 | `BETTER_AUTH_SECRET` | Better Auth | ≥32 caracteres; rotação invalida sessões |
 | `BETTER_AUTH_URL` | URL pública da app | `https://app.capcapacity.tech` |
 | `NEXT_PUBLIC_APP_URL` | URL da app autenticada | Inlined no build; **reconstruir** a imagem se mudar |
-| `NEXT_PUBLIC_SITE_URL` | URL do site institucional | Inlined no build; obrigatório em produção |
+| `NEXT_PUBLIC_SITE_URL` | URL canónico do site institucional (`https://www.capcapacity.tech`) | Inlined no build; obrigatório em produção |
 | `EMAIL_FROM` | Emails transacionais | Obrigatório com `resend`/`smtp` |
 | `EMAIL_PROVIDER` | Provider de email | `console`, `resend` ou `smtp`; em produção o default é `resend` |
 | `EMAIL_API_KEY` | Chave do Resend | Obrigatória quando `EMAIL_PROVIDER=resend` |
@@ -89,7 +89,7 @@ REGISTRY="registry.example.com/capcapacity"
 docker build \
   --target runner \
   --build-arg NEXT_PUBLIC_APP_URL="https://app.capcapacity.tech" \
-  --build-arg NEXT_PUBLIC_SITE_URL="https://exemplo.pt" \
+  --build-arg NEXT_PUBLIC_SITE_URL="https://www.capcapacity.tech" \
   -t "$REGISTRY:$GIT_SHA" .
 
 # Migrações (stage `migrator`)

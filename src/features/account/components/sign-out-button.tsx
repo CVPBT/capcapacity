@@ -28,7 +28,7 @@ export default function SignOutButton() {
 
   return (
     <Button variant="outline" size="sm" disabled={pending} onClick={onSignOut}>
-      {t("signOut")}
+      {pending ? t("signingOut") : t("signOut")}
     </Button>
   );
 }

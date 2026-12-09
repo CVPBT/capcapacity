@@ -218,7 +218,10 @@ export function CategoryList() {
                     onClick={() => handleDelete(category)}
                   >
                     <Trash2 aria-hidden="true" className="size-4" />
-                    {remove.isPending ? t("deleting") : t("delete")}
+                    {remove.isPending &&
+                    remove.variables?.categoryId === category.id
+                      ? t("deleting")
+                      : t("delete")}
                   </Button>
                 </div>
               </li>

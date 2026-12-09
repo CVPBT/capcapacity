@@ -26,7 +26,7 @@ type Props = {
 };
 
 /**
- * Painel público de reputação. Abaixo do limite de publicações nunca mostra
+ * Painel público de reputação. Abaixo do mínimo de avaliações nunca mostra
  * médias nem dimensões: apenas a contagem e a explicação da regra. Os
  * comentários e as avaliações individuais nunca chegam ao cliente.
  */

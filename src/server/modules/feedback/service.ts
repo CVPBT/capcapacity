@@ -211,6 +211,7 @@ export async function submitFeedback(args: {
       toOrganizationId: true,
       status: true,
       contactRevealedAt: true,
+      dealReport: { select: { id: true } },
     },
   });
 
@@ -223,10 +224,14 @@ export async function submitFeedback(args: {
     throw new TRPCError({ code: "NOT_FOUND" });
   }
 
-  if (introduction.status !== "ACCEPTED" || !introduction.contactRevealedAt) {
+  const isClosedDeal =
+    introduction.status === "CANCELLED" ||
+    (introduction.status === "ACCEPTED" && introduction.dealReport !== null);
+
+  if (!isClosedDeal || !introduction.contactRevealedAt) {
     throw new TRPCError({
       code: "CONFLICT",
-      message: "Só é possível avaliar contactos com os contactos revelados.",
+      message: "Só é possível avaliar após o fecho do negócio.",
     });
   }
 
@@ -363,7 +368,7 @@ function emptyFeedbackSummary(organizationId: string): CompanyFeedbackSummary {
 
 /**
  * Agregados públicos de reputação para vários anunciantes numa única query.
- * Abaixo do limite de publicações devolve apenas a contagem e `published:
+ * Abaixo do mínimo de avaliações devolve apenas a contagem e `published:
  * false`; as médias não são sequer expostas para que nenhum consumidor as
  * possa mostrar por engano.
  */
@@ -467,8 +472,8 @@ export async function getPublicReputations(
 }
 
 /**
- * Contactos aceites em que a organização ainda não deixou feedback. Serve o
- * aviso in-app na página de negócios; não há lembretes por email na Fase 1.
+ * Contactos fechados (cancelados ou com negócio reportado) em que a
+ * organização ainda não deixou feedback. Não há lembretes por email na Fase 1.
  */
 export async function listPendingFeedback(
   db: Db,
@@ -478,13 +483,17 @@ export async function listPendingFeedback(
 
   const records = await db.introduction.findMany({
     where: {
-      status: "ACCEPTED",
       contactRevealedAt: { not: null },
       OR: [
         { fromOrganizationId: organizationId },
         { toOrganizationId: organizationId },
       ],
-      feedback: { none: { authorOrganizationId: organizationId } },
+      AND: [
+        {
+          OR: [{ status: "CANCELLED" }, { dealReport: { isNot: null } }],
+        },
+        { feedback: { none: { authorOrganizationId: organizationId } } },
+      ],
     },
     select: {
       id: true,
@@ -540,13 +549,15 @@ export function getPendingFeedbackCount(
 ): Promise<number> {
   return db.introduction.count({
     where: {
-      status: "ACCEPTED",
       contactRevealedAt: { not: null },
       OR: [
         { fromOrganizationId: organizationId },
         { toOrganizationId: organizationId },
       ],
-      feedback: { none: { authorOrganizationId: organizationId } },
+      AND: [
+        { OR: [{ status: "CANCELLED" }, { dealReport: { isNot: null } }] },
+        { feedback: { none: { authorOrganizationId: organizationId } } },
+      ],
     },
   });
 }

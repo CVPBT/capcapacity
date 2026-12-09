@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Building2,
   Globe,
-  LoaderCircle,
   LockKeyhole,
   MapPin,
 } from "lucide-react";
@@ -264,7 +263,6 @@ export default function CompanyStep({
       onSaved();
     } catch {
       setError(t("companyError"));
-    } finally {
       setPending(false);
     }
   }
@@ -404,12 +402,6 @@ export default function CompanyStep({
             className="flex-1"
             disabled={pending || !companyName.trim()}
           >
-            {pending ? (
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-4 animate-spin motion-reduce:animate-none"
-              />
-            ) : null}
             {pending ? t("companySaving") : t("companySave")}
             <ArrowRight aria-hidden="true" className="size-4" />
           </Button>

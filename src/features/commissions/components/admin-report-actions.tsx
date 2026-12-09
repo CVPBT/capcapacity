@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, FileText, Gavel } from "lucide-react";
+import { FileText, Gavel } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -122,7 +122,6 @@ function AdminReportActions({
                 value="confirm"
                 disabled={reviewPending}
               >
-                <BadgeCheck aria-hidden="true" />
                 {reviewPending ? t("saving") : t("confirm")}
               </Button>
             ) : null}
@@ -135,7 +134,7 @@ function AdminReportActions({
                 value="dispute"
                 disabled={reviewPending}
               >
-                {t("dispute")}
+                {reviewPending ? t("saving") : t("dispute")}
               </Button>
             ) : null}
           </form>
@@ -234,7 +233,7 @@ function AdminReportActions({
                 value="WAIVED"
                 disabled={invoicePending}
               >
-                {t("markWaived")}
+                {invoicePending ? t("saving") : t("markWaived")}
               </Button>
             </div>
           </form>

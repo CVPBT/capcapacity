@@ -412,4 +412,60 @@ describe("interesse no detalhe da listagem", () => {
       message: "CONTRACT_REQUIRED",
     });
   });
+
+  it("cancela uma introdução aceite e mantém o contacto revelado no histórico", async () => {
+    const requester = await createOrganization("Cancelamento A");
+    const targetOrganization = await createOrganization("Cancelamento B");
+
+    const offer = await createOffer({
+      organizationId: requester.id,
+      categoryId: attributedCategoryId,
+      title: "Oferta para cancelamento",
+      attributes: { capacity: 10 },
+    });
+    const need = await createNeed({
+      organizationId: targetOrganization.id,
+      categoryId: attributedCategoryId,
+      title: "Necessidade para cancelamento",
+      attributes: { capacity: 10 },
+    });
+    const now = new Date();
+    const introduction = await db.introduction.create({
+      data: {
+        id: randomUUID(),
+        offerId: null,
+        needId: need.id,
+        requesterListingId: offer.id,
+        fromOrganizationId: requester.id,
+        toOrganizationId: targetOrganization.id,
+        requestedByUserId: requester.userId,
+        status: "ACCEPTED",
+        fromTermsAcceptedAt: now,
+        toTermsAcceptedAt: now,
+        termsAcknowledgedAt: now,
+        termsAcknowledgedByUserId: requester.userId,
+        contactRevealedAt: now,
+        expiresAt: new Date(now.getTime() + 86_400_000),
+        activeKey: `cancel-${randomUUID()}`,
+      },
+      select: { id: true },
+    });
+
+    const result = await callerFor(requester).intro.cancel({
+      id: introduction.id,
+    });
+
+    expect(result.status).toBe("CANCELLED");
+
+    await expect(
+      db.introduction.findUniqueOrThrow({
+        where: { id: introduction.id },
+        select: { status: true, contactRevealedAt: true, activeKey: true },
+      }),
+    ).resolves.toEqual({
+      status: "CANCELLED",
+      contactRevealedAt: now,
+      activeKey: null,
+    });
+  });
 });

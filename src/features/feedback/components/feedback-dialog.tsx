@@ -254,7 +254,11 @@ function FeedbackDialog({
 
       <DealDialog
         open={open}
-        onClose={close}
+        onClose={() => {
+          if (!submitMutation.isPending) {
+            close();
+          }
+        }}
         title={t("dialog.title")}
         description={t("dialog.description", {
           organization: counterpartName,
@@ -263,7 +267,12 @@ function FeedbackDialog({
         initialFocusRef={overallRef}
         footer={
           <>
-            <Button type="button" variant="outline" onClick={close}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={close}
+              disabled={submitMutation.isPending}
+            >
               {t("dialog.cancel")}
             </Button>
             <Button

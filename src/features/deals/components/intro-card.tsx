@@ -15,7 +15,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DealReportPanel } from "@/features/commissions/components/deal-report-panel";
 import { ReportDealForm } from "@/features/commissions/components/report-deal-form";
 import { countryName } from "@/features/company/countries";
 import { regionName } from "@/features/company/regions";
@@ -121,8 +120,9 @@ function IntroCard({
     !introduction.report;
   const canFeedback =
     canWrite &&
-    introduction.status === "accepted" &&
-    introduction.contactRevealedAt !== null;
+    introduction.contactRevealedAt !== null &&
+    (introduction.status === "cancelled" ||
+      (introduction.status === "accepted" && introduction.report !== null));
   const report = introduction.report;
   const statusLabel =
     introduction.status === "accepted"
@@ -416,29 +416,22 @@ function IntroCard({
                 <IntroContact introduction={introduction} />
               ) : null}
 
-              {introduction.status === "accepted" ? (
+              {introduction.status === "accepted" ||
+              canFeedback ||
+              introduction.viewerFeedbackSubmitted ? (
                 <section className="flex flex-col gap-3 border-t border-border pt-3">
                   <h3 className="label-tech">
                     {tIntroductions("nextStepTitle")}
                   </h3>
 
-                  {!introduction.contactRevealedAt ? (
+                  {introduction.status === "accepted" &&
+                  !introduction.contactRevealedAt ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {tIntroductions("awaitingCounterpartContract")}
                     </p>
                   ) : null}
 
-                  {report ? (
-                    <DealReportPanel
-                      report={report}
-                      viewerOrganizationId={viewerOrganizationId}
-                      counterpartName={counterpartName}
-                      canWrite={canWrite}
-                      onUpdated={(updated) =>
-                        onReportUpdated(introduction.id, updated)
-                      }
-                    />
-                  ) : canReport ? (
+                  {canReport ? (
                     <ReportDealForm
                       introductionId={introduction.id}
                       counterpartName={counterpartName}
@@ -463,7 +456,7 @@ function IntroCard({
                     )
                   ) : null}
 
-                  {!canWrite ? (
+                  {!canWrite && introduction.status === "accepted" ? (
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {tIntroductions("readOnly")}
                     </p>

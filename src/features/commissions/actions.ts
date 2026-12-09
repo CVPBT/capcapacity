@@ -7,11 +7,7 @@ import { toIntroductionReport } from "@/features/deals/presenters";
 import type { IntroductionReport } from "@/features/deals/types";
 import { auth } from "@/server/auth";
 import { getPrisma } from "@/server/db/client";
-import {
-  confirmDeal,
-  disputeDeal,
-  reportDeal,
-} from "@/server/modules/commissions/service";
+import { reportDeal } from "@/server/modules/commissions/service";
 
 export type ReportDealActionState = {
   status: "idle" | "success" | "error";
@@ -20,10 +16,6 @@ export type ReportDealActionState = {
   reportId: string | null;
   report: IntroductionReport | null;
 };
-
-export type ReviewDealReportActionResult =
-  | { ok: true; report: IntroductionReport }
-  | { ok: false; error: string };
 
 const KNOWN_MESSAGES = new Set([
   "CONTRACT_REQUIRED",
@@ -88,72 +80,6 @@ function reportErrorKey(error: unknown): string {
   }
 
   return "UNKNOWN";
-}
-
-const REVIEW_KNOWN_MESSAGES = new Set([
-  "ADMIN_FORBIDDEN",
-  "CONTRACT_REQUIRED",
-  "DEAL_REPORT_CHANGED",
-  "DEAL_REPORT_NOT_DISPUTABLE",
-  "DEAL_REPORT_NOT_FOUND",
-  "DEAL_REPORT_NOT_REPORTED",
-  "DEAL_REPORT_REPORTER_CANNOT_CONFIRM",
-]);
-
-function reviewErrorKey(error: unknown): string {
-  if (error instanceof TRPCError) {
-    if (REVIEW_KNOWN_MESSAGES.has(error.message)) {
-      return error.message;
-    }
-
-    switch (error.code) {
-      case "UNAUTHORIZED":
-        return "UNAUTHORIZED";
-      case "FORBIDDEN":
-        return "FORBIDDEN";
-      case "NOT_FOUND":
-        return "DEAL_REPORT_NOT_FOUND";
-      case "CONFLICT":
-        return "DEAL_REPORT_CHANGED";
-      default:
-        return "UNKNOWN";
-    }
-  }
-
-  return "UNKNOWN";
-}
-
-async function requireReviewWriter(): Promise<
-  | { ok: true; userId: string; organizationId: string; role: string }
-  | { ok: false; error: string }
-> {
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session?.user) {
-    return { ok: false, error: "UNAUTHORIZED" };
-  }
-
-  const organizationId = session.session.activeOrganizationId;
-
-  if (!organizationId) {
-    return { ok: false, error: "FORBIDDEN" };
-  }
-
-  const membership = await getPrisma().member.findFirst({
-    where: { userId: session.user.id, organizationId },
-    select: { role: true },
-  });
-
-  if (!membership) {
-    return { ok: false, error: "FORBIDDEN" };
-  }
-
-  return {
-    ok: true,
-    userId: session.user.id,
-    organizationId,
-    role: membership.role,
-  };
 }
 
 /**
@@ -273,69 +199,4 @@ export async function reportDealAction(
       report: null,
     };
   }
-}
-
-async function reviewDealReport(
-  action: "confirm" | "dispute",
-  args: { reportId: string; locale: string },
-): Promise<ReviewDealReportActionResult> {
-  if (!args.reportId) {
-    return { ok: false, error: "DEAL_REPORT_NOT_FOUND" };
-  }
-
-  const actor = await requireReviewWriter();
-
-  if (!actor.ok) {
-    return actor;
-  }
-
-  const locale = /^[a-z]{2}$/.test(args.locale) ? args.locale : "pt";
-
-  try {
-    const report =
-      action === "confirm"
-        ? await confirmDeal({
-            db: getPrisma(),
-            reportId: args.reportId,
-            userId: actor.userId,
-            organizationId: actor.organizationId,
-            role: actor.role,
-          })
-        : await disputeDeal({
-            db: getPrisma(),
-            reportId: args.reportId,
-            userId: actor.userId,
-            organizationId: actor.organizationId,
-            role: actor.role,
-          });
-    const summary = toIntroductionReport(report);
-
-    if (!summary) {
-      return { ok: false, error: "UNKNOWN" };
-    }
-
-    revalidatePath(`/${locale}/company/deals`);
-    revalidatePath(`/${locale}/admin/commissions`);
-    revalidatePath(`/${locale}/admin/commissions/${report.id}`);
-
-    return { ok: true, report: summary };
-  } catch (error) {
-    return { ok: false, error: reviewErrorKey(error) };
-  }
-}
-
-/** Confirmação da contraparte de um negócio comunicado. */
-export async function confirmDealReportAction(args: {
-  reportId: string;
-  locale: string;
-}): Promise<ReviewDealReportActionResult> {
-  return reviewDealReport("confirm", args);
-}
-
-/** Contestação da contraparte de um negócio comunicado ou confirmado. */
-export async function disputeDealReportAction(args: {
-  reportId: string;
-  locale: string;
-}): Promise<ReviewDealReportActionResult> {
-  return reviewDealReport("dispute", args);
 }

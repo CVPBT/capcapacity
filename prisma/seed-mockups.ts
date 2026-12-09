@@ -1006,9 +1006,10 @@ async function main() {
         id: randomUUID(),
         name: company.name,
         slug: company.slug,
-        metadata: company.metadata
-          ? JSON.stringify(company.metadata)
-          : undefined,
+        metadata: JSON.stringify({
+          country: "PT",
+          ...(company.metadata ?? {}),
+        }),
         createdAt: daysAgo(90 + allCompanies.indexOf(company) * 3),
         profile: {
           create: {
@@ -1226,6 +1227,9 @@ async function main() {
   );
   console.log(
     `Entrar com ${NEW_COMPANY_ACCOUNT.email} / ${NEW_COMPANY_ACCOUNT.password} (${NEW_COMPANY_ACCOUNT.companyName}, sem contrato)`,
+  );
+  console.log(
+    "Nota: no fluxo `demo:reset`, só demo@capcapacity.pt e admin@capcapacity.tech mantêm login.",
   );
 }
 

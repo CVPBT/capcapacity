@@ -112,7 +112,7 @@ describe("error tracking", () => {
     const { logger } = buildLogger();
     const tracker = createErrorTracker({ dsn: DSN, logger, fetchImpl });
 
-    await tracker.captureMessage("quota quase esgotada", {
+    await tracker.captureMessage("memória quase esgotada", {
       requestId: "req-3",
     });
 
@@ -121,6 +121,6 @@ describe("error tracking", () => {
       (fetchImpl.mock.calls[0]?.[1] as { body: string }).body,
     ) as { level: string; message: { formatted: string } };
     expect(body.level).toBe("warning");
-    expect(body.message.formatted).toBe("quota quase esgotada");
+    expect(body.message.formatted).toBe("memória quase esgotada");
   });
 });

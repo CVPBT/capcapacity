@@ -45,7 +45,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 | ID | Decisão | Proposta por omissão | Bloqueia |
 |---|---|---|---|
 | D30 | Ofertas/necessidades/empresas são públicas ou exigem login? | **Exigem sessão** (mercado, detalhe, empresa); a landing e as páginas institucionais são públicas | Sprint 2; revisto em 2026-11-26 |
-| D31 | Modelo de contacto e limites do plano gratuito | **3 ofertas + 3 necessidades não arquivadas**; contactos partilhados nas correspondências | Sprint 1 |
+| D31 | Modelo de contacto e limites de publicações | **Sem limites de publicações**; contactos partilhados nas correspondências | Sprint 1 |
 | D32 | Fornecedor de email transacional | **Resend** (fallback: Postmark/SES); em dev continua o log | Sprint 3 |
 | D33 | Alojamento e runtime de produção | **Contentor Node + PostgreSQL gerido** (Fly/Railway/Render); decidir até ao Sprint 5 | Sprint 5 |
 | D34 | Identidade de administrador da plataforma | **Allowlist `ADMIN_EMAILS`** no MVP; tabela de roles depois | Sprint 4 |
@@ -60,7 +60,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 | Sprint | Nome | Resultado | Estimativa | Depende de | Estado |
 |---|---|---|---|---|---|
 | **0** | Estabilizar | Repo limpo, checks verdes, docs sincronizados | 1–2 dias | — | ✅ |
-| **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; plano gratuito aplicado | 3–5 dias | Sprint 0, D31 | ✅ |
+| **1** | Contactos protegidos + limites | Nenhum contacto exposto sem autorização; sem limites de publicações | 3–5 dias | Sprint 0, D31 | ✅ |
 | **2** | Descoberta | Mercado e detalhe; o acesso público decidido no WS A foi revisto em 2026-11-26 | 2–3 dias | Sprint 1, D30 | ✅ WS A |
 | **3** | Email e auth de produção | Email real, localizado; verificação aplicada | 2–3 dias | Sprint 0, D32/D35 | ✅ WS C |
 | **4** | Admin, legal e suporte | Catálogo editável; páginas legais; moderação mínima | 2–4 dias | Sprint 1, D34 | ✅ WS D |
@@ -160,7 +160,7 @@ Ficheiro: `src/features/listings/format.ts`.
 
 ## 6. Sprint 1 — Contactos + limites (P0) ✅
 
-**Objetivo:** cumprir F-BILL-01 e docs/10 §9. O desbloqueio de contactos foi entretanto removido: o contacto da contraparte é devolvido diretamente em `match.list`, sem quota nem registo de acesso.
+**Objetivo:** cumprir F-BILL-01 e docs/10 §9. O desbloqueio de contactos e os limites de publicações foram removidos: o contacto da contraparte é devolvido diretamente em `match.list`, sem quota nem registo de acesso, e as empresas publicam sem limites.
 
 ### S1.1 — Modelo de contacto
 
@@ -188,12 +188,9 @@ Ficheiro: `src/features/listings/format.ts`.
 - [x] Estados de loading/erro/sem contactos; strings em `pt` e `en`.
 - [x] Acessibilidade: email e telefone com nome acessível e foco.
 
-### S1.5 — Limites do plano gratuito
+### S1.5 — Limites de publicações
 
-- [x] Módulo de configuração (`src/server/modules/billing/limits.ts`) com limites.
-- [x] Aplicar na criação de ofertas/necessidades.
-- [x] A criação bloqueada devolve mensagem clara.
-- [x] Testes de fronteira (limite, limite+1, arquivar para libertar quota).
+- [x] Remover limites de publicações: criação de ofertas e necessidades sem quota (2026-12-09).
 
 ### S1.6 — Testes
 

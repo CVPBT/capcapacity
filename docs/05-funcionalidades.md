@@ -113,11 +113,11 @@
 ### F-OFF-01 · Criar oferta · `MVP`
 - **Descrição:** publicar capacidade disponível com categoria, título, descrição e atributos.
 - **Requisitos:** validar atributos obrigatórios da categoria; guardar em `JSONB`.
-- **Implementado:** Sprint 6. O ponto de entrada é `/company/publish` (“Tenho capacidade disponível”); as rotas `/company/offers/new` continuam a funcionar. O formulário mostra a quota usada (“2/3 publicações”) e, quando está cheia, uma CTA para arquivar.
+- **Implementado:** Sprint 6. O ponto de entrada é `/company/publish` (“Tenho capacidade disponível”); as rotas `/company/offers/new` continuam a funcionar.
 
 ### F-OFF-02 · Editar / arquivar oferta · `MVP`
 - **Descrição:** atualizar dados e mudar estado (`DRAFT`, `ACTIVE`, `PAUSED`, `ARCHIVED`).
-- **Implementado:** Sprint 6. O estado inclui “Em pausa”; arquivar exige confirmação com o nome da publicação e a consequência (sai do mercado e liberta quota). Publicações `ARCHIVED` ficam em leitura, sem editar nem arquivar.
+- **Implementado:** Sprint 6. O estado inclui “Em pausa”; arquivar exige confirmação com o nome da publicação e a consequência (sai do mercado). Publicações `ARCHIVED` ficam em leitura, sem editar nem arquivar.
 
 ### F-OFF-03 · Página pública da oferta · `MVP`
 - **Descrição:** vista pública com dados não protegidos.
@@ -128,16 +128,13 @@
 
 ### F-OFF-05 · Duplicar / modelos de oferta · `Pós-MVP`
 
-### F-OFF-06 · Limites diferenciados por plano · `Pós-MVP`
-- **Descrição:** limites por escalão de subscrição, além do limite gratuito global (F-BILL-01).
-
 ---
 
 ## 7. NEED — Necessidades
 
 ### F-NEED-01 · Criar necessidade · `MVP`
 - **Descrição:** publicar uma necessidade com categoria, título, descrição e atributos.
-- **Implementado:** Sprint 6. Ponto de entrada em `/company/publish` (“Preciso de capacidade”); quota visível e CTA para arquivar quando o limite gratuito está cheio.
+- **Implementado:** Sprint 6. Ponto de entrada em `/company/publish` (“Preciso de capacidade”).
 ### F-NEED-02 · Editar / arquivar necessidade · `MVP`
 - **Descrição:** atualizar dados, pausar e arquivar com confirmação; `ARCHIVED` fica em leitura.
 ### F-NEED-03 · Formulário dinâmico por categoria · `MVP`
@@ -198,10 +195,8 @@
 
 ## 10. BILL — Monetização
 
-### F-BILL-01 · Limites da versão gratuita · `MVP`
-- **Descrição:** perfil, publicações limitadas, resultados e explicação limitada.
-- **Implementado:** Sprint 6. O limite (`FREE_PLAN_LIMITS.listingsPerKind`) aparece como “2/3 publicações” nas listas, no ponto de entrada e no formulário; arquivar liberta quota. A verificação autoritativa continua no servidor.
-- **Detalhe:** [08 §10](./08-matching.md#10-acesso-e-contactos).
+### F-BILL-01 · Limites da versão gratuita · `Removido`
+- **Estado:** removido em 2026-12-09. Não existem limites de publicações nem quotas por empresa; as ofertas e necessidades podem ser criadas sem restrições de plano.
 
 > **Removido:** o desbloqueio de contactos foi retirado do produto. O contacto da contraparte é devolvido diretamente nas correspondências, sem quota nem registo de acesso. Ver [08 §10](./08-matching.md#10-acesso-e-contactos) e [10 §9](./10-seguranca.md#9-exposição-de-dados-protegidos-e-contactos).
 

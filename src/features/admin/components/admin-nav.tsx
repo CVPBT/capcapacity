@@ -40,7 +40,9 @@ function AdminNav() {
                 : "border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground",
             )}
           >
-            {t(`${item.namespace}.${item.key}`)}
+            <span className="truncate">
+              {t(`${item.namespace}.${item.key}`)}
+            </span>
           </Link>
         );
       })}

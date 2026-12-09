@@ -241,6 +241,7 @@ export default function ModerationManager() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    disabled={archive.isPending}
                     onClick={() => {
                       setTarget(null);
                       setReason("");

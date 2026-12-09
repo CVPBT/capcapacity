@@ -520,8 +520,7 @@ function toIntroductionDto(
   // Antes da aceitação, a contraparte fica cega em ambas as direções. Depois
   // de aceite, a identidade continua conhecida mesmo que a introdução seja
   // cancelada.
-  const counterpartIsBlind =
-    status !== "ACCEPTED" && status !== "CANCELLED";
+  const counterpartIsBlind = status !== "ACCEPTED" && status !== "CANCELLED";
   const counterpartOrganization = isFrom
     ? record.toOrganization
     : record.fromOrganization;
@@ -537,7 +536,7 @@ function toIntroductionDto(
       : toPublicOrganization(record.toOrganization);
   const counterpart = isFrom ? toOrganization : fromOrganization;
   const viewerFeedbackSubmitted =
-    status === "ACCEPTED" &&
+    (status === "ACCEPTED" || status === "CANCELLED") &&
     (feedbackState?.get(record.id)?.viewerSubmitted ?? false);
   const requesterListingRecord = record.requesterListingId
     ? requesterListings.get(record.requesterListingId)
@@ -1438,6 +1437,10 @@ export async function cancelIntroduction(args: {
 
   const result = await db.introduction.updateMany({
     where: { id: introductionId, status: "ACCEPTED" },
+    // contactRevealedAt mantém-se como registo histórico de que o contacto
+    // chegou a existir; é o que permite avaliar o negócio depois do
+    // cancelamento. A constraint da BD permite revelação em ACCEPTED e
+    // CANCELLED.
     data: { status: "CANCELLED", activeKey: null },
   });
 

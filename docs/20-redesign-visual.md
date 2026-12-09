@@ -60,7 +60,7 @@ Fontes: **Barlow Condensed** (display/títulos) + **Source Sans 3** (UI/texto) +
 | **Mercado** | Área reservada a utilizadores autenticados; toolbar com pesquisa/contagem/ordenação; filtros em painel técnico (desktop) e sheet (mobile); resultados em **linhas de catálogo**, não grelha de cartões |
 | **Detalhe** | Atributos em ficha técnica (`dl` com divisórias), contacto no painel lateral e CTA mobile; empresa e similares com hierarquia mais calma |
 | **Correspondências** | Resumo em faixa única, filtro como toolbar, cada match é um **relatório**: título/empresa, medidas, contacto lateral, fatores em `<details>` e ações discretas |
-| **Publicar** | Painel de operação numerado (01/02), quota com barra e CTA, sem dois cartões de marketing |
+| **Publicar** | Painel de operação numerado (01/02), sem dois cartões de marketing |
 | **Empresa** | Dashboard, listas de ofertas/necessidades, perfil e equipa com menos cartões e mais linhas/estados |
 | **Auth / admin** | Formulários de autenticação centrados e sem painel lateral; admin com tabelas/painéis mais legíveis, footer escuro |
 
