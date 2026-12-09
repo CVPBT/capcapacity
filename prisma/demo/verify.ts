@@ -373,9 +373,15 @@ async function main() {
     return;
   }
 
-  console.log("Tudo verificado. Logins locais:");
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.BETTER_AUTH_URL ??
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
+
+  console.log("Tudo verificado. Logins:");
   console.log(
-    `  Link dos 5 matches: http://localhost:3000/pt/matches?need=${primaryNeed.id}`,
+    `  Link dos 5 matches: ${appUrl}/pt/matches?need=${primaryNeed.id}`,
   );
   console.log("  demo@capcapacity.pt / demo12345 (Oficina Demo)");
   console.log("  admin@capcapacity.tech / demo12345 (admin)");
