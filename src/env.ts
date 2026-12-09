@@ -11,7 +11,7 @@ function isValidFromAddress(value: string): boolean {
 
 const providerSchema = z.preprocess(
   (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
-  z.enum(["console", "resend"]),
+  z.enum(["console", "resend", "smtp"]),
 );
 
 const booleanFlagSchema = z
@@ -34,7 +34,7 @@ const schema = z.object({
   NEXT_PUBLIC_SITE_URL: z.string().min(1).optional(),
 
   // Email transacional (D32). Em dev/test o provider por omissão é `console`;
-  // em produção é `resend`.
+  // em produção é `resend`. `smtp` é usado para MailDev local ou SMTP próprio.
   EMAIL_PROVIDER: providerSchema.optional(),
   EMAIL_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z
@@ -46,6 +46,11 @@ const schema = z.object({
       "EMAIL_FROM deve ser um email ou 'Nome <email>' válido.",
     )
     .optional(),
+  EMAIL_SMTP_HOST: z.string().trim().min(1).optional(),
+  EMAIL_SMTP_PORT: z.coerce.number().int().min(1).max(65_535).optional(),
+  EMAIL_SMTP_SECURE: booleanFlagSchema.optional(),
+  EMAIL_SMTP_USER: z.string().optional(),
+  EMAIL_SMTP_PASSWORD: z.string().optional(),
 
   // Enforcement de verificação (D35). Por omissão: ligado em produção,
   // desligado em dev/test. `true`/`false` sobrepõem-se ao default.
@@ -88,7 +93,7 @@ const REQUIRED_IN_PRODUCTION = [
 
 export function resolveEmailProvider(
   config: Pick<Env, "NODE_ENV" | "EMAIL_PROVIDER">,
-): "console" | "resend" {
+): "console" | "resend" | "smtp" {
   if (config.EMAIL_PROVIDER) {
     return config.EMAIL_PROVIDER;
   }
@@ -126,11 +131,27 @@ export function requireServerEnv(config: Env = env): void {
     }
   }
 
+  if (provider === "smtp") {
+    if (!config.EMAIL_SMTP_HOST) {
+      missing.push("EMAIL_SMTP_HOST");
+    }
+
+    if (!config.EMAIL_FROM) {
+      missing.push("EMAIL_FROM");
+    }
+
+    if (config.EMAIL_SMTP_USER && !config.EMAIL_SMTP_PASSWORD) {
+      missing.push("EMAIL_SMTP_PASSWORD");
+    }
+  }
+
   if (missing.length > 0) {
     const emailHint =
       provider === "resend"
         ? " EMAIL_PROVIDER=resend exige EMAIL_API_KEY e EMAIL_FROM."
-        : "";
+        : provider === "smtp"
+          ? " EMAIL_PROVIDER=smtp exige EMAIL_SMTP_HOST e EMAIL_FROM."
+          : "";
 
     throw new Error(
       `Variáveis de ambiente obrigatórias em produção em falta: ${missing.join(", ")}.${emailHint}`,

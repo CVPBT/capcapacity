@@ -9,6 +9,11 @@ export {
   resolveInvitationLocale,
 } from "./locale";
 export { createEmailSender } from "./sender";
+export {
+  createSmtpSender,
+  createSmtpTransport,
+  type SmtpTransport,
+} from "./smtp";
 export type {
   EmailLocale,
   InvitationEmailInput,

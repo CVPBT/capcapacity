@@ -47,7 +47,7 @@ Funcionalidades suportadas (ver [05 §3](./05-funcionalidades.md#3-auth--contas-
 - Rota: `src/app/api/auth/[...all]/route.ts` (`toNextJsHandler`).
 - Cliente: `src/lib/auth-client.ts` (`inferAdditionalFields` + `organizationClient`).
 - Sessão: `src/server/auth/session.ts` (`getSession`, `requireSession`).
-- Emails: `src/server/platform/email/` — provider `console` em dev/test (regista a ligação) e `resend` em produção (HTTP `fetch`, sem SDK). Timeout de 5 s, uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem destinatário, segredo nem token.
+- Emails: `src/server/platform/email/` — provider `console` por omissão em dev/test, `smtp` para MailDev/SMTP local e `resend` em produção (HTTP `fetch`, sem SDK). Timeout de 5 s, uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem destinatário, segredo nem token.
 - Templates localizados em `pt`/`en` para verificação, recuperação e convite; o locale vem de `user.locale` (ou, no convite, da conta convidada, com fallback para quem convida e depois `pt`).
 - `requireEmailVerification` é ligado por omissão em produção e desligado em dev/test; `REQUIRE_EMAIL_VERIFICATION=true|false` sobrepõe-se. O login mostra uma mensagem clara e permite reenviar a confirmação sem revelar se o email existe.
 - `trustedOrigins` inclui as portas locais (`3000`–`3002`) fora de produção.
@@ -168,7 +168,7 @@ O administrador da plataforma é distinto dos papéis de empresa. No MVP é defi
 
 ### 9.1 Descoberta reservada
 
-O mercado, os detalhes de publicações e os perfis de empresa exigem sessão. A landing, Ajuda e páginas legais continuam públicas.
+O mercado, os detalhes de publicações e os perfis de empresa exigem sessão. A landing, Contacto e páginas legais continuam públicas.
 
 - `offer.listPublic`/`byId`, `need.listPublic`/`byId`, `company.bySlug` e `search.listings` usam `protectedProcedure`; `category.*` permanece público.
 - As leituras do mercado filtram `status = 'ACTIVE'`; `DRAFT`, `PAUSED` e `ARCHIVED` não aparecem no mercado nem na pesquisa.
@@ -265,7 +265,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 
 ### 13.5 Páginas legais e suporte
 
-- `/legal/privacidade`, `/legal/termos` e `/help` são públicas, em `pt` e `en`, e estão ligadas no footer público (`src/components/shared/site-footer.tsx`).
+- `/legal/privacidade`, `/legal/termos` e `/contacto` (`/contact` em `en`) são públicas e estão ligadas no footer público (`src/components/shared/site-footer.tsx`). A antiga `/help` é redirecionada para contacto.
 - O conteúdo é renderizado a partir de `messages/{pt,en}.json` (sem `dangerouslySetInnerHTML`) e cobre dados, finalidades, retenção, direitos, subcontratantes, cookies, contas, publicações, contactos, uso aceitável, moderação, responsabilidade e lei aplicável.
 - Contactos publicados: `apoio@capcapacity.tech` (geral) e `privacidade@capcapacity.tech` (privacidade). Confirmar a caixa de correio real antes de produção.
 
@@ -284,7 +284,7 @@ Implementados em `next.config.ts` (`headers()`), com `poweredByHeader: false`:
 - [ ] Testes de isolamento entre organizações existem e passam.
 - [x] Administração da plataforma exige allowlist no servidor; procedures devolvem 403 e a UI 404.
 - [x] Exportação e eliminação de conta revistas e documentadas; exportação inclui ações de moderação.
-- [x] Páginas legais e de ajuda publicadas em `pt`/`en` e ligadas no footer.
+- [x] Páginas legais e de contacto publicadas em `pt`/`en` e ligadas no footer.
 - [x] Sem segredos no repositório; `.env.example` sem valores reais.
 - [x] Logs estruturados sem contactos/tokens; redação testada.
 - [x] Cabeçalhos de segurança (CSP/HSTS/nosniff/frame-ancestors/permissions) e `x-powered-by` desativado.

@@ -22,13 +22,20 @@ function resolve(name, depth = 0) {
   return reference ? resolve(reference[1], depth + 1) : value;
 }
 
-function parseOklch(value, name) {
-  const match = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
-  if (!match) throw new Error(`--${name} não é um oklch simples: ${value}`);
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
+function toLinear(channel) {
+  return channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
-function toLinearSrgb([L, C, H]) {
+function parseOklch(value) {
+  const match = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, L, C, H] = match.map(Number);
   const h = (H * Math.PI) / 180;
   const a = C * Math.cos(h);
   const b = C * Math.sin(h);

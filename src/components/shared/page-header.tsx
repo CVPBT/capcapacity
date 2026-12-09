@@ -32,7 +32,9 @@ function PageHeader({
       )}
     >
       <div className="flex min-w-0 max-w-[70ch] flex-col gap-1">
-        {eyebrow ? <p className="label-tech">{eyebrow}</p> : null}
+        {eyebrow ? (
+          <p className="label-tech text-accent-strong">{eyebrow}</p>
+        ) : null}
         <Heading
           className={
             titleAs === "h1" ? "text-h1 text-balance" : "text-h2 text-balance"

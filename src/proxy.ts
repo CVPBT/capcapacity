@@ -55,8 +55,14 @@ export function proxy(request: NextRequest) {
       const publicBase = (
         process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_PUBLIC_SITE_URL
       ).replace(/\/+$/, "");
+      const publicSegment =
+        segment === "/help" || segment.startsWith("/help/")
+          ? locale === "en"
+            ? "/contact"
+            : "/contacto"
+          : segment;
       const target = new URL(
-        `/${locale}${segment}${request.nextUrl.search}`,
+        `/${locale}${publicSegment}${request.nextUrl.search}`,
         publicBase,
       );
 

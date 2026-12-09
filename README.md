@@ -97,13 +97,19 @@ pnpm dev
 
 ### Docker
 
-Em desenvolvimento usamos **apenas o PostgreSQL** em Docker; a app corre no host com `pnpm dev` (hot reload, sem rebuild).
+Em desenvolvimento usamos **por omissão apenas o PostgreSQL** em Docker; a app corre no host com `pnpm dev` (hot reload, sem rebuild). O MailDev é opcional:
 
 ```bash
 docker compose up -d        # arranca o PostgreSQL 18
 pnpm db:generate            # gera o cliente Prisma
 pnpm dev                    # app no host (http://localhost:3000)
+
+# Opcional: verificação/reset/convites numa caixa local
+docker compose --profile mail up -d
+# UI: http://localhost:1080 · SMTP: localhost:1025
 ```
+
+Para usar o MailDev, define `EMAIL_PROVIDER=smtp`, `EMAIL_SMTP_HOST=localhost`, `EMAIL_SMTP_PORT=1025` e, se quiseres testar o bloqueio de login, `REQUIRE_EMAIL_VERIFICATION=true`. Ver [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
 
 ## Produção
 

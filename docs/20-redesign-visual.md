@@ -1,6 +1,7 @@
 # 20 — Redesign visual: direção, tokens e páginas
 
-> **Data:** 2026-11-25. **Estado:** implementado e validado a 1440/390.
+> **Data:** 2026-11-25 (revisão de 2026-12-04 para alinhar a app com o site público).
+> **Estado:** implementado e validado a 1440/390.
 > **Fonte de verdade dos tokens:** [`src/app/globals.css`](../src/app/globals.css).
 > Este documento substitui a leitura de cor/tipografia do [14 — Design system](./14-design-system.md) onde houver divergência.
 
@@ -8,30 +9,32 @@
 
 ## 1. Direção
 
-Mantém-se a base **industrial, técnica e editorial**, mas com uma linguagem mais clara e menos “card soup”:
+Mantém-se a base **industrial, técnica e editorial**, agora partilhada com o site público:
 
-- **Névoa + grafite + teal + âmbar.** O azul-aço e o verde-sinal deram lugar a uma base verde-acinzentada, tinta grafite, ação teal e âmbar para correspondência/destaque.
+- **Navy + azul + ciano.** O fundo névoa-azulado, o texto navy e as ações em azul; o ciano é o sinal de energia/correspondência e o azul forte fica reservado para labels sobre fundo claro.
 - **Menos caixas, mais linhas.** Listas e relatórios usam divisórias, colunas e hierarquia tipográfica; cartões ficam reservados para objetos discretos.
-- **Títulos maiores e labels mais calmas.** `text-display` e `text-h1` são maiores; `label-tech` deixa de ser maiúsculas com tracking largo e passa a ser um label sóbrio.
-- **Rodapé em grafite.** O footer fecha a página como uma faixa de documento, não como mais um cartão.
+- **Títulos maiores e labels técnicas.** A escala de display/H1/H2 é maior; `label-tech` passa a mono, maiúsculas e tracking largo.
+- **Rodapé navy.** O footer fecha a página como uma faixa de documento, em `#07182d`, com a marca em inverso.
+- **Shell de 82rem.** Header e conteúdo usam a mesma largura máxima do site público; o header fica sticky com blur ligeiro.
 
 ## 2. Paleta
 
 | Token | Uso |
 |---|---|
-| `--background` (`mist-50`) | fundo da página, verde-acinzentado muito claro |
+| `--background` (`mist-50`) | fundo da página, azul-cinza muito claro |
 | `--surface` (papel) | cartões, header, inputs |
 | `--surface-subtle` (`mist-100`) | hover, faixas, skeletons |
 | `--foreground` (`graphite-900`) | texto principal |
 | `--muted-foreground` (`slate-500`) | texto secundário |
-| `--primary` (`teal-500`) | ações, links, estrutura |
-| `--primary-hover` (`teal-600`) | hover de ações |
-| `--accent` (`amber-500`) | correspondência, destaque, “melhor match” |
-| `--accent-subtle` | fundo de destaque |
+| `--primary` (`blue-500`) | ações, links, estrutura |
+| `--primary-hover` (`blue-600`) | hover de ações |
+| `--accent` (`cyan-400`) | correspondência, destaque, “melhor match” |
+| `--accent-strong` (`blue-400`) | labels e texto de destaque sobre fundo claro |
+| `--accent-subtle` (`cyan-100`) | fundo de destaque |
 | `--success` (`green-600`) | estados ativos/publicados |
-| `--warning` (`amber-700`) | pausa/aviso |
+| `--warning` (`amber-500`) | pausa/aviso |
 | `--danger` (`red-600`) | erro/destrutivo |
-| `--footer` (`graphite-900`) | rodapé inverso |
+| `--footer` (`#07182d`) | rodapé inverso |
 
 Contraste verificado com `pnpm design:contrast`: todos os pares de texto passam AA (4.5:1); contornos de input e foco passam 3:1.
 
@@ -39,26 +42,27 @@ Contraste verificado com `pnpm design:contrast`: todos os pares de texto passam 
 
 | Papel | Token | Nota |
 |---|---|---|
-| Display | `text-display` | `clamp(2.75rem, 6.2vw, 4rem)`, `line-height: 0.96`, tracking `-0.01em` |
-| H1 | `text-h1` | `clamp(2.25rem, 4.4vw, 2.875rem)`, `line-height: 1.02` |
-| H2 | `text-h2` | `clamp(1.625rem, 2.6vw, 2rem)` |
+| Display | `text-display` | `clamp(3rem, 6.4vw, 5.5rem)`, `line-height: 0.94`, tracking `-0.015em` |
+| H1 | `text-h1` | `clamp(2.5rem, 5vw, 3.5rem)`, `line-height: 0.98` |
+| H2 | `text-h2` | `clamp(1.875rem, 3.2vw, 2.5rem)` |
 | H3 | `text-h3` | `1.375rem`, `line-height: 1.25` |
 | Corpo | `--text-body` | 16px / 1.6 |
-| Label | `.label-tech` | 12px / 600, tracking `0.01em`, sem uppercase forçado |
+| Label | `.label-tech` | IBM Plex Mono, 11px / 500, uppercase, tracking `0.1em` |
 
-Fontes: **Archivo** (display/títulos) + **IBM Plex Sans** (UI/texto), via `next/font`.
+Fontes: **Barlow Condensed** (display/títulos) + **Source Sans 3** (UI/texto) + **IBM Plex Mono** (labels/código), via `next/font`.
 
 ## 4. Páginas redesenhadas
 
 | Página | Mudança |
 |---|---|
-| **Home** | Hero editorial com imagem B&W, diagrama de fluxo simplificado, sem métricas inventadas, categorias em lista, CTA em faixa escura |
+| **Site público** | Hero navy com imagem industrial, diagrama de fluxo, preview de correspondência, casos de uso, FAQ e contacto |
+| **Shell da app** | Header sticky de 72px com blur, conteúdo a 82rem e footer navy com marca inversa |
 | **Mercado** | Área reservada a utilizadores autenticados; toolbar com pesquisa/contagem/ordenação; filtros em painel técnico (desktop) e sheet (mobile); resultados em **linhas de catálogo**, não grelha de cartões |
 | **Detalhe** | Atributos em ficha técnica (`dl` com divisórias), contacto no painel lateral e CTA mobile; empresa e similares com hierarquia mais calma |
 | **Correspondências** | Resumo em faixa única, filtro como toolbar, cada match é um **relatório**: título/empresa, medidas, contacto lateral, fatores em `<details>` e ações discretas |
 | **Publicar** | Painel de operação numerado (01/02), quota com barra e CTA, sem dois cartões de marketing |
 | **Empresa** | Dashboard, listas de ofertas/necessidades, perfil e equipa com menos cartões e mais linhas/estados |
-| **Auth / admin / legal** | Formulários de autenticação centrados e sem painel lateral; admin com tabelas/painéis mais legíveis, footer escuro |
+| **Auth / admin** | Formulários de autenticação centrados e sem painel lateral; admin com tabelas/painéis mais legíveis, footer escuro |
 
 ## 5. Regras para novas páginas
 
@@ -76,12 +80,11 @@ Fontes: **Archivo** (display/títulos) + **IBM Plex Sans** (UI/texto), via `next
 |---|---|
 | `pnpm lint` | ✅ |
 | `pnpm typecheck` | ✅ |
-| `pnpm test` | ✅ 158 testes |
-| `pnpm test:integration` | ✅ 48 testes |
+| `pnpm test` | ✅ 224 testes (2026-12-04) |
 | `pnpm build` | ✅ |
-| `pnpm test:e2e` | ✅ 30/30 |
 | `pnpm design:contrast` | ✅ AA |
-| 1440 / 390 | ✅ sem overflow; mercado, matches, publish e detalhe revistos |
+| `pnpm test:integration` / `pnpm test:e2e` | não reexecutados nesta alteração visual |
+| 1440 / 390 | ✅ sem overflow; shell, dashboard, mercado, detalhe, matches, perfil e admin revistos |
 
 ## 7. Documentos relacionados
 

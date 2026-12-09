@@ -82,7 +82,7 @@
 - **Contexto:** verificação e recuperação necessitam de email; convites também.
 - **Opções:** registo em log · *mail catcher* local (Mailhog) · fornecedor real desde o início.
 - **Critério:** não bloquear desenvolvimento; não introduzir dependência paga cedo.
-- **Estado:** **implementado** — provider `console` por omissão em dev/test (imprime a ligação) e `resend` em produção ([D32](#d32-fornecedor-de-email-transacional)).
+- **Estado:** **implementado** — provider `console` por omissão em dev/test (imprime a ligação), `smtp` para MailDev/SMTP local e `resend` em produção ([D32](#d32-fornecedor-de-email-transacional)).
 - **Quando:** Fase 3. **Impacto:** baixo.
 
 ### D9. Formato dos pesos e regras de matching
@@ -205,7 +205,7 @@
 - **Critério:** SEO/descoberta vs. privacidade dos dados e simplicidade de autorização.
 - **Quando:** Sprint 2 do [plano de execução](./16-plano-de-execucao.md). **Impacto:** alto.
 - **Decisão (2026-11-22, Workstream A):** **público só de leitura**. `/market`, `/offers/[id]`, `/needs/[id]` e `/companies/[slug]` vivem no route group `(public)` e não exigem sessão; só devolvem `ACTIVE` e uma projeção sem contactos/`metadata`. As correspondências passaram para `/matches` (route group `(app)`, protegido no `proxy.ts`), assim como publicar e ver contactos. O mercado público tem apenas Ofertas e Necessidades; `?tab=forYou` redireciona para `/matches` ou sign-in. Implementado com `publicProcedure`, `search.listings`, canonical/OG por locale, `sitemap.ts`/`robots.ts` e testes de regressão de contactos.
-- **Revisão (2026-11-26):** o mercado, detalhes de publicações e perfis de empresa passam a exigir sessão. O visitante continua a poder consultar a landing, Ajuda e páginas legais. O proxy, as páginas e as procedures verificam o acesso; as rotas reservadas ficam fora do sitemap e usam `noindex`.
+- **Revisão (2026-11-26):** o mercado, detalhes de publicações e perfis de empresa passam a exigir sessão. O visitante continua a poder consultar a landing, Contacto e páginas legais. O proxy, as páginas e as procedures verificam o acesso; as rotas reservadas ficam fora do sitemap e usam `noindex`.
 
 ### D31. Contactos e limites do plano gratuito
 - **Contexto:** os contactos são partilhados com empresas que tenham uma correspondência; não há quota nem registo de desbloqueios.
@@ -218,7 +218,7 @@
 ### D32. Fornecedor de email transacional
 - **Contexto:** `sendEmail` só registava no servidor; verificação, recuperação e convites precisam de entrega real.
 - **Opções:** Resend · Postmark · SES · SMTP próprio.
-- **Decisão:** **Resend**, com adaptador atrás de `sendEmail` e chamada HTTP direta (`https://api.resend.com/emails`, sem SDK). `console` continua a ser o provider de dev/test.
+- **Decisão:** **Resend**, com adaptador atrás de `sendEmail` e chamada HTTP direta (`https://api.resend.com/emails`, sem SDK). `console` continua a ser o provider de dev/test; `smtp` serve MailDev local ou um servidor SMTP próprio.
 - **Critério:** entregabilidade, custo, SDK simples, suporte a templates localizados.
 - **Estado:** **implementado** — `src/server/platform/email/`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` e `EMAIL_FROM` validados em `src/env.ts`, timeout de 5 s e uma repetição com backoff para falhas transitórias. Em produção, os logs não incluem segredo, destinatário nem tokens; em dev, o provider `console` imprime a ligação.
 - **Quando:** Sprint 3. **Impacto:** médio.
