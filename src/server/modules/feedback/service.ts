@@ -531,6 +531,27 @@ export async function listPendingFeedback(
 }
 
 /**
+ * Contagem leve usada pelo aviso global. Não exige contrato ativo para não
+ * bloquear o layout autenticado; a autorização é a da organização ativa.
+ */
+export function getPendingFeedbackCount(
+  db: Db,
+  organizationId: string,
+): Promise<number> {
+  return db.introduction.count({
+    where: {
+      status: "ACCEPTED",
+      contactRevealedAt: { not: null },
+      OR: [
+        { fromOrganizationId: organizationId },
+        { toOrganizationId: organizationId },
+      ],
+      feedback: { none: { authorOrganizationId: organizationId } },
+    },
+  });
+}
+
+/**
  * Visão privada da própria organização: agregado recebido, distribuição por
  * classificação e feedback que ela própria submeteu. Nunca devolve autores,
  * comentários recebidos nem avaliações individuais sobre a empresa.

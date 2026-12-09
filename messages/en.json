@@ -812,9 +812,10 @@
       "sent": "Feedback sent"
     },
     "pending": {
-      "title": "Pending feedback",
-      "body": "{count, plural, one {You have # accepted contact waiting for your feedback.} other {You have # accepted contacts waiting for your feedback.}}",
-      "cta": "View contacts"
+      "title": "Rating pending",
+      "body": "{count, plural, one {You have # contact awaiting a rating.} other {You have # contacts awaiting a rating.}}",
+      "popupCta": "Review now",
+      "dismiss": "Dismiss"
     },
     "notices": {
       "submitted": "Feedback sent. Thank you for sharing."

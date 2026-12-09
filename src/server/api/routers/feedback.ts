@@ -8,6 +8,7 @@ import {
   FEEDBACK_COMMENT_MAX_LENGTH,
   getCompanyFeedbackSummary,
   getOwnFeedbackOverview,
+  getPendingFeedbackCount,
   listPendingFeedback,
   submitFeedback,
 } from "@/server/modules/feedback/service";
@@ -47,6 +48,14 @@ export const feedbackRouter = router({
 
   pending: organizationProcedure.query(({ ctx }) =>
     listPendingFeedback(ctx.db, ctx.activeOrganizationId),
+  ),
+
+  // Contagem para o aviso global. Devolve 0 quando ainda não há organização
+  // ativa, em vez de rebentar o layout autenticado.
+  pendingCount: protectedProcedure.query(({ ctx }) =>
+    ctx.activeOrganizationId
+      ? getPendingFeedbackCount(ctx.db, ctx.activeOrganizationId)
+      : 0,
   ),
 
   // Visão privada da própria organização. Não exige contrato ativo para

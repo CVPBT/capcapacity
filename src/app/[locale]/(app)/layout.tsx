@@ -6,6 +6,7 @@ import LocaleSwitcher from "@/components/locale-switcher";
 import { AppNav } from "@/components/shared/app-nav";
 import { Brand } from "@/components/shared/brand";
 import { buttonVariants } from "@/components/ui/button";
+import { PendingFeedbackToast } from "@/features/feedback/components/pending-feedback-toast";
 import { Link } from "@/i18n/navigation";
 import { publicSiteUrl } from "@/lib/seo";
 import { requireSession } from "@/server/auth/session";
@@ -80,6 +81,8 @@ export default async function AppLayout({ children, params }: Props) {
       <main className="mx-auto w-full max-w-[78rem] flex-1 px-5 py-8 pb-16 sm:px-8 sm:py-10 sm:pb-20">
         {children}
       </main>
+
+      <PendingFeedbackToast />
 
       <footer className="border-t-2 border-primary bg-footer text-footer-foreground">
         <div className="mx-auto max-w-[78rem] px-5 py-10 sm:px-8">

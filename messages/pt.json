@@ -826,9 +826,10 @@
       "sent": "Feedback enviado"
     },
     "pending": {
-      "title": "Feedback pendente",
-      "body": "{count, plural, one {Tem # contacto aceite à espera do seu feedback.} other {Tem # contactos aceites à espera do seu feedback.}}",
-      "cta": "Ver contactos"
+      "title": "Avaliação pendente",
+      "body": "{count, plural, one {Tem # contacto à espera de avaliação.} other {Tem # contactos à espera de avaliação.}}",
+      "popupCta": "Ir avaliar agora",
+      "dismiss": "Fechar"
     },
     "notices": {
       "submitted": "Feedback enviado. Obrigado pela partilha."

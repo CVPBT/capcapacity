@@ -20,6 +20,7 @@ import { hasActiveContract } from "@/server/modules/contracts/service";
 
 type Props = {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export const instant = false;
@@ -34,8 +35,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return noIndexMetadata(t("metaTitle"));
 }
 
-export default async function CompanyDealsPage({ params }: Props) {
+export default async function CompanyDealsPage({
+  params,
+  searchParams,
+}: Props) {
   const { locale } = await params;
+  const requestedFolder = (await searchParams).folder;
+  const initialFolder = Array.isArray(requestedFolder)
+    ? requestedFolder[0]
+    : requestedFolder;
   const t = await getTranslations("Deals.introductions");
   const session = await requireSession(locale);
 
@@ -104,6 +112,7 @@ export default async function CompanyDealsPage({ params }: Props) {
           profile.profile?.city ?? null,
           profile.profile?.region ?? null,
         )}
+        initialFolder={initialFolder}
       />
     </div>
   );
