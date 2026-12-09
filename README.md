@@ -34,8 +34,9 @@ Plataforma B2B que liga empresas com **capacidade disponível** (produção, arm
 pnpm install          # instalar dependências
 pnpm dev              # app de desenvolvimento (http://localhost:3000)
 pnpm dev:all          # app + site público (http://localhost:3000 + :3001)
+pnpm local:up         # BD Docker + MailDev + migrações + seed + build + start
 pnpm build            # build de produção (Turbopack)
-pnpm start            # servir o build
+pnpm start            # servir o build standalone (carrega o .env)
 pnpm clean            # limpar .next (necessário após mover/apagar páginas)
 pnpm typecheck        # verificação de tipos (tsc --noEmit)
 pnpm lint             # Biome (lint + formatação, sem escrever)
@@ -109,7 +110,21 @@ docker compose --profile mail up -d
 # UI: http://localhost:1080 · SMTP: localhost:1025
 ```
 
-Para usar o MailDev, define `EMAIL_PROVIDER=smtp`, `EMAIL_SMTP_HOST=localhost`, `EMAIL_SMTP_PORT=1025` e, se quiseres testar o bloqueio de login, `REQUIRE_EMAIL_VERIFICATION=true`. Ver [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
+Para usar o MailDev com o `pnpm dev`, define `EMAIL_PROVIDER=smtp`, `EMAIL_SMTP_HOST=localhost`, `EMAIL_SMTP_PORT=1025` no `.env` e, se quiseres testar o bloqueio de login, `REQUIRE_EMAIL_VERIFICATION=true`. Ver [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
+
+### Build de produção local
+
+O build usa `output: "standalone"`, por isso `next start` não serve. Usa o wrapper (que carrega o `.env` e copia `public/` + `.next/static/` para dentro do standalone):
+
+```bash
+pnpm build
+pnpm start          # http://localhost:3000
+
+# Ou tudo de uma vez: PostgreSQL + MailDev + migrações + seed + build + start
+pnpm local:up
+```
+
+O `pnpm local:up` arranca o MailDev e configura-o por omissão (`EMAIL_PROVIDER=smtp` em `localhost:1025`); os emails aparecem em <http://localhost:1080>. Sem MailDev, o `pnpm start` imprime os emails no terminal. `PORT=3100` e `SKIP_BUILD=1` são suportados.
 
 ## Produção
 

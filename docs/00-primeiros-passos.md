@@ -130,6 +130,32 @@ Abre <http://localhost:1080> e cria conta ou pede recuperação. As mensagens ap
 pnpm email:test --to demo@capcapacity.pt
 ```
 
+### Build de produção local (standalone)
+
+O `next start` não suporta `output: "standalone"`. O projeto tem dois atalhos:
+
+```bash
+# Opção A — setup completo: PostgreSQL + MailDev + Prisma + migrações + seed
+#             + build + servidor standalone
+pnpm local:up
+
+# Opção B — passo a passo (reutiliza a BD já preparada)
+pnpm build
+pnpm start            # http://localhost:3000
+```
+
+O `pnpm start` (via `scripts/start-local.mjs`) carrega o `.env`, copia `public/`
+e `.next/static/` para dentro de `.next/standalone` (como a imagem Docker) e
+arranca o servidor. O `pnpm local:up` arranca também o MailDev e envia os
+emails por SMTP para <http://localhost:1080>; sem MailDev, os emails são
+impressos no terminal. Variáveis úteis:
+
+```bash
+PORT=3100 pnpm start          # outra porta (alinha BETTER_AUTH_URL no .env)
+SKIP_BUILD=1 pnpm local:up    # reutiliza o build existente
+ENV_FILE=.env.demo pnpm start # outro ficheiro de ambiente
+```
+
 ### Correr noutra porta
 
 Se a 3000 estiver ocupada, corre noutra porta **e** atualiza o `.env` para a mesma:
@@ -170,7 +196,8 @@ PLAYWRIGHT_BASE_URL=http://localhost:3001 pnpm test:e2e
 | Comando | Para quê |
 |---|---|
 | `pnpm dev` | servidor de desenvolvimento (hot reload) |
-| `pnpm build` / `pnpm start` | build e servir em modo produção |
+| `pnpm local:up` | setup completo local: BD + MailDev + migrações + seed + build + start |
+| `pnpm build` / `pnpm start` | build e servir em modo produção (standalone) |
 | `pnpm db:studio` | explorar a BD no browser |
 | `pnpm db:generate` | regenerar o cliente Prisma (depois de mexer no schema) |
 | `pnpm db:migrate` | nova migração depois de alterar `prisma/schema.prisma` |

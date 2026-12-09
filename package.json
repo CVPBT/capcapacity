@@ -10,8 +10,9 @@
   "scripts": {
     "dev": "next dev",
     "dev:all": "bash scripts/dev-all.sh",
+    "local:up": "bash scripts/local-up.sh",
     "build": "prisma generate && next build",
-    "start": "next start",
+    "start": "node scripts/start-local.mjs",
     "clean": "rm -rf .next",
     "typecheck": "tsc --noEmit",
     "lint": "biome check",
