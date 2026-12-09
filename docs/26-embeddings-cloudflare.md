@@ -1,8 +1,10 @@
 # 26 — Embeddings na Cloudflare
 
-> **Estado:** código implementado; falta configurar credenciais e fazer deploy.
+> **Estado:** código implementado; credenciais e envs configuradas, flags desligadas.
 > **Modelo:** `@cf/google/embeddinggemma-2`, 768 dimensões, via Cloudflare Workers AI.
 > **Custo esperado:** free tier de 10.000 Neurons/dia (~65M tokens/dia); depois ~$0,0017/M tokens.
+>
+> **Nesta instalação** usamos um Worker proxy com binding `AI` em vez de um API token direto: a Vercel chama o Worker em `CLOUDFLARE_AI_BASE_URL` e envia o segredo do proxy em `CLOUDFLARE_API_TOKEN`. Isto evita guardar um token Cloudflare com permissões de conta na Vercel. As flags `SEARCH_VECTOR_ENABLED`, `SEARCH_HYBRID_ENABLED` e `MATCHING_SEMANTIC_ENABLED` estão `false` até à ativação.
 
 ---
 
@@ -35,13 +37,26 @@ offer_embeddings / need_embeddings (768 dims)
 
 ## 2. Credenciais necessárias
 
-### Cloudflare
+### Opção A — token direto (setup original)
 
 1. Ativar **Workers AI** na conta Cloudflare.
 2. Criar um **API Token** com permissão de Workers AI.
 3. Guardar:
    - `CLOUDFLARE_ACCOUNT_ID`
    - `CLOUDFLARE_API_TOKEN`
+
+### Opção B — Worker proxy (setup atual)
+
+O Worker em `cloudflare/embedding-cron` expõe um endpoint autenticado que usa
+o binding `AI` e devolve o mesmo formato da API REST. Neste caso:
+
+- `CLOUDFLARE_AI_BASE_URL` aponta para o Worker;
+- `CLOUDFLARE_API_TOKEN` contém o segredo do proxy (`EMBEDDING_PROXY_SECRET`),
+  não um token Cloudflare;
+- não é necessário criar um API token com permissões de conta.
+
+O Worker também tem o handler `scheduled` do cron, mas o trigger está
+desligado até ativação explícita.
 
 ### Segredo do cron
 
@@ -71,10 +86,15 @@ EMBEDDING_MODEL_REVISION=cloudflare-embeddinggemma-2-2026-11
 EMBEDDING_DIMENSIONS=768
 
 CLOUDFLARE_ACCOUNT_ID=...
+# Opção A: token Cloudflare direto.
+# Opção B (setup atual): segredo do Worker proxy.
 CLOUDFLARE_API_TOKEN=...
+# Só na Opção B: URL pública do Worker.
+CLOUDFLARE_AI_BASE_URL=https://capcapacity-embedding-cron.albuquerque2158.workers.dev
 
 CRON_SECRET=...
 
+# Rollout: manter false até o Worker/backfill estarem prontos.
 SEARCH_VECTOR_ENABLED=true
 SEARCH_HYBRID_ENABLED=false
 MATCHING_SEMANTIC_ENABLED=true
@@ -101,6 +121,7 @@ EMBEDDING_MODEL_REVISION=cloudflare-embeddinggemma-2-2026-11
 EMBEDDING_DIMENSIONS=768
 CLOUDFLARE_ACCOUNT_ID=...
 CLOUDFLARE_API_TOKEN=...
+CLOUDFLARE_AI_BASE_URL=https://capcapacity-embedding-cron.albuquerque2158.workers.dev
 SEARCH_VECTOR_ENABLED=true
 SEARCH_HYBRID_ENABLED=false
 MATCHING_SEMANTIC_ENABLED=true
@@ -148,22 +169,25 @@ pnpm tsx scripts/backfill-embeddings.ts --limit 1000
 ## 6. Deploy do Worker Cron
 
 O Worker está em [`cloudflare/embedding-cron`](../cloudflare/embedding-cron).
+Além do `scheduled`, expõe o proxy autenticado de embeddings usado pela
+Vercel (Opção B).
 
-1. Editar `cloudflare/embedding-cron/wrangler.toml`:
+O cron está deliberadamente desligado em `wrangler.toml`. Para ativar:
 
-```toml
-[vars]
-APP_URL = "https://o-teu-dominio.vercel.app"
-```
+1. Descomentar o bloco `[triggers]` (ou configurar o schedule no dashboard).
 
-2. Autenticar e publicar:
+2. Configurar os segredos e publicar:
 
 ```bash
 cd cloudflare/embedding-cron
 pnpm dlx wrangler login
 pnpm dlx wrangler secret put CRON_SECRET
+pnpm dlx wrangler secret put EMBEDDING_PROXY_SECRET
 pnpm dlx wrangler deploy
 ```
+
+`CLOUDFLARE_API_TOKEN` na Vercel tem de ser igual a
+`EMBEDDING_PROXY_SECRET`. `CRON_SECRET` tem de ser igual nos dois lados.
 
 3. Ver logs:
 

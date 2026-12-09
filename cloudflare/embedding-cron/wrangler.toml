@@ -3,12 +3,21 @@ main = "src/index.ts"
 compatibility_date = "2026-12-09"
 workers_dev = true
 
-[triggers]
-crons = ["*/5 * * * *"]
+# O cron fica desligado até decidirmos ativar o processamento automático.
+# Para ativar: descomentar o bloco e fazer deploy.
+# [triggers]
+# crons = ["*/5 * * * *"]
 
 [vars]
-# Troca para o domínio de produção da app na Vercel.
-APP_URL = "https://your-app.vercel.app"
+APP_URL = "https://app.capcapacity.tech"
+
+# Binding de Workers AI usado pelo proxy de embeddings.
+[ai]
+binding = "AI"
+
+# Segredos (configurar com `wrangler secret put`):
+# - EMBEDDING_PROXY_SECRET: segredo partilhado com a Vercel.
+# - CRON_SECRET: segredo da rota /api/cron/embeddings (quando o cron for ativado).
 
 [observability]
 enabled = true
