@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { buildSecurityHeaders } from "./src/server/platform/security-headers";
 
+// Em produção usamos o provider Cloudflare; o provider local só é necessário
+// quando EMBEDDING_PROVIDER=local (dev/fallback). Nesse caso não excluímos o
+// Transformers.js do trace, para o provider local continuar a funcionar.
+const usesLocalEmbeddings =
+  (process.env.EMBEDDING_PROVIDER ?? "local").trim().toLowerCase() === "local";
+
 const nextConfig: NextConfig = {
   // Imagem mínima para produção: `.next/standalone` inclui só os ficheiros
   // rastreados pelo Next. Ver Dockerfile e docs/runbook.md.
@@ -10,6 +16,19 @@ const nextConfig: NextConfig = {
   // O provider local de embeddings carrega ONNX/Transformers.js em runtime
   // (dynamic import). Não empacotar os binários nativos no bundle do servidor.
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
+  // Sem provider local, o Transformers.js/ONNX não é usado em runtime.
+  // Excluí-lo do trace evita ~9 MB de binários no bundle de cada função.
+  ...(usesLocalEmbeddings
+    ? {}
+    : {
+        outputFileTracingExcludes: {
+          "/*": [
+            "node_modules/@huggingface/transformers/**",
+            "node_modules/onnxruntime-node/**",
+            "node_modules/onnxruntime-web/**",
+          ],
+        },
+      }),
   cacheComponents: true,
   partialPrefetching: true,
   devIndicators: false,
