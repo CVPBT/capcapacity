@@ -79,8 +79,7 @@ O produto atual devolve os contactos diretamente nas correspondências. Isso é 
 | Parâmetro | Proposta inicial | Nota |
 |---|---|---|
 | Taxa | **3–8%** | Começar em 5% no piloto |
-| Mínimo | €250 | Evita comissões irrelevantes |
-| Máximo | €5.000 | Torna o modelo previsível |
+| Limites | Sem mínimo nem máximo | O contrato (v1.0) fixa 5% puro |
 | Duração | Primeiro negócio + 12 meses | Evita fuga imediata |
 | Quem paga | Fornecedor (deduzido) ou comprador | Testar as duas no piloto |
 | Faturação | Automática, com IVA | Integrar com contabilidade |

@@ -174,8 +174,6 @@ export type IntroductionReport = {
 export type CommissionPolicy = {
   /** Snapshot of the rate applied when the terms were accepted (0.05 = 5%). */
   rate: number;
-  minimum: number;
-  maximum: number;
   nonCircumventionMonths: number;
 };
 

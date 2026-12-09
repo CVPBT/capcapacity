@@ -244,26 +244,26 @@ describe("reporte de negócio fechado", () => {
     expect(report.commissionAmount).toBe("400.00");
   });
 
-  it("aplica o mínimo de 250 EUR, o máximo de 5000 EUR e nunca excede o valor", async () => {
-    const minimum = await createReport({
+  it("aplica 5% sem mínimo nem máximo", async () => {
+    const small = await createReport({
       reporter,
       counterpart,
       amount: "1000.00",
     });
-    const maximum = await createReport({
+    const large = await createReport({
       reporter,
       counterpart,
       amount: "200000.00",
     });
-    const cap = await createReport({
+    const tiny = await createReport({
       reporter,
       counterpart,
       amount: "100.00",
     });
 
-    expect(minimum.report.commissionAmount).toBe("250.00");
-    expect(maximum.report.commissionAmount).toBe("5000.00");
-    expect(cap.report.commissionAmount).toBe("100.00");
+    expect(small.report.commissionAmount).toBe("50.00");
+    expect(large.report.commissionAmount).toBe("10000.00");
+    expect(tiny.report.commissionAmount).toBe("5.00");
   });
 
   it("rejeita um segundo reporte para a mesma introdução", async () => {

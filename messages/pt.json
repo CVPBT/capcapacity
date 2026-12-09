@@ -904,7 +904,7 @@
     "terms": {
       "title": "Termos da plataforma",
       "version": "Versão {version}",
-      "commission": "Comissão de {rate} sobre o valor do negócio comunicado à CapCapacity, entre {minimum} e {maximum} por negócio.",
+      "commission": "Comissão de {rate} sobre o valor do negócio comunicado à CapCapacity.",
       "nonCircumvention": "Período de não-circunvenção de {months} meses após a introdução.",
       "payment": "Os pagamentos são acordados e tratados diretamente entre as empresas. A CapCapacity não processa pagamentos nem retém fundos.",
       "contacts": "Os contactos só são revelados depois de a outra empresa aceitar a mensagem de interesse e de ambas as organizações terem assinado o contrato da plataforma.",
@@ -1138,7 +1138,7 @@
         "dealValue": "Valor do negócio",
         "commissionWithRate": "Comissão ({rate})",
         "netToSupplier": "Para o fornecedor",
-        "note": "Calculada sobre o valor efetivamente pago e deduzida no pagamento. Mínimo de {minimum}; máximo de {maximum}.",
+        "note": "Calculada sobre o valor efetivamente pago.",
         "rateNote": "Taxa fixada quando ambas as empresas aceitaram os termos."
       },
       "payment": {
@@ -2244,7 +2244,8 @@
       "notesLabel": "Notas (opcional)",
       "notesPlaceholder": "Âmbito, encomenda ou outra informação que ajude a confirmar o negócio.",
       "notesHint": "Até 2 000 caracteres. Visível para a equipa CapCapacity.",
-      "policyHint": "A comissão segue os termos da plataforma: 5% do valor comunicado, com um mínimo de 250 € e um máximo de 5 000 € por negócio. Nunca é superior ao valor do negócio.",
+      "policyHint": "5% do valor comunicado. A comissão nunca é superior ao valor do negócio.",
+      "reviewNote": "A outra empresa confirma o valor antes de a comissão ser faturada. Se os valores não coincidirem, podemos pedir documentos de suporte.",
       "submit": "Submeter comunicação",
       "submitting": "A submeter…",
       "cancel": "Cancelar",

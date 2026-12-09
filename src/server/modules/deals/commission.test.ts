@@ -3,8 +3,6 @@ import {
   CommissionError,
   calculateCommission,
   DEFAULT_COMMISSION_RATE,
-  MAX_COMMISSION_AMOUNT,
-  MIN_COMMISSION_AMOUNT,
 } from "./commission";
 
 function amount(value: ReturnType<typeof calculateCommission>): string {
@@ -19,15 +17,15 @@ describe("cálculo da comissão", () => {
     expect(amount(result)).toBe("500.00");
   });
 
-  it("aplica o mínimo de 250 EUR", () => {
+  it("não aplica mínimo em negócios pequenos", () => {
     const result = calculateCommission({ amount: "1000.00" });
 
-    expect(amount(result)).toBe(MIN_COMMISSION_AMOUNT.toFixed(2));
+    expect(amount(result)).toBe("50.00");
   });
 
-  it("aplica o máximo de 5000 EUR", () => {
+  it("não aplica máximo em negócios grandes", () => {
     expect(amount(calculateCommission({ amount: "200000.00" }))).toBe(
-      MAX_COMMISSION_AMOUNT.toFixed(2),
+      "10000.00",
     );
   });
 
@@ -64,8 +62,11 @@ describe("cálculo da comissão", () => {
   });
 
   it("nunca cobra mais do que o valor do negócio", () => {
-    const result = calculateCommission({ amount: "100.00" });
+    const result = calculateCommission({
+      amount: "100.00",
+      rate: "0.08",
+    });
 
-    expect(amount(result)).toBe("100.00");
+    expect(amount(result)).toBe("8.00");
   });
 });

@@ -223,9 +223,10 @@ function ReportDealForm({
             </p>
           </div>
 
-          <p className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-            {t("policyHint")}
-          </p>
+          <div className="flex flex-col gap-1.5 rounded-md border border-border bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            <p>{t("policyHint")}</p>
+            <p className="border-t border-border pt-1.5">{t("reviewNote")}</p>
+          </div>
 
           {errorKey ? (
             <p id={errorId} role="alert" className="text-xs text-danger">

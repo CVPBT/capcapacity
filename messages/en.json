@@ -904,7 +904,7 @@
     "terms": {
       "title": "Platform terms",
       "version": "Version {version}",
-      "commission": "{rate} commission on the deal value reported to CapCapacity, between {minimum} and {maximum} per deal.",
+      "commission": "{rate} commission on the deal value reported to CapCapacity.",
       "nonCircumvention": "A {months}-month non-circumvention period applies after the introduction.",
       "payment": "Payments are agreed and handled directly between the companies. CapCapacity does not process payments or hold funds.",
       "contacts": "Contacts are revealed only after the other company accepts the interest message and both organizations have signed the platform contract.",
@@ -1138,7 +1138,7 @@
         "dealValue": "Deal value",
         "commissionWithRate": "Commission ({rate})",
         "netToSupplier": "Net to supplier",
-        "note": "Calculated on the amount actually paid and deducted at payout. Minimum {minimum}; maximum {maximum}.",
+        "note": "Calculated on the amount actually paid.",
         "rateNote": "Rate fixed when both companies accepted the terms."
       },
       "payment": {
@@ -2244,7 +2244,8 @@
       "notesLabel": "Notes (optional)",
       "notesPlaceholder": "Scope, purchase order or anything that helps confirm the deal.",
       "notesHint": "Up to 2,000 characters. Visible to the CapCapacity team.",
-      "policyHint": "The commission follows the platform terms: 5% of the reported amount, with a minimum of €250 and a maximum of €5,000 per deal. It is never higher than the deal value.",
+      "policyHint": "5% of the reported amount. The commission is never higher than the deal value.",
+      "reviewNote": "The other company confirms the amount before the commission is invoiced. If the amounts do not match, we may ask for supporting documents.",
       "submit": "Submit report",
       "submitting": "Submitting…",
       "cancel": "Cancel",

@@ -10,8 +10,6 @@ const createdAt = new Date("2026-12-01T10:00:00.000Z");
 
 const POLICY = {
   rate: 0.05,
-  minimum: 250,
-  maximum: 5000,
   nonCircumventionMonths: 12,
 } as const;
 

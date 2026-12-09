@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 import { FullTermsLink } from "@/features/deals/components/full-terms-link";
-import { formatMoney, formatPercent } from "@/features/deals/format";
+import { formatPercent } from "@/features/deals/format";
 import type { DealTerms } from "@/features/deals/types";
 
 type Props = {
@@ -41,8 +41,6 @@ function TermsSummary({ terms, className }: Props) {
         {[
           t("commission", {
             rate: formatPercent(policy.rate, locale),
-            minimum: formatMoney(policy.minimum, "EUR", locale),
-            maximum: formatMoney(policy.maximum, "EUR", locale),
           }),
           t("nonCircumvention", {
             months: policy.nonCircumventionMonths,

@@ -2,15 +2,12 @@ import { Prisma } from "@/generated/prisma/client";
 
 // Modelo de comissão da Fase 1 (docs/22-modelo-comissao.md, §5.2).
 //
-// A taxa é guardada como snapshot no Deal no momento da criação. Os limites
-// são aplicados sobre o valor do negócio, em EUR, para tornar o modelo
-// previsível no piloto.
+// A taxa é guardada como snapshot no Deal no momento da criação. O contrato
+// (v1.0) fixa 5% do Valor do Acordo, sem mínimos nem máximos.
 
 export const DEFAULT_COMMISSION_RATE = new Prisma.Decimal("0.05");
 export const MIN_COMMISSION_RATE = new Prisma.Decimal("0.03");
 export const MAX_COMMISSION_RATE = new Prisma.Decimal("0.08");
-export const MIN_COMMISSION_AMOUNT = new Prisma.Decimal("250.00");
-export const MAX_COMMISSION_AMOUNT = new Prisma.Decimal("5000.00");
 export const COMMISSION_CURRENCY = "EUR";
 
 export type DecimalInput = Prisma.Decimal | string | number;
@@ -63,8 +60,7 @@ export function normalizeCommissionRate(
 // Calcula a comissão sobre o valor efetivamente pago.
 //
 // - taxa entre 3% e 8% (default 5%);
-// - mínimo de 250 EUR e máximo de 5000 EUR;
-// - a comissão nunca ultrapassa o próprio valor do negócio.
+// - sem mínimo nem máximo: o contrato fixa 5% do Valor do Acordo.
 export function calculateCommission(args: {
   amount: DecimalInput;
   rate?: DecimalInput;
@@ -76,13 +72,9 @@ export function calculateCommission(args: {
   }
 
   const rate = normalizeCommissionRate(args.rate);
-  const raw = amount.mul(rate).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
-  const ceiling = Prisma.Decimal.min(MAX_COMMISSION_AMOUNT, amount);
-  const floor = Prisma.Decimal.min(MIN_COMMISSION_AMOUNT, ceiling);
-  const amountWithGuardrails = Prisma.Decimal.min(
-    Prisma.Decimal.max(raw, floor),
-    ceiling,
-  ).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
-  return { rate, amount: amountWithGuardrails };
+  return {
+    rate,
+    amount: amount.mul(rate).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
+  };
 }
