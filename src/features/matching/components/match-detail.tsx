@@ -83,12 +83,14 @@ export default function MatchDetail({ match }: { match: MatchItem }) {
               kind: match.ownKind,
               id: match.own.id,
               title: match.own.title,
+              active: true,
             }}
             target={{
               listing: {
                 kind: match.counterpart.kind,
                 id: match.counterpart.id,
                 title: match.counterpart.title,
+                active: true,
               },
               organization: {
                 id: match.counterpart.organization.id,

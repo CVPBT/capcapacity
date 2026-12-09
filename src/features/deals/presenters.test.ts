@@ -24,9 +24,17 @@ function introduction(
     status: "REQUESTED",
     message: "Segredo antes da aceitação",
     messageHidden: true,
-    offer: { id: "offer-1", title: "CNC machining" },
+    offer: { id: "offer-1", title: "CNC machining", status: "ACTIVE" },
     need: null,
+    requesterListing: {
+      id: "need-1",
+      title: "Preciso de maquinação CNC",
+      kind: "need",
+      status: "ACTIVE",
+    },
+    matchPath: "/matches/offer-1/need-1",
     dealId: null,
+    report: null,
     requestedByUserId: "user-1",
     fromOrganization: { id: "org-a", name: "A", slug: "a" },
     toOrganization: { id: "org-b", name: "B", slug: "b" },
@@ -146,7 +154,15 @@ describe("presenters", () => {
       kind: "offer",
       id: "offer-1",
       title: "CNC machining",
+      active: true,
     });
+    expect(mapped.requesterListing).toEqual({
+      kind: "need",
+      id: "need-1",
+      title: "Preciso de maquinação CNC",
+      active: true,
+    });
+    expect(mapped.matchPath).toBe("/matches/offer-1/need-1");
     expect(mapped.message).toBeNull();
     expect(mapped.messageHidden).toBe(true);
     expect(mapped.contact).toBeNull();
@@ -175,6 +191,36 @@ describe("presenters", () => {
       name: "Rita",
       email: "rita@example.com",
       phone: "+351 900 000 000",
+    });
+  });
+
+  it("maps the reported deal state attached to an introduction", () => {
+    const mapped = toIntroduction(
+      introduction({
+        report: {
+          id: "report-1",
+          status: "CONFIRMED",
+          amount: "12500.00",
+          currency: "EUR",
+          commissionAmount: "625.00",
+          confirmedAt: createdAt,
+          invoiceStatus: "PENDING",
+          reporterOrganizationId: "org-a",
+          createdAt,
+        },
+      }),
+    );
+
+    expect(mapped.report).toEqual({
+      id: "report-1",
+      status: "confirmed",
+      amount: 12500,
+      currency: "EUR",
+      commissionAmount: 625,
+      confirmedAt: createdAt.toISOString(),
+      invoiceStatus: "pending",
+      reporterOrganizationId: "org-a",
+      createdAt: createdAt.toISOString(),
     });
   });
 

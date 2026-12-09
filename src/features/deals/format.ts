@@ -45,6 +45,36 @@ export function formatDate(iso: string, locale: string): string {
   }).format(date);
 }
 
+/** Relative time for triage surfaces ("há 3 dias", "em 6 dias"). */
+export function formatRelativeDays(iso: string, locale: string): string {
+  const date = new Date(iso);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  const diffMs = date.getTime() - Date.now();
+  const diffDays = Math.round(diffMs / 86_400_000);
+
+  if (Math.abs(diffDays) >= 1) {
+    return new Intl.RelativeTimeFormat(intlLocale(locale), {
+      numeric: "auto",
+    }).format(diffDays, "day");
+  }
+
+  const diffHours = Math.round(diffMs / 3_600_000);
+
+  if (Math.abs(diffHours) >= 1) {
+    return new Intl.RelativeTimeFormat(intlLocale(locale), {
+      numeric: "auto",
+    }).format(diffHours, "hour");
+  }
+
+  return new Intl.RelativeTimeFormat(intlLocale(locale), {
+    numeric: "auto",
+  }).format(0, "minute");
+}
+
 export function formatDateTime(iso: string, locale: string): string {
   const date = new Date(iso);
 

@@ -44,6 +44,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | 23 | [Deals geridos: Fase 1](./23-deals-fase-1.md) | Introdução, deal room, pagamento manual e comissão |
 | 24 | [Auditoria de deals e contactos](./24-deals-audit.md) | Riscos de contacto, autorização, flag, cache e testes |
 | 26 | [Embeddings na Cloudflare](./26-embeddings-cloudflare.md) | Workers AI, cron na Vercel/Cloudflare, backfill e rollout |
+| 27 | [Revisão de UX: Negócios](./27-revisao-ux-deals.md) | Hierarquia de ações e informação, fecho, confirmação e feedback |
 | — | [Runbook de produção](./runbook.md) | Deploy, rollback, backups/restauro, staging, health, logs e rate limiting |
 
 ### ADRs

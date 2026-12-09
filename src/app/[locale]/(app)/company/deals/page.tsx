@@ -1,8 +1,10 @@
 import { TRPCError } from "@trpc/server";
+import { Radar } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/shared/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import ActivateCompany from "@/features/company/components/activate-company";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
 import { IntroductionsView } from "@/features/deals/components/introductions-view";
@@ -10,6 +12,7 @@ import {
   toIntroduction,
   toOrganizationSummary,
 } from "@/features/deals/presenters";
+import { Link } from "@/i18n/navigation";
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { auth } from "@/server/auth";
@@ -67,7 +70,11 @@ export default async function CompanyDealsPage({
   if (!hasContract) {
     return (
       <div className="flex flex-col gap-8">
-        <PageHeader title={t("title")} titleAs="h2" className="gap-y-5 pb-6" />
+        <PageHeader
+          title={t("title")}
+          titleAs="h2"
+          className="gap-y-5 pb-6"
+        />
 
         <ContractGate returnTo="/company/deals" />
       </div>
@@ -97,9 +104,24 @@ export default async function CompanyDealsPage({
     throw error;
   }
 
+  const canWrite = ["owner", "admin", "member"].includes(profile.role);
+
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader title={t("title")} titleAs="h2" className="gap-y-5 pb-6" />
+      <PageHeader
+        title={t("title")}
+        titleAs="h2"
+        className="gap-y-5 pb-6"
+        actions={
+          <Link
+            href="/matches"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Radar aria-hidden="true" className="size-4" />
+            {t("findMatches")}
+          </Link>
+        }
+      />
 
       <IntroductionsView
         initialIntroductions={introductions.map(toIntroduction)}
@@ -112,6 +134,7 @@ export default async function CompanyDealsPage({
           profile.profile?.city ?? null,
           profile.profile?.region ?? null,
         )}
+        canWrite={canWrite}
         initialFolder={initialFolder}
       />
     </div>

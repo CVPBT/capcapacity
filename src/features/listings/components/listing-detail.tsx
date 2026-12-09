@@ -157,7 +157,7 @@ export default function ListingDetail({
   const isOffer = kind === "offer";
   const kindLabel = kind === "offer" ? t("offers") : t("needs");
   const interestTarget: IntroRequestTarget = {
-    listing: { kind, id: listing.id, title: listing.title },
+    listing: { kind, id: listing.id, title: listing.title, active: true },
     organization: {
       id: company.id,
       // A identidade da empresa nunca faz parte do mercado. O diálogo usa o

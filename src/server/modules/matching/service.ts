@@ -31,7 +31,8 @@ export type MatchIntroductionStatus =
   | "REQUESTED"
   | "ACCEPTED"
   | "DECLINED"
-  | "EXPIRED";
+  | "EXPIRED"
+  | "CANCELLED";
 
 export type MatchIntroduction = {
   id: string;
@@ -213,10 +214,11 @@ async function loadIntroductionStatuses(
   });
 
   const priority: Record<MatchIntroductionStatus, number> = {
-    ACCEPTED: 4,
-    REQUESTED: 3,
-    DECLINED: 2,
-    EXPIRED: 1,
+    ACCEPTED: 5,
+    REQUESTED: 4,
+    DECLINED: 3,
+    EXPIRED: 2,
+    CANCELLED: 1,
   };
   const byPair = new Map<string, MatchIntroduction>();
 

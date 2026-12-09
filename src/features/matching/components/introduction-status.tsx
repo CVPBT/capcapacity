@@ -11,7 +11,9 @@ function useIntroductionCopy(introduction: MatchIntroduction) {
   const t = useTranslations("Deals.matchStatus");
   const isAccepted = introduction.status === "ACCEPTED";
   const isNegative =
-    introduction.status === "DECLINED" || introduction.status === "EXPIRED";
+    introduction.status === "DECLINED" ||
+    introduction.status === "EXPIRED" ||
+    introduction.status === "CANCELLED";
   const title =
     introduction.status === "REQUESTED"
       ? introduction.direction === "outgoing"
@@ -21,7 +23,9 @@ function useIntroductionCopy(introduction: MatchIntroduction) {
         ? t("accepted")
         : introduction.status === "DECLINED"
           ? t("declined")
-          : t("expired");
+          : introduction.status === "CANCELLED"
+            ? t("cancelled")
+            : t("expired");
   const body =
     introduction.status === "REQUESTED"
       ? introduction.direction === "outgoing"
@@ -31,7 +35,9 @@ function useIntroductionCopy(introduction: MatchIntroduction) {
         ? t("acceptedBody")
         : introduction.status === "DECLINED"
           ? t("declinedBody")
-          : t("expiredBody");
+          : introduction.status === "CANCELLED"
+            ? t("cancelledBody")
+            : t("expiredBody");
 
   return { t, title, body, isAccepted, isNegative };
 }

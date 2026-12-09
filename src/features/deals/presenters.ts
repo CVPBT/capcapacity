@@ -7,11 +7,15 @@ import type {
   DealEventType,
   DealStatus,
   Introduction,
+  IntroductionReport,
+  IntroductionReportInvoiceStatus,
+  IntroductionReportStatus,
   IntroductionStatus,
   ListingSummary,
   Milestone,
   MilestoneStatus,
   OrganizationSummary,
+  RequesterListing,
   Review,
   ReviewReply,
 } from "./types";
@@ -38,15 +42,37 @@ export type ServerBlindCompanyProfile = {
   certifications: string[];
 };
 
+export type ServerIntroductionListing = {
+  id: string;
+  title: string | null;
+  kind: "offer" | "need";
+  status: string;
+};
+
+export type ServerIntroductionReport = {
+  id: string;
+  status: "REPORTED" | "CONFIRMED" | "DISPUTED" | "CANCELLED";
+  amount: string;
+  currency: string;
+  commissionAmount: string;
+  confirmedAt: DateLike | null;
+  invoiceStatus: "PENDING" | "INVOICED" | "PAID" | "WAIVED";
+  reporterOrganizationId: string;
+  createdAt: DateLike;
+};
+
 export type ServerIntroduction = {
   id: string;
   direction: "inbox" | "outbox";
-  status: "REQUESTED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+  status: "REQUESTED" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "CANCELLED";
   message: string | null;
   messageHidden: boolean;
-  offer: { id: string; title: string } | null;
-  need: { id: string; title: string } | null;
+  offer: { id: string; title: string; status: string } | null;
+  need: { id: string; title: string; status: string } | null;
+  requesterListing?: ServerIntroductionListing | null;
+  matchPath?: string | null;
   dealId: string | null;
+  report?: ServerIntroductionReport | null;
   viewerFeedbackSubmitted?: boolean;
   requestedByUserId: string | null;
   fromOrganization: ServerOrganization;
@@ -170,6 +196,7 @@ const INTRODUCTION_STATUS: Record<
   ACCEPTED: "accepted",
   DECLINED: "declined",
   EXPIRED: "expired",
+  CANCELLED: "cancelled",
 };
 
 const DEAL_STATUS: Record<ServerDealDetail["status"], DealStatus> = {
@@ -257,18 +284,83 @@ export function toContactDetails(
 }
 
 function listingOf(dto: {
-  offer: { id: string; title: string } | null;
-  need: { id: string; title: string } | null;
+  offer: { id: string; title: string; status: string } | null;
+  need: { id: string; title: string; status: string } | null;
 }): ListingSummary | null {
   if (dto.offer) {
-    return { kind: "offer", id: dto.offer.id, title: dto.offer.title };
+    return {
+      kind: "offer",
+      id: dto.offer.id,
+      title: dto.offer.title,
+      active: dto.offer.status === "ACTIVE",
+    };
   }
 
   if (dto.need) {
-    return { kind: "need", id: dto.need.id, title: dto.need.title };
+    return {
+      kind: "need",
+      id: dto.need.id,
+      title: dto.need.title,
+      active: dto.need.status === "ACTIVE",
+    };
   }
 
   return null;
+}
+
+function requesterListingOf(
+  listing: ServerIntroductionListing | null | undefined,
+): RequesterListing | null {
+  if (!listing) {
+    return null;
+  }
+
+  return {
+    kind: listing.kind,
+    id: listing.id,
+    title: listing.title,
+    active: listing.status === "ACTIVE",
+  };
+}
+
+const INTRODUCTION_REPORT_STATUS: Record<
+  ServerIntroductionReport["status"],
+  IntroductionReportStatus
+> = {
+  REPORTED: "reported",
+  CONFIRMED: "confirmed",
+  DISPUTED: "disputed",
+  CANCELLED: "cancelled",
+};
+
+const INTRODUCTION_REPORT_INVOICE_STATUS: Record<
+  ServerIntroductionReport["invoiceStatus"],
+  IntroductionReportInvoiceStatus
+> = {
+  PENDING: "pending",
+  INVOICED: "invoiced",
+  PAID: "paid",
+  WAIVED: "waived",
+};
+
+export function toIntroductionReport(
+  report: ServerIntroductionReport | null | undefined,
+): IntroductionReport | null {
+  if (!report) {
+    return null;
+  }
+
+  return {
+    id: report.id,
+    status: INTRODUCTION_REPORT_STATUS[report.status],
+    amount: asNumber(report.amount),
+    currency: report.currency,
+    commissionAmount: asNumber(report.commissionAmount),
+    confirmedAt: iso(report.confirmedAt),
+    invoiceStatus: INTRODUCTION_REPORT_INVOICE_STATUS[report.invoiceStatus],
+    reporterOrganizationId: report.reporterOrganizationId,
+    createdAt: iso(report.createdAt),
+  };
 }
 
 function toOrganizationContract(
@@ -312,6 +404,9 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
     offerId: dto.offer?.id ?? null,
     needId: dto.need?.id ?? null,
     listing: listingOf(dto),
+    requesterListing: requesterListingOf(dto.requesterListing),
+    matchPath: dto.matchPath ?? null,
+    report: toIntroductionReport(dto.report),
     fromOrganization: toOrganizationSummary(dto.fromOrganization),
     toOrganization: toOrganizationSummary(dto.toOrganization),
     // The list DTO does not carry user names; the card omits the line.
@@ -335,9 +430,10 @@ export function toIntroduction(dto: ServerIntroduction): Introduction {
     updatedAt: iso(dto.updatedAt),
     direction: dto.direction,
     dealId: dto.dealId,
-    // Defensive: only received, non-accepted introductions can be blind.
+    // A contraparte fica cega até à aceitação, em qualquer direção. Um
+    // cancelamento depois de aceite não volta a esconder a identidade.
     counterpartBlind:
-      dto.direction === "inbox" && dto.status !== "ACCEPTED"
+      dto.status !== "ACCEPTED" && dto.status !== "CANCELLED"
         ? toBlindCompanyProfile(dto.counterpartBlind)
         : null,
     // Defensive: only accepted contacts can have feedback.

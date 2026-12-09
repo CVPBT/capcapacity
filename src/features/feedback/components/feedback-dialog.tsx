@@ -139,8 +139,20 @@ function FeedbackDialog({
   const [wouldRecommend, setWouldRecommend] = useState<boolean | null>(null);
   const [comment, setComment] = useState("");
   const [overallError, setOverallError] = useState<string | null>(null);
+  const [dimensionErrors, setDimensionErrors] = useState<{
+    communication: string | null;
+    quality: string | null;
+    timeliness: string | null;
+  }>({
+    communication: null,
+    quality: null,
+    timeliness: null,
+  });
   const [submitError, setSubmitError] = useState<string | null>(null);
   const overallRef = useRef<HTMLInputElement>(null);
+  const communicationRef = useRef<HTMLInputElement>(null);
+  const qualityRef = useRef<HTMLInputElement>(null);
+  const timelinessRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const overallErrorId = useId();
   const commentId = useId();
@@ -155,6 +167,11 @@ function FeedbackDialog({
     setWouldRecommend(null);
     setComment("");
     setOverallError(null);
+    setDimensionErrors({
+      communication: null,
+      quality: null,
+      timeliness: null,
+    });
     setSubmitError(null);
   }
 
@@ -166,22 +183,50 @@ function FeedbackDialog({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (overall === null) {
-      setOverallError(t("dialog.overallRequired"));
-      overallRef.current?.focus();
+    const nextDimensionErrors = {
+      communication:
+        communication === null ? t("dialog.dimensionRequired") : null,
+      quality: quality === null ? t("dialog.dimensionRequired") : null,
+      timeliness: timeliness === null ? t("dialog.dimensionRequired") : null,
+    };
+
+    if (
+      overall === null ||
+      communication === null ||
+      quality === null ||
+      timeliness === null
+    ) {
+      setOverallError(overall === null ? t("dialog.overallRequired") : null);
+      setDimensionErrors(nextDimensionErrors);
+
+      if (overall === null) {
+        overallRef.current?.focus();
+      } else if (communication === null) {
+        communicationRef.current?.focus();
+      } else if (quality === null) {
+        qualityRef.current?.focus();
+      } else {
+        timelinessRef.current?.focus();
+      }
+
       return;
     }
 
     setOverallError(null);
+    setDimensionErrors({
+      communication: null,
+      quality: null,
+      timeliness: null,
+    });
     setSubmitError(null);
 
     try {
       await submitMutation.mutateAsync({
         introductionId,
         overall,
-        ...(communication !== null ? { communication } : {}),
-        ...(quality !== null ? { quality } : {}),
-        ...(timeliness !== null ? { timeliness } : {}),
+        communication,
+        quality,
+        timeliness,
         ...(wouldRecommend !== null ? { wouldRecommend } : {}),
         ...(comment.trim() ? { comment: comment.trim() } : {}),
       });
@@ -258,64 +303,88 @@ function FeedbackDialog({
           </div>
 
           <div className="flex flex-col gap-4 border-t border-border pt-4">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {t("dialog.dimensionsHint")}
-            </p>
-            {DIMENSIONS.map((dimension) => (
-              <RatingScale
-                key={dimension.key}
-                name={dimension.key}
-                legend={t(dimension.labelKey)}
-                value={
-                  dimension.key === "communication"
-                    ? communication
-                    : dimension.key === "quality"
-                      ? quality
-                      : timeliness
-                }
-                onChange={
-                  dimension.key === "communication"
-                    ? setCommunication
-                    : dimension.key === "quality"
-                      ? setQuality
-                      : setTimeliness
-                }
-              />
-            ))}
-          </div>
+            {DIMENSIONS.map((dimension) => {
+              const key = dimension.key;
+              const value =
+                key === "communication"
+                  ? communication
+                  : key === "quality"
+                    ? quality
+                    : timeliness;
+              const setValue =
+                key === "communication"
+                  ? setCommunication
+                  : key === "quality"
+                    ? setQuality
+                    : setTimeliness;
+              const error = dimensionErrors[key];
+              const firstInputRef =
+                key === "communication"
+                  ? communicationRef
+                  : key === "quality"
+                    ? qualityRef
+                    : timelinessRef;
 
-          <fieldset className="border-t border-border pt-4">
-            <legend className="text-sm font-medium text-foreground">
-              {t("dialog.wouldRecommendLabel")}
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                ({t("dialog.optional")})
-              </span>
-            </legend>
-            <div className="mt-2 flex flex-wrap gap-4">
-              {(
-                [
-                  { value: true, labelKey: "dialog.wouldRecommendYes" },
-                  { value: false, labelKey: "dialog.wouldRecommendNo" },
-                  { value: null, labelKey: "dialog.wouldRecommendUndisclosed" },
-                ] as const
-              ).map((option) => (
-                <label
-                  key={String(option.value)}
-                  className="flex items-center gap-2 text-sm text-foreground"
-                >
-                  <input
-                    type="radio"
-                    name="wouldRecommend"
-                    checked={wouldRecommend === option.value}
-                    onChange={() => setWouldRecommend(option.value)}
-                    className="size-4 accent-primary"
-                  />
-                  {t(option.labelKey)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+              return (
+                <RatingScale
+                  key={key}
+                  name={key}
+                  legend={t(dimension.labelKey)}
+                  value={value}
+                  onChange={(next) => {
+                    setValue(next);
+
+                    if (error) {
+                      setDimensionErrors((current) => ({
+                        ...current,
+                        [key]: null,
+                      }));
+                    }
+                  }}
+                  required
+                  error={error}
+                  errorId={`${formId}-${key}-error`}
+                  firstInputRef={firstInputRef}
+                />
+              );
+            })}
+
+            <fieldset className="border-t border-border pt-4">
+              <legend className="text-sm font-medium text-foreground">
+                {t("dialog.wouldRecommendLabel")}
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  ({t("dialog.optional")})
+                </span>
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-4">
+                {(
+                  [
+                    { value: true, labelKey: "dialog.wouldRecommendYes" },
+                    { value: false, labelKey: "dialog.wouldRecommendNo" },
+                    {
+                      value: null,
+                      labelKey: "dialog.wouldRecommendUndisclosed",
+                    },
+                  ] as const
+                ).map((option) => (
+                  <label
+                    key={String(option.value)}
+                    className="flex items-center gap-2 text-sm text-foreground"
+                  >
+                    <input
+                      type="radio"
+                      name="wouldRecommend"
+                      checked={wouldRecommend === option.value}
+                      onChange={() => setWouldRecommend(option.value)}
+                      className="size-4 accent-primary"
+                    />
+                    {t(option.labelKey)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
 
           <div className="flex flex-col gap-1.5 border-t border-border pt-4">
             <label htmlFor={commentId} className="text-sm font-medium">

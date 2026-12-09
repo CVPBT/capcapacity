@@ -134,26 +134,36 @@ async function createOrganization(
   };
 }
 
-async function createOffer(args: { organizationId: string; title: string }) {
+async function createOffer(args: {
+  organizationId: string;
+  title: string;
+  categoryId?: string;
+  attributes?: Record<string, unknown>;
+}) {
   return db.offer.create({
     data: {
       organizationId: args.organizationId,
-      categoryId,
+      categoryId: args.categoryId ?? categoryId,
       title: args.title,
-      attributes: {},
+      attributes: (args.attributes ?? {}) as object,
       status: "ACTIVE",
     },
     select: { id: true, title: true },
   });
 }
 
-async function createNeed(args: { organizationId: string; title: string }) {
+async function createNeed(args: {
+  organizationId: string;
+  title: string;
+  categoryId?: string;
+  attributes?: Record<string, unknown>;
+}) {
   return db.need.create({
     data: {
       organizationId: args.organizationId,
-      categoryId,
+      categoryId: args.categoryId ?? categoryId,
       title: args.title,
-      attributes: {},
+      attributes: (args.attributes ?? {}) as object,
       status: "ACTIVE",
     },
     select: { id: true, title: true },
@@ -307,6 +317,17 @@ describe("perfil cego das introduções", () => {
     expect(item?.counterpartBlind).not.toHaveProperty("id");
     expect(item?.offer?.title).toBe(targetOffer.title);
     expect(item?.need).toBeNull();
+    // O destinatário recebe o par para analisar no ecrã de matching, mas o
+    // título da listagem do requerente continua oculto até à aceitação.
+    expect(item?.requesterListing).toMatchObject({
+      id: requesterNeed.id,
+      kind: "need",
+      title: null,
+      status: "ACTIVE",
+    });
+    // A categoria de teste não tem atributos de matching, por isso não há
+    // ecrã de correspondência para abrir; o pedido continua válido.
+    expect(item?.matchPath).toBeNull();
 
     expectNoSecret(JSON.stringify(item), [
       sender.id,
@@ -384,6 +405,77 @@ describe("perfil cego das introduções", () => {
     ]);
   });
 
+  it("dá ao destinatário acesso à correspondência para analisar a proposta", async () => {
+    const scoringCategory = await db.category.create({
+      data: {
+        name: "Categoria com matching",
+        slug: `intro-match-${randomUUID()}`,
+        attributeDefinitions: {
+          create: {
+            key: "material",
+            name: "Material",
+            dataType: "STRING",
+            isRequired: true,
+          },
+        },
+      },
+      select: { id: true },
+    });
+    categoryIds.push(scoringCategory.id);
+
+    const sender = await createOrganization("match remetente", {
+      name: "Fornecedor Match Lda",
+    });
+    const receiver = await createOrganization("match recetora", {
+      name: "Comprador Match S.A.",
+    });
+    const senderCaller = callerFor(sender);
+    const receiverCaller = callerFor(receiver);
+
+    const targetOffer = await createOffer({
+      organizationId: receiver.id,
+      categoryId: scoringCategory.id,
+      title: "Oferta de chapas",
+      attributes: { material: "alumínio" },
+    });
+    const requesterNeed = await createNeed({
+      organizationId: sender.id,
+      categoryId: scoringCategory.id,
+      title: "Necessidade de chapas",
+      attributes: { material: "alumínio" },
+    });
+
+    const introduction = await senderCaller.intro.request({
+      offerId: targetOffer.id,
+      message: "Temos capacidade.",
+      acknowledgeTerms: true,
+    });
+
+    const list = await receiverCaller.intro.list({ direction: "inbox" });
+    const item = list.find((entry) => entry.id === introduction.id);
+
+    // O título continua oculto, mas o par está disponível para análise.
+    expect(item?.requesterListing).toMatchObject({
+      id: requesterNeed.id,
+      kind: "need",
+      title: null,
+      status: "ACTIVE",
+    });
+    expect(item?.matchPath).toBe(
+      `/matches/${targetOffer.id}/${requesterNeed.id}`,
+    );
+
+    const match = await receiverCaller.match.byPair({
+      offerId: targetOffer.id,
+      needId: requesterNeed.id,
+    });
+
+    expect(match).not.toBeNull();
+    expect(match?.counterpart.title).toBe(requesterNeed.title);
+    expect(match?.introduction?.status).toBe("REQUESTED");
+    expect(match?.contact).toBeNull();
+  });
+
   it("mantém o alvo cego em pedidos enviados até à aceitação", async () => {
     const sender = await createOrganization("enviado remetente", {
       name: "Remetente Conhecido Lda",
@@ -398,7 +490,7 @@ describe("perfil cego das introduções", () => {
       organizationId: target.id,
       title: "Oferta escolhida no mercado",
     });
-    await createNeed({
+    const senderNeed = await createNeed({
       organizationId: sender.id,
       title: "Necessidade do remetente",
     });
@@ -410,6 +502,16 @@ describe("perfil cego das introduções", () => {
     });
 
     expect(introduction.direction).toBe("outbox");
+    // O remetente vê sempre a própria mensagem e a própria listagem; o
+    // destinatário só as vê depois de aceitar (ou no ecrã de matching).
+    expect(introduction.message).toBe("Pedido enviado.");
+    expect(introduction.messageHidden).toBe(false);
+    expect(introduction.requesterListing).toMatchObject({
+      id: senderNeed.id,
+      kind: "need",
+      title: senderNeed.title,
+    });
+    expect(introduction.matchPath).toBeNull();
     expect(introduction.counterpartBlind).toBeNull();
     expect(introduction.fromOrganization).toMatchObject({
       id: sender.id,

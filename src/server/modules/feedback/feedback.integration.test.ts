@@ -484,7 +484,9 @@ describe("feedback pós-contacto", () => {
     const submitted = await authorCaller.feedback.submit({
       introductionId: introduction.id,
       overall: 5,
+      communication: 4,
       quality: 4,
+      timeliness: 4,
       wouldRecommend: true,
     });
 
@@ -498,6 +500,9 @@ describe("feedback pós-contacto", () => {
       authorCaller.feedback.submit({
         introductionId: introduction.id,
         overall: 5,
+        communication: 4,
+        quality: 4,
+        timeliness: 4,
       }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
 

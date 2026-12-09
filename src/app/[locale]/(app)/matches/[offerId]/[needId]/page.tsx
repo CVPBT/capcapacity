@@ -1,9 +1,10 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SearchX } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
 import MatchDetail from "@/features/matching/components/match-detail";
@@ -51,12 +52,35 @@ async function MatchContent({ params }: Props) {
   }
 
   const match = await loadMatch(offerId, needId);
+  const t = await getTranslations("Discover.detail");
 
   if (!match) {
-    notFound();
-  }
+    return (
+      <div className="flex flex-col gap-6">
+        <Link
+          href="/matches"
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          {t("back")}
+        </Link>
 
-  const t = await getTranslations("Discover.detail");
+        <EmptyState
+          icon={SearchX}
+          title={t("unavailableTitle")}
+          description={t("unavailableBody")}
+          action={
+            <Link
+              href="/matches"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("backToMatches")}
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

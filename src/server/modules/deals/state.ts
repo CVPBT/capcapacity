@@ -13,9 +13,10 @@ const INTRODUCTION_TRANSITIONS: Record<
   IntroductionStatus[]
 > = {
   REQUESTED: ["ACCEPTED", "DECLINED", "EXPIRED"],
-  ACCEPTED: [],
+  ACCEPTED: ["CANCELLED"],
   DECLINED: [],
   EXPIRED: [],
+  CANCELLED: [],
 };
 
 const DEAL_TRANSITIONS: Record<DealStatus, DealStatus[]> = {

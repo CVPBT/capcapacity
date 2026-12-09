@@ -1,75 +1,134 @@
 "use client";
 
+import { Tabs } from "@base-ui/react/tabs";
 import { cn } from "cn";
-import { Lock, Radar } from "lucide-react";
+import { Archive, Clock3, Inbox, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
 import { IntroList } from "@/features/deals/components/intro-list";
 import { type ActionResult, actionError } from "@/features/deals/errors";
 import { toIntroduction } from "@/features/deals/presenters";
-import type { Introduction, OrganizationSummary } from "@/features/deals/types";
-import { Link } from "@/i18n/navigation";
+import type {
+  Introduction,
+  IntroductionReport,
+  OrganizationSummary,
+} from "@/features/deals/types";
 import { trpc } from "@/lib/trpc/react";
 
 type Props = {
   initialIntroductions: Introduction[];
   currentOrganization: OrganizationSummary;
+  canWrite: boolean;
   initialFolder?: string | null;
 };
 
 type Notice = { kind: "success" | "error"; message: string };
 
-const FOLDERS = ["inbox", "outbox", "in_progress"] as const;
+const FOLDERS = ["inbox", "outbox", "in_progress", "closed"] as const;
 
 type Folder = (typeof FOLDERS)[number];
 
-const folderKey: Record<Folder, "inbox" | "outbox" | "inProgress"> = {
-  inbox: "inbox",
-  outbox: "outbox",
-  in_progress: "inProgress",
+const folderKey: Record<
+  Folder,
+  "folderInbox" | "folderOutbox" | "folderInProgress" | "folderClosed"
+> = {
+  inbox: "folderInbox",
+  outbox: "folderOutbox",
+  in_progress: "folderInProgress",
+  closed: "folderClosed",
+};
+
+const folderIcon: Record<Folder, typeof Inbox> = {
+  inbox: Inbox,
+  outbox: Send,
+  in_progress: Clock3,
+  closed: Archive,
 };
 
 function parseFolder(value: string | null | undefined): Folder | null {
-  return value && FOLDERS.includes(value as Folder)
-    ? (value as Folder)
-    : null;
+  return value && FOLDERS.includes(value as Folder) ? (value as Folder) : null;
+}
+
+function isClosed(introduction: Introduction): boolean {
+  return (
+    introduction.status === "declined" ||
+    introduction.status === "expired" ||
+    introduction.status === "cancelled" ||
+    Boolean(introduction.report)
+  );
+}
+
+function isActiveContact(introduction: Introduction): boolean {
+  return introduction.status === "accepted" && !introduction.report;
+}
+
+function inFolder(introduction: Introduction, folder: Folder): boolean {
+  switch (folder) {
+    case "inbox":
+      return (
+        introduction.direction === "inbox" &&
+        introduction.status === "requested"
+      );
+    case "outbox":
+      return (
+        introduction.direction === "outbox" &&
+        introduction.status === "requested"
+      );
+    case "in_progress":
+      return isActiveContact(introduction);
+    case "closed":
+      return isClosed(introduction);
+  }
 }
 
 function IntroductionsView({
   initialIntroductions,
   currentOrganization,
+  canWrite,
   initialFolder,
 }: Props) {
   const t = useTranslations("Deals.introductions");
   const tDeals = useTranslations("Deals");
   const tFeedback = useTranslations("Feedback");
+  const tReview = useTranslations("Commissions.review");
   const utils = trpc.useUtils();
   const acceptIntroduction = trpc.intro.accept.useMutation();
   const declineIntroductionMutation = trpc.intro.decline.useMutation();
+  const cancelIntroductionMutation = trpc.intro.cancel.useMutation();
   const [introductions, setIntroductions] = useState(initialIntroductions);
-  const [folder, setFolder] = useState<Folder>(
-    () => parseFolder(initialFolder) ?? "inbox",
-  );
+  const [folder, setFolder] = useState<Folder>(() => {
+    const requested = parseFolder(initialFolder);
+
+    if (requested) {
+      return requested;
+    }
+
+    if (initialIntroductions.some((item) => inFolder(item, "inbox"))) {
+      return "inbox";
+    }
+
+    if (initialIntroductions.some((item) => inFolder(item, "in_progress"))) {
+      return "in_progress";
+    }
+
+    if (initialIntroductions.some((item) => inFolder(item, "closed"))) {
+      return "closed";
+    }
+
+    return "inbox";
+  });
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  // As pastas são mutuamente exclusivas: uma introdução aceite sai de
-  // "recebidas"/"enviadas" e passa para "em progresso".
   const counts: Record<Folder, number> = {
-    inbox: introductions.filter(
-      (item) => item.direction === "inbox" && item.status !== "accepted",
-    ).length,
-    outbox: introductions.filter(
-      (item) => item.direction === "outbox" && item.status !== "accepted",
-    ).length,
-    in_progress: introductions.filter((item) => item.status === "accepted")
+    inbox: introductions.filter((item) => inFolder(item, "inbox")).length,
+    outbox: introductions.filter((item) => inFolder(item, "outbox")).length,
+    in_progress: introductions.filter((item) => inFolder(item, "in_progress"))
       .length,
+    closed: introductions.filter((item) => inFolder(item, "closed")).length,
   };
 
   const visibleIntroductions = introductions.filter((item) =>
-    folder === "in_progress"
-      ? item.status === "accepted"
-      : item.direction === folder && item.status !== "accepted",
+    inFolder(item, folder),
   );
 
   function replaceIntroduction(updated: Introduction) {
@@ -94,7 +153,7 @@ function IntroductionsView({
 
       replaceIntroduction(toIntroduction(updated));
       await invalidateManagedDeals();
-      // A introdução aceite passa a viver em "Em progresso"; muda de pasta
+      // A introdução aceite passa a viver em "Em contacto"; muda de pasta
       // para o cartão continuar visível com os contactos revelados.
       setFolder("in_progress");
       setNotice({ kind: "success", message: t("notices.accepted") });
@@ -113,12 +172,48 @@ function IntroductionsView({
 
       replaceIntroduction(toIntroduction(updated));
       await invalidateManagedDeals();
+      setFolder("closed");
       setNotice({ kind: "success", message: t("notices.declined") });
 
       return { ok: true };
     } catch (error) {
       return actionError(error, tDeals);
     }
+  }
+
+  async function cancel(id: string): Promise<ActionResult> {
+    setNotice(null);
+
+    try {
+      const updated = await cancelIntroductionMutation.mutateAsync({ id });
+
+      replaceIntroduction(toIntroduction(updated));
+      await invalidateManagedDeals();
+      setFolder("closed");
+      setNotice({ kind: "success", message: t("notices.cancelled") });
+
+      return { ok: true };
+    } catch (error) {
+      return actionError(error, tDeals);
+    }
+  }
+
+  function updateReport(introductionId: string, report: IntroductionReport) {
+    setIntroductions((current) =>
+      current.map((item) =>
+        item.id === introductionId ? { ...item, report } : item,
+      ),
+    );
+    setFolder("closed");
+    setNotice({
+      kind: "success",
+      message: tReview(`notices.${report.status}`),
+    });
+    void Promise.all([
+      utils.intro.list.invalidate(),
+      utils.intro.get.invalidate(),
+      utils.feedback.pending.invalidate(),
+    ]);
   }
 
   function markFeedbackSubmitted(introductionId: string) {
@@ -139,51 +234,39 @@ function IntroductionsView({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <fieldset className="inline-flex w-fit items-center gap-0.5 rounded-md border border-border bg-surface-subtle p-0.5">
-          <legend className="sr-only">{t("folderLabel")}</legend>
-          {FOLDERS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={folder === item}
-              onClick={() => setFolder(item)}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none",
-                folder === item
-                  ? "bg-surface text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t(folderKey[item])}
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "grid min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] font-semibold tabular-nums",
-                  folder === item
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-border text-muted-foreground",
-                )}
-              >
-                {counts[item]}
-              </span>
-            </button>
-          ))}
-        </fieldset>
-
-        <Link
-          href="/matches"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
+      <div className="overflow-hidden rounded-lg border border-border border-t-2 border-t-primary bg-surface shadow-xs">
+        <Tabs.Root
+          value={folder}
+          onValueChange={(value) => setFolder(value as Folder)}
         >
-          <Radar aria-hidden="true" className="size-4" />
-          {t("findMatches")}
-        </Link>
-      </div>
+          <Tabs.List
+            aria-label={t("folderLabel")}
+            className="grid grid-cols-2 sm:grid-cols-4"
+          >
+            {FOLDERS.map((item) => {
+              const Icon = folderIcon[item];
 
-      <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-        <Lock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        {t("contactRule")}
-      </p>
+              return (
+                <Tabs.Tab
+                  key={item}
+                  value={item}
+                  className="group relative flex min-h-12 w-full min-w-0 items-center justify-center gap-2 px-3 text-sm font-medium text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-center after:scale-x-0 after:bg-primary after:transition-transform after:content-[''] hover:text-foreground data-[active]:text-foreground data-[active]:after:scale-x-100"
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className="size-4 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <span className="truncate">{t(folderKey[item])}</span>
+                  <span className="grid min-w-5 place-items-center rounded-full bg-surface-subtle px-1 text-[0.6875rem] font-semibold text-muted-foreground tabular-nums transition-colors group-data-[active]:bg-primary group-data-[active]:text-primary-foreground">
+                    {counts[item]}
+                  </span>
+                </Tabs.Tab>
+              );
+            })}
+          </Tabs.List>
+        </Tabs.Root>
+      </div>
 
       {notice ? (
         <output
@@ -202,9 +285,12 @@ function IntroductionsView({
         introductions={visibleIntroductions}
         folder={folder}
         viewerOrganizationId={currentOrganization.id}
+        canWrite={canWrite}
         onAccept={accept}
         onDecline={decline}
+        onCancel={cancel}
         onFeedbackSubmitted={markFeedbackSubmitted}
+        onReportUpdated={updateReport}
       />
     </div>
   );

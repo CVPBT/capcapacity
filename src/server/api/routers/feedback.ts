@@ -19,9 +19,9 @@ const ratingSchema = z.number().int().min(1).max(5);
 const submitInput = z.object({
   introductionId: idSchema,
   overall: ratingSchema,
-  communication: ratingSchema.optional(),
-  quality: ratingSchema.optional(),
-  timeliness: ratingSchema.optional(),
+  communication: ratingSchema,
+  quality: ratingSchema,
+  timeliness: ratingSchema,
   wouldRecommend: z.boolean().optional(),
   comment: z.string().trim().max(FEEDBACK_COMMENT_MAX_LENGTH).optional(),
 });

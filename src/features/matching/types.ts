@@ -8,7 +8,8 @@ export type MatchIntroductionStatus =
   | "REQUESTED"
   | "ACCEPTED"
   | "DECLINED"
-  | "EXPIRED";
+  | "EXPIRED"
+  | "CANCELLED";
 
 export type MatchIntroduction = {
   id: string;

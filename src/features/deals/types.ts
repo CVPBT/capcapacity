@@ -27,7 +27,8 @@ export type IntroductionStatus =
   | "requested"
   | "accepted"
   | "declined"
-  | "expired";
+  | "expired"
+  | "cancelled";
 
 export type IntroductionDirection = "inbox" | "outbox";
 
@@ -129,6 +130,45 @@ export type ListingSummary = {
   kind: ListingKind;
   id: string;
   title: string;
+  /** False when the listing was archived or paused after the request. */
+  active: boolean;
+};
+
+/**
+ * Listing of the company that requested the introduction. The title is null
+ * for a pending request received by the other side; the full proposal is
+ * analyzed on the matching screen instead.
+ */
+export type RequesterListing = {
+  kind: ListingKind;
+  id: string;
+  title: string | null;
+  active: boolean;
+};
+
+export type IntroductionReportStatus =
+  | "reported"
+  | "confirmed"
+  | "disputed"
+  | "cancelled";
+
+export type IntroductionReportInvoiceStatus =
+  | "pending"
+  | "invoiced"
+  | "paid"
+  | "waived";
+
+/** Compact state of the closed-deal report attached to an introduction. */
+export type IntroductionReport = {
+  id: string;
+  status: IntroductionReportStatus;
+  amount: number;
+  currency: string;
+  commissionAmount: number;
+  confirmedAt: string | null;
+  invoiceStatus: IntroductionReportInvoiceStatus;
+  reporterOrganizationId: string;
+  createdAt: string;
 };
 
 export type CommissionPolicy = {
@@ -165,8 +205,17 @@ export type Introduction = {
   id: string;
   offerId: string | null;
   needId: string | null;
-  /** Hydrated listing used for the title, kind and link context. */
+  /** Hydrated target listing used for the title, kind and link context. */
   listing: ListingSummary | null;
+  /**
+   * Listing of the company that sent the request. The title is withheld from
+   * the recipient until acceptance; use `matchPath` for the full proposal.
+   */
+  requesterListing: RequesterListing | null;
+  /** Matching screen path when both listings are active. */
+  matchPath: string | null;
+  /** Closed-deal report, when the company already communicated the outcome. */
+  report: IntroductionReport | null;
   fromOrganization: OrganizationSummary;
   toOrganization: OrganizationSummary;
   requestedBy: UserSummary | null;

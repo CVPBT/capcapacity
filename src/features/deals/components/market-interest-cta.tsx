@@ -41,7 +41,9 @@ function MarketInterestCta({ target }: Props) {
   return (
     <RequestIntroductionCta
       target={target}
-      ownListing={data.ownListing ?? undefined}
+      ownListing={
+        data.ownListing ? { ...data.ownListing, active: true } : undefined
+      }
       triggerLabel={t("interestCta")}
     />
   );

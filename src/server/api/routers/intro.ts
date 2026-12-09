@@ -6,6 +6,7 @@ import {
 } from "@/server/modules/contracts/service";
 import {
   acceptIntroduction,
+  cancelIntroduction,
   declineIntroduction,
   getIntroduction,
   getIntroductionRequestContext,
@@ -20,6 +21,7 @@ const introductionStatusSchema = z.enum([
   "ACCEPTED",
   "DECLINED",
   "EXPIRED",
+  "CANCELLED",
 ]);
 
 const exactlyOneTarget = (value: { offerId?: string; needId?: string }) =>
@@ -121,6 +123,18 @@ export const introRouter = router({
     .input(z.object({ id: idSchema }))
     .mutation(({ ctx, input }) =>
       declineIntroduction({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        userId: ctx.session.user.id,
+        role: ctx.membership.role,
+        introductionId: input.id,
+      }),
+    ),
+
+  cancel: organizationProcedure
+    .input(z.object({ id: idSchema }))
+    .mutation(({ ctx, input }) =>
+      cancelIntroduction({
         db: ctx.db,
         organizationId: ctx.activeOrganizationId,
         userId: ctx.session.user.id,

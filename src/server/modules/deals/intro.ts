@@ -68,9 +68,46 @@ const introductionSelect = {
   expiresAt: true,
   createdAt: true,
   updatedAt: true,
-  offer: { select: { id: true, title: true } },
-  need: { select: { id: true, title: true } },
+  offer: {
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      categoryId: true,
+      category: {
+        select: {
+          _count: { select: { attributeDefinitions: true } },
+        },
+      },
+    },
+  },
+  need: {
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      categoryId: true,
+      category: {
+        select: {
+          _count: { select: { attributeDefinitions: true } },
+        },
+      },
+    },
+  },
   deal: { select: { id: true } },
+  dealReport: {
+    select: {
+      id: true,
+      status: true,
+      amount: true,
+      currency: true,
+      commissionAmount: true,
+      confirmedAt: true,
+      invoiceStatus: true,
+      reporterOrganizationId: true,
+      createdAt: true,
+    },
+  },
   fromOrganization: { select: organizationBlindSelect },
   toOrganization: { select: organizationBlindSelect },
 } as const satisfies Prisma.IntroductionSelect;
@@ -88,13 +125,37 @@ export type IntroductionOrganizationContract = {
 
 /**
  * Perfil mínimo de uma empresa que ainda não foi apresentada. Apenas país e
- * certificações: nome, setor, dimensão, localização, contactos e reputação
+ * certificações: nome, dimensão, localização, contactos e reputação
  * nunca fazem parte do payload antes da aceitação.
  */
 export type BlindCompanyProfile = {
   /** ISO 3166-1 alpha-2 code; null when the company has not set one. */
   country: string | null;
   certifications: string[];
+};
+
+export type IntroductionListingDto = {
+  id: string;
+  /**
+   * O título só é revelado ao destinatário depois da aceitação, ou ao próprio
+   * requerente. Antes disso, o destinatário analisa a proposta no ecrã de
+   * matching através de `matchPath`.
+   */
+  title: string | null;
+  kind: "offer" | "need";
+  status: string;
+};
+
+export type IntroductionReportDto = {
+  id: string;
+  status: "REPORTED" | "CONFIRMED" | "DISPUTED" | "CANCELLED";
+  amount: string;
+  currency: string;
+  commissionAmount: string;
+  confirmedAt: Date | null;
+  invoiceStatus: "PENDING" | "INVOICED" | "PAID" | "WAIVED";
+  reporterOrganizationId: string;
+  createdAt: Date;
 };
 
 export type IntroductionDto = {
@@ -104,9 +165,19 @@ export type IntroductionDto = {
   message: string | null;
   /** Verdadeiro quando existe mensagem mas ainda não pode ser mostrada. */
   messageHidden: boolean;
-  offer: { id: string; title: string } | null;
-  need: { id: string; title: string } | null;
+  offer: { id: string; title: string; status: string } | null;
+  need: { id: string; title: string; status: string } | null;
+  /**
+   * Listagem do requerente, quando existe. O título só aparece depois da
+   * aceitação; antes disso existe `matchPath` para o destinatário analisar a
+   * proposta no ecrã de matching.
+   */
+  requesterListing: IntroductionListingDto | null;
+  /** Rota do par no ecrã de matching, quando ambos os lados estão ativos. */
+  matchPath: string | null;
   dealId: string | null;
+  /** Estado do negócio comunicado, quando já existe um. */
+  report: IntroductionReportDto | null;
   /** True when the viewer's organization already reviewed this contact. */
   viewerFeedbackSubmitted: boolean;
   requestedByUserId: string | null;
@@ -286,7 +357,10 @@ function loadBlindProfiles(
   organizationId: string,
 ): Map<string, BlindCompanyProfile> {
   const counterparts = records
-    .filter((record) => effectiveStatus(record) !== "ACCEPTED")
+    .filter((record) => {
+      const status = effectiveStatus(record);
+      return status !== "ACCEPTED" && status !== "CANCELLED";
+    })
     .map((record) =>
       record.fromOrganizationId === organizationId
         ? record.toOrganization
@@ -312,19 +386,142 @@ function redactedOrganization(): PublicOrganization {
   return { id: "", name: "", slug: "" };
 }
 
+type RequesterListingRecord = {
+  id: string;
+  title: string;
+  status: string;
+  organizationId: string;
+  categoryId: string;
+  kind: "offer" | "need";
+};
+
+async function loadRequesterListings(
+  db: Db,
+  records: IntroductionRecord[],
+): Promise<Map<string, RequesterListingRecord>> {
+  const ids = [
+    ...new Set(
+      records
+        .map((record) => record.requesterListingId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  if (ids.length === 0) {
+    return new Map();
+  }
+
+  const [offers, needs] = await Promise.all([
+    db.offer.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        organizationId: true,
+        categoryId: true,
+      },
+    }),
+    db.need.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        organizationId: true,
+        categoryId: true,
+      },
+    }),
+  ]);
+  const listings = new Map<string, RequesterListingRecord>();
+
+  for (const offer of offers) {
+    listings.set(offer.id, { ...offer, kind: "offer" });
+  }
+
+  for (const need of needs) {
+    listings.set(need.id, { ...need, kind: "need" });
+  }
+
+  return listings;
+}
+
+function matchPathFor(
+  record: IntroductionRecord,
+  requesterListings: Map<string, RequesterListingRecord>,
+): string | null {
+  const requester = record.requesterListingId
+    ? requesterListings.get(record.requesterListingId)
+    : null;
+
+  if (
+    !requester ||
+    requester.organizationId !== record.fromOrganizationId ||
+    requester.status !== "ACTIVE"
+  ) {
+    return null;
+  }
+
+  if (record.offer) {
+    if (
+      record.offer.status !== "ACTIVE" ||
+      requester.kind !== "need" ||
+      requester.categoryId !== record.offer.categoryId ||
+      record.offer.category._count.attributeDefinitions === 0
+    ) {
+      return null;
+    }
+
+    return `/matches/${record.offer.id}/${requester.id}`;
+  }
+
+  if (record.need) {
+    if (
+      record.need.status !== "ACTIVE" ||
+      requester.kind !== "offer" ||
+      requester.categoryId !== record.need.categoryId ||
+      record.need.category._count.attributeDefinitions === 0
+    ) {
+      return null;
+    }
+
+    return `/matches/${requester.id}/${record.need.id}`;
+  }
+
+  return null;
+}
+
+function toIntroductionReportDto(
+  report: NonNullable<IntroductionRecord["dealReport"]>,
+): IntroductionReportDto {
+  return {
+    id: report.id,
+    status: report.status,
+    amount: report.amount.toFixed(2),
+    currency: report.currency,
+    commissionAmount: report.commissionAmount.toFixed(2),
+    confirmedAt: report.confirmedAt,
+    invoiceStatus: report.invoiceStatus,
+    reporterOrganizationId: report.reporterOrganizationId,
+    createdAt: report.createdAt,
+  };
+}
+
 function toIntroductionDto(
   record: IntroductionRecord,
   organizationId: string,
   contracts: Map<string, ActiveContractSummary>,
   feedbackState: Map<string, IntroductionFeedbackState> | null = null,
   blindProfiles: Map<string, BlindCompanyProfile> = new Map(),
+  requesterListings: Map<string, RequesterListingRecord> = new Map(),
 ): IntroductionDto {
   const isFrom = record.fromOrganizationId === organizationId;
   const status = effectiveStatus(record);
-  // Antes da aceitação, a contraparte fica cega em ambas as direções. O
-  // requerente já aprovou ao enviar o pedido; a identidade só é revelada
-  // quando o destinatário aceita.
-  const counterpartIsBlind = status !== "ACCEPTED";
+  // Antes da aceitação, a contraparte fica cega em ambas as direções. Depois
+  // de aceite, a identidade continua conhecida mesmo que a introdução seja
+  // cancelada.
+  const counterpartIsBlind =
+    status !== "ACCEPTED" && status !== "CANCELLED";
   const counterpartOrganization = isFrom
     ? record.toOrganization
     : record.fromOrganization;
@@ -342,20 +539,63 @@ function toIntroductionDto(
   const viewerFeedbackSubmitted =
     status === "ACCEPTED" &&
     (feedbackState?.get(record.id)?.viewerSubmitted ?? false);
+  const requesterListingRecord = record.requesterListingId
+    ? requesterListings.get(record.requesterListingId)
+    : null;
+  // A listagem do requerente só é associada quando pertence à organização que
+  // enviou o pedido. O destinatário recebe o par e o título só depois de
+  // aceitar; antes disso usa `matchPath`.
+  const requesterListing =
+    requesterListingRecord?.organizationId === record.fromOrganizationId
+      ? {
+          id: requesterListingRecord.id,
+          // O requerente vê sempre a sua listagem; o destinatário só a vê
+          // depois de aceitar, ou através do ecrã de matching.
+          title:
+            isFrom || status === "ACCEPTED" || status === "CANCELLED"
+              ? requesterListingRecord.title
+              : null,
+          kind: requesterListingRecord.kind,
+          status: requesterListingRecord.status,
+        }
+      : null;
 
   return {
     id: record.id,
     direction: isFrom ? "outbox" : "inbox",
     status,
-    // A mensagem só é revelada depois da aceitação. Antes disso, nem o
-    // destinatário nem o requerente a recebem no payload.
-    message: status === "ACCEPTED" ? record.message : null,
-    messageHidden: Boolean(record.message) && status !== "ACCEPTED",
+    // A mensagem só é revelada depois da aceitação. O remetente vê sempre a
+    // própria mensagem; o destinatário só a recebe depois de aceitar. Um
+    // cancelamento não volta a esconder o que já foi revelado.
+    message:
+      status === "ACCEPTED" || status === "CANCELLED" || isFrom
+        ? record.message
+        : null,
+    messageHidden:
+      Boolean(record.message) &&
+      status !== "ACCEPTED" &&
+      status !== "CANCELLED" &&
+      !isFrom,
     offer: record.offer
-      ? { id: record.offer.id, title: record.offer.title }
+      ? {
+          id: record.offer.id,
+          title: record.offer.title,
+          status: record.offer.status,
+        }
       : null,
-    need: record.need ? { id: record.need.id, title: record.need.title } : null,
+    need: record.need
+      ? {
+          id: record.need.id,
+          title: record.need.title,
+          status: record.need.status,
+        }
+      : null,
+    requesterListing,
+    matchPath: matchPathFor(record, requesterListings),
     dealId: record.deal?.id ?? null,
+    report: record.dealReport
+      ? toIntroductionReportDto(record.dealReport)
+      : null,
     viewerFeedbackSubmitted,
     // O requerente é o próprio visualizador num pedido enviado; só o
     // requerente da contraparte fica oculto num pedido recebido.
@@ -700,9 +940,19 @@ export async function requestIntroduction(args: {
     termsAcknowledged: true,
   });
 
-  const contracts = await loadContracts(db, [introduction]);
+  const [contracts, requesterListings] = await Promise.all([
+    loadContracts(db, [introduction]),
+    loadRequesterListings(db, [introduction]),
+  ]);
 
-  return toIntroductionDto(introduction, organizationId, contracts);
+  return toIntroductionDto(
+    introduction,
+    organizationId,
+    contracts,
+    null,
+    new Map(),
+    requesterListings,
+  );
 }
 
 // Estado do CTA de interesse numa listagem do mercado. O router valida o
@@ -807,15 +1057,17 @@ export async function listIntroductions(args: {
     orderBy: { createdAt: "desc" },
     take: MAX_LIST_SIZE,
   });
-  const [contracts, feedbackState, blindProfiles] = await Promise.all([
-    loadContracts(db, records),
-    getIntroductionFeedbackState(
-      db,
-      organizationId,
-      records.map((record) => record.id),
-    ),
-    loadBlindProfiles(records, organizationId),
-  ]);
+  const [contracts, feedbackState, blindProfiles, requesterListings] =
+    await Promise.all([
+      loadContracts(db, records),
+      getIntroductionFeedbackState(
+        db,
+        organizationId,
+        records.map((record) => record.id),
+      ),
+      loadBlindProfiles(records, organizationId),
+      loadRequesterListings(db, records),
+    ]);
 
   return records.map((record) =>
     toIntroductionDto(
@@ -824,6 +1076,7 @@ export async function listIntroductions(args: {
       contracts,
       feedbackState,
       blindProfiles,
+      requesterListings,
     ),
   );
 }
@@ -889,6 +1142,8 @@ export async function getIntroduction(args: {
     contracts,
   );
 
+  const requesterListings = await loadRequesterListings(db, [record]);
+
   return {
     ...toIntroductionDto(
       record,
@@ -896,6 +1151,7 @@ export async function getIntroduction(args: {
       contracts,
       feedbackState,
       blindProfiles,
+      requesterListings,
     ),
     contact,
   };
@@ -1026,7 +1282,16 @@ export async function acceptIntroduction(args: {
     }),
   });
 
-  return toIntroductionDto(updated, organizationId, contracts);
+  const requesterListings = await loadRequesterListings(db, [updated]);
+
+  return toIntroductionDto(
+    updated,
+    organizationId,
+    contracts,
+    null,
+    new Map(),
+    requesterListings,
+  );
 }
 
 export async function declineIntroduction(args: {
@@ -1100,9 +1365,10 @@ export async function declineIntroduction(args: {
     where: { id: introductionId },
     select: introductionSelect,
   });
-  const [contracts, blindProfiles] = await Promise.all([
+  const [contracts, blindProfiles, requesterListings] = await Promise.all([
     loadContracts(db, [record]),
     loadBlindProfiles([record], organizationId),
+    loadRequesterListings(db, [record]),
   ]);
 
   return toIntroductionDto(
@@ -1111,5 +1377,101 @@ export async function declineIntroduction(args: {
     contracts,
     null,
     blindProfiles,
+    requesterListings,
+  );
+}
+
+/**
+ * Cancela uma introdução já aceite (negócio em contacto). Qualquer das partes
+ * o pode fazer antes de existir um report de negócio fechado. A activeKey é
+ * limpa para permitir um novo pedido mais tarde.
+ */
+export async function cancelIntroduction(args: {
+  db: Db;
+  organizationId: string;
+  userId: string;
+  role: string;
+  introductionId: string;
+}): Promise<IntroductionDto> {
+  const { db, organizationId, userId, role, introductionId } = args;
+  await requireActiveContract(db, organizationId);
+  assertCanWriteManagedDeals(role);
+
+  const introduction = await db.introduction.findUnique({
+    where: { id: introductionId },
+    select: {
+      id: true,
+      fromOrganizationId: true,
+      toOrganizationId: true,
+      status: true,
+      dealReport: { select: { id: true } },
+    },
+  });
+
+  if (
+    !introduction ||
+    (introduction.fromOrganizationId !== organizationId &&
+      introduction.toOrganizationId !== organizationId)
+  ) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
+
+  if (introduction.status !== "ACCEPTED") {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "A introdução já não está em contacto.",
+    });
+  }
+
+  if (introduction.dealReport) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "Um negócio já comunicado não pode ser cancelado.",
+    });
+  }
+
+  try {
+    assertIntroductionTransition(introduction.status, "CANCELLED");
+  } catch (error) {
+    transitionConflict(error);
+  }
+
+  const result = await db.introduction.updateMany({
+    where: { id: introductionId, status: "ACCEPTED" },
+    data: { status: "CANCELLED", activeKey: null },
+  });
+
+  if (result.count !== 1) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "A introdução foi alterada entretanto.",
+    });
+  }
+
+  logger.info("managed_deals.introduction_cancelled", {
+    introductionId,
+    fromOrganizationId: introduction.fromOrganizationId,
+    toOrganizationId: introduction.toOrganizationId,
+    actorOrganizationId: organizationId,
+    actorUserId: userId,
+  });
+
+  const record = await db.introduction.findUniqueOrThrow({
+    where: { id: introductionId },
+    select: introductionSelect,
+  });
+  const [contracts, blindProfiles, requesterListings] = await Promise.all([
+    loadContracts(db, [record]),
+    loadBlindProfiles([record], organizationId),
+    loadRequesterListings(db, [record]),
+  ]);
+
+  return toIntroductionDto(
+    record,
+    organizationId,
+    contracts,
+    null,
+    blindProfiles,
+    requesterListings,
   );
 }
