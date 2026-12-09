@@ -302,6 +302,50 @@ describe("contrato da organização", () => {
     expect(need.status).toBe("ACTIVE");
   });
 
+  it("bloqueia o detalhe completo e o match por par sem contrato", async () => {
+    const organization = await createOrganization("Detalhe bloqueado");
+    const other = await createOrganization("Contraparte bloqueada");
+    const caller = callerFor(organization);
+    const offer = await db.offer.create({
+      data: {
+        organizationId: organization.id,
+        categoryId,
+        title: "Oferta sem contrato",
+        attributes: { capacity: 100 },
+        status: "ACTIVE",
+      },
+      select: { id: true },
+    });
+    const need = await db.need.create({
+      data: {
+        organizationId: other.id,
+        categoryId,
+        title: "Necessidade sem contrato",
+        attributes: { capacity: 100 },
+        status: "ACTIVE",
+      },
+      select: { id: true },
+    });
+
+    await expect(caller.offer.byId({ id: offer.id })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "CONTRACT_REQUIRED",
+    });
+    await expect(caller.need.byId({ id: need.id })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "CONTRACT_REQUIRED",
+    });
+    await expect(
+      caller.match.byPair({
+        offerId: offer.id,
+        needId: need.id,
+      }),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "CONTRACT_REQUIRED",
+    });
+  });
+
   it("exige confirmação no pedido e só revela contactos com os dois contratos", async () => {
     const buyer = await createOrganization("Comprador");
     const supplier = await createOrganization("Fornecedor");
