@@ -23,6 +23,9 @@ Cloudflare Worker Cron (*/5 min)
 Vercel route (CRON_SECRET)
         │  runWorkerOnce(batch 8)
         ▼
+Cloudflare Worker proxy (EMBEDDING_PROXY_SECRET)
+        │  binding AI
+        ▼
 Cloudflare Workers AI (EmbeddingGemma 2)
         │
         ▼
