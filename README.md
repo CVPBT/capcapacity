@@ -62,6 +62,7 @@ pnpm db:deploy            # aplica migrações (produção/Supabase)
 pnpm db:push              # aplica o schema sem migração (protótipo)
 pnpm db:seed              # catálogo inicial (categorias + atributos)
 pnpm db:seed:mockups      # dados de demonstração (limpa dados de domínio — só em local/demo)
+pnpm db:seed:reputation   # avaliações sintéticas para ver a reputação no market/matching (só em local)
 pnpm db:studio            # explorar dados
 ```
 
