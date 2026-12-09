@@ -562,7 +562,7 @@ export async function requestIntroduction(args: {
   if (wantsOffer === wantsNeed) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "Indica exatamente uma oferta ou uma necessidade.",
+      message: "Indique exatamente uma oferta ou uma necessidade.",
     });
   }
 
@@ -606,7 +606,7 @@ export async function requestIntroduction(args: {
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
       message:
-        "Demasiados pedidos de introdução para esta empresa. Tenta novamente mais tarde.",
+        "Demasiados pedidos de introdução para esta empresa. Tente novamente mais tarde.",
     });
   }
 
@@ -720,7 +720,7 @@ export async function getIntroductionRequestContext(args: {
   if (wantsOffer === wantsNeed) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "Indica exatamente uma oferta ou uma necessidade.",
+      message: "Indique exatamente uma oferta ou uma necessidade.",
     });
   }
 

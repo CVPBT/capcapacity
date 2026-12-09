@@ -79,7 +79,7 @@ function parseProvider(value: string | undefined): EmbeddingProviderKind {
 
   throw new EmbeddingProviderError(
     "UNSUPPORTED",
-    `EMBEDDING_PROVIDER="${value}" não suportado. Usa "local", "mock" ou "cloudflare".`,
+    `EMBEDDING_PROVIDER="${value}" não suportado. Utilize "local", "mock" ou "cloudflare".`,
   );
 }
 

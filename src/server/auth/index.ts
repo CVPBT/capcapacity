@@ -69,7 +69,7 @@ async function releaseOrganizations(userId: string): Promise<void> {
       if (managedDealCount > 0) {
         throw new APIError("CONFLICT", {
           message:
-            "Esta empresa tem negócios geridos e não pode ser eliminada automaticamente. Contacta o suporte.",
+            "Esta empresa tem negócios geridos e não pode ser eliminada automaticamente. Contacte o suporte.",
         });
       }
 
@@ -207,7 +207,7 @@ export const auth = betterAuth({
           if (await userHasOrganization(user.id)) {
             throw new APIError("BAD_REQUEST", {
               message:
-                "Já pertences a uma empresa. Cada utilizador só pode ter uma.",
+                "Já pertence a uma empresa. Cada utilizador só pode ter uma.",
             });
           }
         },

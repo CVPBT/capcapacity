@@ -25,6 +25,10 @@ export type InvitationEmailInput = {
   url: string;
 };
 
+const BRAND_LOGO_URL = "https://www.capcapacity.tech/brand/logo.png";
+const BRAND_SITE_URL = "https://www.capcapacity.tech";
+const SUPPORT_EMAIL = "help@capcapacity.tech";
+
 const htmlEscapes: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -97,13 +101,23 @@ function renderEmail(input: {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
     <title>${escapeHtml(subject)}</title>
   </head>
   <body style="margin:0;padding:24px;background:#f4f8fc;color:#0c1d33;font-family:Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(heading)} — ${escapeHtml(body)}</div>
     <div style="max-width:520px;margin:0 auto;overflow:hidden;background:#ffffff;border:1px solid #d8e4f0;border-radius:12px;">
       <div style="height:4px;background:#0f5fae;"></div>
       <div style="padding:32px;">
-        <p style="margin:0 0 24px;font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#0c1d33;">CapCapacity</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;border-collapse:collapse;">
+          <tr>
+            <td style="padding:0 10px 0 0;vertical-align:middle;">
+              <img src="${BRAND_LOGO_URL}" width="36" height="36" alt="CapCapacity" style="display:block;width:36px;height:36px;border:0;border-radius:8px;" />
+            </td>
+            <td style="vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#0c1d33;">CapCapacity</td>
+          </tr>
+        </table>
         <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#0c1d33;">${escapeHtml(heading)}</h1>
         <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#33475b;">${escapeHtml(greetingText)}</p>
         <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#33475b;">${escapeHtml(body)}</p>
@@ -116,6 +130,14 @@ function renderEmail(input: {
         </p>
         <p style="margin:0;font-size:12px;line-height:1.6;color:#526a80;">${escapeHtml(note)}</p>
         <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#526a80;">— ${escapeHtml(signOff)}</p>
+        <p style="margin:16px 0 0;padding-top:16px;border-top:1px solid #e2ebf4;font-size:12px;line-height:1.6;color:#526a80;">
+          ${
+            locale === "pt"
+              ? `Precisa de ajuda? Escreva para <a href="mailto:${SUPPORT_EMAIL}" style="color:#0f5fae;text-decoration:none;">${SUPPORT_EMAIL}</a>.`
+              : `Need help? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:#0f5fae;text-decoration:none;">${SUPPORT_EMAIL}</a>.`
+          }
+        </p>
+        <p style="margin:8px 0 0;font-size:12px;line-height:1.6;color:#526a80;">CapCapacity · <a href="${BRAND_SITE_URL}" style="color:#0f5fae;text-decoration:none;">capcapacity.tech</a></p>
       </div>
     </div>
   </body>
@@ -147,13 +169,13 @@ export function renderVerificationEmail({
 
   return renderEmail({
     locale,
-    subject: "Confirma o teu email — CapCapacity",
-    heading: "Confirma o teu email",
+    subject: "Confirme o seu email — CapCapacity",
+    heading: "Confirme o seu email",
     greeting: greeting(locale, name),
-    body: "Falta um passo para ativares a tua conta CapCapacity. Confirma que este email te pertence.",
+    body: "Falta um passo para ativar a sua conta CapCapacity. Confirme que este email lhe pertence.",
     cta: "Confirmar email",
-    fallback: "Se o botão não funcionar, copia esta ligação para o navegador:",
-    note: "Se não criaste uma conta na CapCapacity, podes ignorar este email.",
+    fallback: "Se o botão não funcionar, copie esta ligação para o navegador:",
+    note: "Se não criou uma conta na CapCapacity, pode ignorar este email.",
     signOff: "A equipa CapCapacity",
     url,
   });
@@ -185,10 +207,10 @@ export function renderPasswordResetEmail({
     subject: "Redefinir a palavra-passe — CapCapacity",
     heading: "Redefinir a palavra-passe",
     greeting: greeting(locale, name),
-    body: "Pediste uma nova palavra-passe para a tua conta CapCapacity. A ligação é de uso único e expira em breve.",
+    body: "Pediu uma nova palavra-passe para a sua conta CapCapacity. A ligação é de uso único e expira em breve.",
     cta: "Definir nova palavra-passe",
-    fallback: "Se o botão não funcionar, copia esta ligação para o navegador:",
-    note: "Se não pediste esta alteração, podes ignorar este email; a tua palavra-passe mantém-se.",
+    fallback: "Se o botão não funcionar, copie esta ligação para o navegador:",
+    note: "Se não pediu esta alteração, pode ignorar este email; a sua palavra-passe mantém-se.",
     signOff: "A equipa CapCapacity",
     url,
   });
@@ -225,12 +247,12 @@ export function renderInvitationEmail({
   return renderEmail({
     locale,
     subject: `Convite para ${organization} — CapCapacity`,
-    heading: "Tens um convite",
+    heading: "Tem um convite",
     greeting: greeting(locale),
-    body: `${inviter} convidou-te para te juntares a ${organization} na CapCapacity.`,
+    body: `Recebeu um convite de ${inviter} para se juntar a ${organization} na CapCapacity.`,
     cta: "Aceitar convite",
-    fallback: "Se o botão não funcionar, copia esta ligação para o navegador:",
-    note: "Se não esperavas este convite, podes ignorar este email.",
+    fallback: "Se o botão não funcionar, copie esta ligação para o navegador:",
+    note: "Se não esperava este convite, pode ignorar este email.",
     signOff: "A equipa CapCapacity",
     url,
   });

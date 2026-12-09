@@ -31,7 +31,7 @@ const targetListingInput = z
     needId: idSchema.optional(),
   })
   .refine(exactlyOneTarget, {
-    message: "Indica exatamente uma oferta ou uma necessidade.",
+    message: "Indique exatamente uma oferta ou uma necessidade.",
   });
 
 const requestInput = z
@@ -47,7 +47,7 @@ const requestInput = z
     termsVersion: termsVersionSchema.optional(),
   })
   .refine(exactlyOneTarget, {
-    message: "Indica exatamente uma oferta ou uma necessidade.",
+    message: "Indique exatamente uma oferta ou uma necessidade.",
   });
 
 export const introRouter = router({

@@ -87,7 +87,7 @@ const writeRateLimit = t.middleware(({ ctx, type, next }) => {
     if (!ok) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: "Demasiados pedidos. Tenta novamente dentro de instantes.",
+        message: "Demasiados pedidos. Tente novamente dentro de instantes.",
       });
     }
   }

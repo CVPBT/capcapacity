@@ -17,7 +17,7 @@ function resolveConnectionString(): string {
   }
 
   throw new Error(
-    "DATABASE_URL não está definida. Copia `.env.example` para `.env` e configura a ligação.",
+    "DATABASE_URL não está definida. Copie `.env.example` para `.env` e configure a ligação.",
   );
 }
 

@@ -15,7 +15,7 @@ describe("templates de email", () => {
       url,
     });
 
-    expect(email.subject).toContain("Confirma o teu email");
+    expect(email.subject).toContain("Confirme o seu email");
     expect(email.text).toContain("Olá, Ana.");
     expect(email.text).toContain(url);
     expect(email.html).toContain('lang="pt"');
@@ -75,7 +75,7 @@ describe("templates de email", () => {
       url,
     });
 
-    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toContain("<img src=x");
     expect(email.html).toContain("&lt;img");
     expect(email.html).toContain("&quot;alert(1)&quot;");
     expect(email.subject).not.toContain("\n");
@@ -91,6 +91,16 @@ describe("templates de email", () => {
 
     expect(email.subject).not.toMatch(/[\r\n]/);
     expect(email.subject).toContain("ACME Bcc: evil@example.com");
+  });
+
+  it("inclui logo, pré-cabeçalho e contacto de suporte", () => {
+    const email = renderVerificationEmail({ locale: "pt", url });
+
+    expect(email.html).toContain(
+      'src="https://www.capcapacity.tech/brand/logo.png"',
+    );
+    expect(email.html).toContain("help@capcapacity.tech");
+    expect(email.html).toContain("mso-hide:all");
   });
 
   it("gera texto simples e HTML em todos os templates", () => {
