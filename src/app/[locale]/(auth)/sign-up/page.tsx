@@ -1,8 +1,8 @@
-import SignUpFlow from "@/features/auth/components/sign-up-flow";
+import { redirect } from "next/navigation";
 import { redirectIfAuthenticated } from "@/server/auth/redirect-if-authenticated";
 
-// O registo pode receber `next` (ex.: aceitar um convite depois de criar
-// conta); não é uma página estática.
+// O registo passou a ser o primeiro passo do onboarding canónico. Quem já
+// tem sessão segue para `/post-login` (ou para `next`, nos convites).
 export const instant = false;
 
 type Props = {
@@ -16,5 +16,6 @@ export default async function SignUpPage({ params, searchParams }: Props) {
 
   await redirectIfAuthenticated(locale, nextPath);
 
-  return <SignUpFlow next={nextPath} />;
+  const query = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
+  redirect(`/${locale}/onboarding/conta${query}`);
 }

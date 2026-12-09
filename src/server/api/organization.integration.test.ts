@@ -53,7 +53,7 @@ beforeAll(async () => {
       id: organizationId,
       name: "Empresa com País",
       slug: `empresa-com-pais-${randomUUID()}`,
-      metadata: JSON.stringify({ sector: "cnc" }),
+      metadata: JSON.stringify({}),
     },
   });
   await db.member.create({
@@ -81,7 +81,6 @@ describe("perfil da organização", () => {
       city: "Porto",
       region: "PT-13",
       metadata: {
-        sector: "cnc",
         companySize: "51-200",
         country: "PT",
         certifications: ["ISO 9001"],
@@ -91,7 +90,6 @@ describe("perfil da organização", () => {
     const profile = await caller.organization.profile();
 
     expect(profile.metadata).toMatchObject({
-      sector: "cnc",
       companySize: "51-200",
       country: "PT",
       certifications: ["ISO 9001"],
@@ -106,7 +104,6 @@ describe("perfil da organização", () => {
 
     expect(JSON.parse(stored.metadata ?? "{}")).toMatchObject({
       country: "PT",
-      sector: "cnc",
     });
   });
 

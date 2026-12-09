@@ -5,6 +5,10 @@ import { hashPassword } from "better-auth/crypto";
 import { regionForCity } from "../src/features/company/regions";
 import type { Prisma } from "../src/generated/prisma/client";
 import { PrismaClient } from "../src/generated/prisma/client";
+import {
+  NEW_COMPANY_ACCOUNT,
+  seedNewCompanyAccount,
+} from "./new-company-account";
 
 // Seed de demonstração para os mockups do MVP (branch feat/mockups-mvp).
 // Limpa os dados de domínio e recria um cenário cheio e coerente.
@@ -1210,12 +1214,18 @@ async function main() {
     });
   }
 
+  console.log("A criar conta acabada de registar (sem contrato)…");
+  await seedNewCompanyAccount(prisma);
+
   console.log(
     `Cenário criado: ${allCompanies.length} empresas, ${allOffers.length} ofertas, ${allNeeds.length} necessidades.`,
   );
   console.log(`Entrar com ${DEMO_EMAIL} / ${DEMO_PASSWORD} (Oficina Demo)`);
   console.log(
     `Entrar com ${secondEmail} / ${DEMO_PASSWORD} (Metalúrgica do Ave)`,
+  );
+  console.log(
+    `Entrar com ${NEW_COMPANY_ACCOUNT.email} / ${NEW_COMPANY_ACCOUNT.password} (${NEW_COMPANY_ACCOUNT.companyName}, sem contrato)`,
   );
 }
 

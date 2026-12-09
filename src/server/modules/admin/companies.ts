@@ -12,7 +12,6 @@ export const ADMIN_COMPANY_RECENT_INTRODUCTIONS = 10;
  * são lidos; contactos (nome/email/telefone), NIF e CAE nunca saem do serviço.
  */
 export type AdminCompanyMetadata = {
-  sector: string | null;
   companySize: string | null;
   certifications: string[];
 };
@@ -28,7 +27,7 @@ export type AdminCompanyListItem = {
   name: string;
   slug: string;
   createdAt: Date;
-  metadata: Pick<AdminCompanyMetadata, "sector" | "companySize">;
+  metadata: Pick<AdminCompanyMetadata, "companySize">;
   contractStatus: "active" | "not_signed";
   contract: AdminCompanyContractSummary | null;
   memberCount: number;
@@ -90,7 +89,6 @@ export type AdminCompanyDetail = {
 };
 
 const emptyMetadata: AdminCompanyMetadata = {
-  sector: null,
   companySize: null,
   certifications: [],
 };
@@ -130,7 +128,6 @@ function parseMetadata(value: string | null): AdminCompanyMetadata {
     : [];
 
   return {
-    sector: readText(record.sector),
     companySize: readText(record.companySize),
     certifications,
   };
@@ -289,7 +286,6 @@ export async function listAdminCompanies(args: {
         slug: organization.slug,
         createdAt: organization.createdAt,
         metadata: {
-          sector: metadata.sector,
           companySize: metadata.companySize,
         },
         contractStatus: contract ? "active" : "not_signed",

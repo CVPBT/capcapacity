@@ -143,8 +143,7 @@ export default async function AdminCompaniesPage({
                     {item.slug}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {item.metadata.sector ?? t("sectorUnknown")} ·{" "}
-                    {item.metadata.companySize ?? t("sizeUnknown")}
+                    {t("size")}: {item.metadata.companySize ?? t("sizeUnknown")}
                   </p>
                 </div>
 

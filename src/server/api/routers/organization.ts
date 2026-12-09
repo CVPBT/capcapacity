@@ -20,7 +20,6 @@ function parseMetadata(value: string | null): Record<string, unknown> {
 }
 
 const metadataSchema = z.object({
-  sector: z.string().max(80).optional(),
   companySize: z.string().max(40).optional(),
   country: z
     .string()

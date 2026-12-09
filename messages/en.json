@@ -119,6 +119,8 @@
     "stepAccount": "Account",
     "stepCompany": "Company",
     "stepGoal": "First step",
+    "onboardingEyebrow": "Getting started",
+    "stepsLabel": "Setup steps",
     "accountTitle": "Create your account",
     "accountSubtitle": "Start by identifying yourself. It takes less than a minute.",
     "continue": "Continue",
@@ -128,24 +130,38 @@
     "passwordHint": "At least 8 characters.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
+    "accountSummaryTitle": "Your account is ready",
+    "accountSummarySubtitle": "Your account already exists. Review your details or continue.",
+    "accountEdit": "Edit in Account",
+    "accountContinueCompany": "Continue to company",
+    "accountContinueGoal": "Continue to goal",
+    "accountVerified": "Email verified",
+    "accountUnverified": "Email not verified",
+    "accountCompanyReady": "Company {name} is ready.",
     "companyTitle": "Your company",
     "companySubtitle": "These details help generate better matches.",
+    "companyEditSubtitle": "You can adjust the company details before continuing.",
     "companyName": "Company name",
     "companyNamePlaceholder": "e.g. Metalúrgica do Ave",
-    "sector": "Sector",
-    "sectorPlaceholder": "Choose a sector",
-    "sectorCnc": "CNC production",
-    "sectorStorage": "Storage",
-    "sectorEquipment": "Equipment",
-    "sectorOther": "Other",
-    "sectorPrefix": "Sector",
+    "companySize": "Number of employees",
+    "companySizePlaceholder": "Select the number of employees",
+    "sizeMicro": "1–10",
+    "sizeSmall": "11–50",
+    "sizeMedium": "51–200",
+    "sizeLarge": "201–500",
+    "sizeEnterprise": "500+",
     "location": "Location",
     "locationPlaceholder": "Choose a location",
     "website": "Website",
     "websitePlaceholder": "https://...",
+    "companyDescription": "Description",
+    "companyDescriptionPlaceholder": "What the company does, installed capacity and areas of expertise.",
+    "companyDescriptionHint": "Optional. Helps other companies understand whether there is a fit.",
     "createCompany": "Create company",
     "creatingCompany": "Creating company…",
-    "companyError": "Could not create the company. Try again.",
+    "companySave": "Save and continue",
+    "companySaving": "Saving…",
+    "companyError": "Could not save the company. Try again.",
     "companyPrivacy": "These details are only used to improve your matches.",
     "back": "Back",
     "goalTitle": "Where do you want to start?",
@@ -157,9 +173,13 @@
     "goalCompanyTitle": "Manage your company",
     "goalCompanyBody": "Open the dashboard, invite colleagues and complete your company profile.",
     "goalNote": "You can change your mind later.",
+    "goalCompanyReady": "Company {name} is ready.",
+    "goalBack": "Back to company",
+    "goalSkip": "Skip for now",
     "verifyTitle": "Confirm your email",
     "verifySubtitle": "We sent a confirmation link to {email}. Open it to activate your account.",
     "verifyHint": "Didn't get it? Check your spam folder or request a new link.",
+    "verifyUseAnother": "Use another email",
     "verifyResend": "Resend link",
     "verifyResending": "Sending…",
     "verifySent": "Link sent again. Check your inbox.",
@@ -546,7 +566,6 @@
     "city": "City",
     "country": "Country",
     "countryUnknown": "Not specified",
-    "sector": "Sector",
     "size": "Size",
     "blindCompanyLabel": "Company not identified",
     "blindCompanyBody": "The company identity is only revealed after both companies accept an introduction."
@@ -753,7 +772,7 @@
     "gate": {
       "badge": "Contract required",
       "title": "Sign the contract to unlock",
-      "body": "Matches and full opportunities become available after your company signs the platform contract.",
+      "body": "Matches and full opportunities become available after your company signs the Intermediation Agreement.",
       "unlocksTitle": "What it unlocks",
       "unlockMatches": "Matches with other companies",
       "unlockDetails": "Full opportunity details",
@@ -763,27 +782,27 @@
     },
     "page": {
       "title": "Company contract",
-      "subtitle": "Your company signs the platform contract once. After that, matches, full opportunity details and creating offers and needs become available.",
+      "subtitle": "Your company signs the Intermediation Agreement once. After that, matches, full opportunity details and the ability to create offers and needs become available.",
       "activeBadge": "Active",
       "inactiveBadge": "Not signed",
-      "termsVersion": "Terms version: {version}",
+      "termsVersion": "Agreement version: {version}",
       "statusTitle": "Contract status",
-      "activeBody": "Your company has an active contract. You can access matches, see full opportunity details and create offers and needs.",
-      "inactiveBody": "Your company has not signed the platform contract yet. The signature is recorded once and unlocks matches, full opportunity details and creating offers and needs.",
+      "activeBody": "Your company has an active Intermediation Agreement. You can access matches, view full opportunity details and create offers and needs.",
+      "inactiveBody": "Your company has not signed the Intermediation Agreement yet. You sign it once, and it unlocks matches, full opportunity details and the ability to create offers and needs.",
       "signedOnLabel": "Signature date",
       "signedOn": "Signed on {date}",
       "signedByLabel": "Signed by",
       "readOnlyTitle": "Only owners and admins can sign",
       "readOnlyBody": "Ask an owner or admin of your company to sign the contract. Once signed, access is available to the whole company.",
       "form": {
-        "checkbox": "I have read and accept on behalf of the company",
+        "checkbox": "I have read and accept the CapCapacity Intermediation Agreement on behalf of the company.",
         "submit": "Sign contract",
         "pending": "Signing…",
         "errors": {
           "acknowledgementRequired": "Confirm that you have read and accept the contract to continue.",
           "forbidden": "Your role does not allow signing the contract.",
           "unauthorized": "Your session expired. Sign in again.",
-          "versionMismatch": "The terms version changed. Refresh the page and try again.",
+          "versionMismatch": "The agreement version has changed. Refresh the page and try again.",
           "unknown": "The contract could not be signed. Try again."
         }
       }
@@ -824,9 +843,6 @@
       "body": "{count, plural, one {You have # contact awaiting a rating.} other {You have # contacts awaiting a rating.}}",
       "popupCta": "Review now",
       "dismiss": "Dismiss"
-    },
-    "notices": {
-      "submitted": "Feedback sent. Thank you for sharing."
     },
     "company": {
       "title": "Reputation",
@@ -1001,6 +1017,9 @@
       "contactUnavailableTitle": "Contacts not available",
       "contactUnavailableBody": "The other company has not published contact details. Continue the conversation through the platform.",
       "listingUnavailable": "Listing no longer available",
+      "yourListing": "Your listing",
+      "counterpartListing": "Their listing",
+      "proposalHidden": "Proposal hidden",
       "messageHiddenBody": "The message is withheld until the request is accepted.",
       "accept": "Accept",
       "acceptLabel": "Accept contact request from {organization}",
@@ -1248,7 +1267,6 @@
       "companyLabel": "Company",
       "companyLabelCnc": "CNC production company",
       "country": "Country",
-      "sector": "Sector",
       "size": "Size",
       "certifications": "Certifications",
       "memberSince": "On the platform since {date}",
@@ -1258,386 +1276,221 @@
   },
   "ManagedDealsTerms": {
     "meta": {
-      "title": "Managed deals terms",
-      "description": "The platform contract for market access, interest messages, contact reveal, commission and anonymous feedback in CapCapacity managed deals."
+      "title": "Intermediation Agreement",
+      "description": "The agreement between CapCapacity and the Member Company governing access to matches, opportunity details and contacts, and the commission due on each Deal."
     },
     "page": {
-      "eyebrow": "Managed deals",
-      "title": "Managed deals terms",
-      "description": "The platform contract that governs access to the market, interest messages between companies, contact reveal, commission and feedback. The companies negotiate and perform their deals directly.",
-      "updatedLabel": "Last updated",
-      "updatedDate": "8 December 2026",
+      "eyebrow": "Platform agreement",
+      "title": "Intermediation Agreement",
+      "description": "The agreement governing your company's access to CapCapacity's intermediation features and the platform's remuneration terms.",
+      "updatedLabel": "Updated",
+      "updatedDate": "December 2026",
       "versionLabel": "Version",
-      "draftBadge": "Draft for legal review",
+      "currentBadge": "Current version",
       "print": "Print or save as PDF",
-      "fullTermsLink": "Read the full managed-deals terms",
-      "tocTitle": "On this page",
-      "tocAriaLabel": "Sections of the managed deals terms",
-      "anchorLabel": "Link to section: {title}"
+      "fullTermsLink": "Read the full intermediation agreement",
+      "tocTitle": "Clauses",
+      "tocAriaLabel": "Intermediation agreement clauses",
+      "anchorLabel": "Link to clause: {title}",
+      "acceptanceCta": "Go to company agreement"
     },
-    "draft": {
-      "title": "This is a draft, not final legal advice",
-      "body": "This page describes the simplified Phase 1 model for managed deals. It is a product and contract draft, not legal advice, and it must be reviewed by a qualified lawyer before it is used as a binding contract. If the final terms change, the version accepted on the platform at the time of signature is the version that applies to that company."
+    "summary": {
+      "title": "At a glance",
+      "items": [
+        {
+          "value": "5%",
+          "label": "Commission",
+          "body": "of the Deal Value, excluding VAT."
+        },
+        {
+          "value": "45 days",
+          "label": "Report",
+          "body": "the conclusion and value of the Deal."
+        },
+        {
+          "value": "15 days",
+          "label": "Confirm",
+          "body": "the information reported by the counterparty."
+        },
+        {
+          "value": "30 days",
+          "label": "Pay",
+          "body": "the commission after confirmation."
+        }
+      ]
+    },
+    "recitals": {
+      "title": "Recitals",
+      "items": [
+        "CapCapacity operates a digital platform that connects companies with available production capacity to companies that need it.",
+        "The Member Company has registered on the Platform and wishes to access the details and contacts of Matching opportunities.",
+        "Access to these features depends on prior acceptance of this agreement."
+      ],
+      "closing": "The parties therefore enter into this Intermediation Agreement, which is governed by the following clauses."
     },
     "sections": {
-      "role": {
-        "title": "What CapCapacity is",
-        "paragraphs": [
-          "CapCapacity is a B2B platform that helps companies present industrial capacity and find counterparties. In managed deals it provides the market, the matches area, interest messages and the recorded introduction that reveals contacts once the other company accepts.",
-          "The market can be browsed before a company signs the platform contract, but only public summaries are shown and full opportunity details are withheld. After the owner or an administrator signs the current version of the contract on behalf of the company, the company can access the matches page, see complete opportunity details and create offers and needs.",
-          "CapCapacity acts as a facilitator. It is not a party to the commercial agreement between the companies, does not buy or sell the goods or services, does not negotiate or perform the deal and does not process payments. It is not an agent, distributor, manufacturer or employer of either company.",
-          "CapCapacity does not guarantee that a company will perform, that a product or service will meet the agreed quality, that a buyer will pay or that a deal will be completed. Each company is responsible for its own agreement, its due diligence, its compliance and its taxes."
+      "parties": {
+        "title": "Clause 1 — Parties and definitions",
+        "shortTitle": "Parties and definitions",
+        "intro": "This Intermediation Agreement is entered into between:",
+        "parties": [
+          "CapCapacity, hereinafter “CapCapacity”;",
+          "Member Company — the company registered on the platform that accepts this agreement, identified by the details in its company profile (name, tax number and registered office)."
         ],
-        "callout": "In short: CapCapacity introduces the companies; the companies own the deal."
-      },
-      "definitions": {
-        "title": "Definitions",
-        "intro": "In these terms:",
-        "items": [
+        "definitionsIntro": "For the purposes of this agreement:",
+        "definitions": [
           {
-            "term": "Platform contract",
-            "definition": "These terms. A versioned contract between CapCapacity and an organization, signed once by an owner or administrator on the organization's behalf. The acceptance is recorded with the user, organization, date and version. A new version may require a new acceptance."
+            "term": "Platform",
+            "definition": "the CapCapacity website that connects companies with available production capacity to companies that need it."
           },
           {
-            "term": "Organization",
-            "definition": "A company account on CapCapacity. References to a company or party include the organization and its authorized members."
+            "term": "Matching",
+            "definition": "the correspondence identified by the Platform between an offer of capacity and a production need."
           },
           {
-            "term": "Market",
-            "definition": "The CapCapacity area where offers and needs are published. It can be browsed before the platform contract is signed, but only public summaries are shown."
+            "term": "Requiring Company",
+            "definition": "the company seeking production capacity."
           },
           {
-            "term": "Opportunity",
-            "definition": "An offer, a need or a match presented on the platform that may lead to a commercial deal between companies."
-          },
-          {
-            "term": "Public summary",
-            "definition": "The limited information shown about an opportunity before the platform contract is signed. It is enough to assess relevance, but it omits full details and contact data. The remaining data is redacted on the server and is not sent to the browser."
-          },
-          {
-            "term": "Interest message",
-            "definition": "A message sent through the platform by one company to another about an opportunity, expressing interest in exploring a deal. Sending it does not reveal contacts or create a commission obligation."
-          },
-          {
-            "term": "Introduction",
-            "definition": "The record created when the recipient accepts an interest message. Acceptance reveals the professional contacts of both organizations to each other and starts the 12-month non-circumvention period. It is not a deal and does not oblige either company to negotiate or close."
+            "term": "Supplying Company",
+            "definition": "the company providing production capacity."
           },
           {
             "term": "Deal",
-            "definition": "The commercial agreement that the companies negotiate, sign and perform directly with each other for the introduced opportunity, with its own scope, price, deadlines and conditions. CapCapacity is not a party to it."
+            "definition": "the agreement entered into directly between the Requiring Company and the Supplying Company following a Matching."
           },
           {
-            "term": "Deal value",
-            "definition": "The total amount agreed between the companies for the deal, excluding taxes, as reported to CapCapacity for the calculation of commission."
-          },
-          {
-            "term": "Commission",
-            "definition": "The fee CapCapacity charges for the introduction service: 5% of the deal value, subject to a €250 minimum, a €5,000 maximum and the rule that it never exceeds the deal value. It is invoiced manually when the companies report a closed deal."
-          },
-          {
-            "term": "Non-circumvention",
-            "definition": "The obligation to pay commission when the companies transact the introduced opportunity outside the platform during the 12-month period that starts on the introduction acceptance date."
-          },
-          {
-            "term": "Feedback (review)",
-            "definition": "Anonymous quantitative feedback about an organization, submitted after an accepted introduction and verified through that introduction. Each organization may submit one per opportunity. Public reputation is shown only as an aggregate after a minimum number of reviews."
-          },
-          {
-            "term": "Platform",
-            "definition": "The CapCapacity application, including the market, matches, interest messages, feedback, records and administrative tools. The platform does not process payments or execute deals."
+            "term": "Deal Value",
+            "definition": "the total amount agreed between the two companies for the service in question, excluding VAT."
           }
         ]
       },
-      "introductions": {
-        "title": "How interest messages and introductions work",
-        "intro": "Access to full opportunity details and to the matches area requires a signed platform contract. The introduction itself follows this sequence:",
-        "steps": [
-          {
-            "title": "Sign the contract",
-            "body": "An owner or administrator signs the current version of the platform contract once, on behalf of the company. The acceptance is recorded with the user, organization, date and version. The company can then access the matches page, see complete opportunity details and create offers and needs."
-          },
-          {
-            "title": "Send interest",
-            "body": "The company finds an opportunity and sends an interest message to the other organization. The message expresses interest in exploring a deal; professional contacts remain hidden."
-          },
-          {
-            "title": "Accept or reject",
-            "body": "The recipient reviews the opportunity and the message and accepts or rejects it. The platform does not negotiate on either side."
-          },
-          {
-            "title": "Reveal contacts",
-            "body": "If the recipient accepts, the platform records the introduction and reveals the professional contacts of both organizations. The acceptance date starts the 12-month non-circumvention period. If the recipient does not accept, no contacts are revealed and no commission is due for that request."
-          },
-          {
-            "title": "Deal directly",
-            "body": "The companies negotiate, sign and perform their agreement outside the platform. If they close a deal for the introduced opportunity, they must report it to CapCapacity so that commission can be invoiced."
-          }
-        ],
-        "note": "Neither an interest message nor an accepted introduction obliges either company to negotiate or close a deal. Commission is due only if a deal for the introduced opportunity is closed. The non-circumvention obligation protects that opportunity for 12 months from the introduction acceptance date."
+      "object": {
+        "title": "Clause 2 — Purpose",
+        "shortTitle": "Purpose",
+        "items": [
+          "This agreement governs the Member Company's access to the Platform's intermediation features and CapCapacity's remuneration terms.",
+          "Upon acceptance, the Member Company gains access to the details and contacts of Matching opportunities and may send proposals to other companies.",
+          "CapCapacity merely brings companies together. It does not carry out production, is not a party to the Deal, does not negotiate on behalf of any company and does not manage payments between them.",
+          "The terms of the Deal (price, deadlines, quality, delivery and warranties) are agreed exclusively between the Requiring Company and the Supplying Company."
+        ]
       },
-      "responsibilities": {
-        "title": "What the companies define and what the platform defines",
-        "intro": "The companies own the commercial relationship; CapCapacity provides the introduction process:",
-        "companiesTitle": "The companies define",
-        "companies": [
-          "Scope, specifications, quantities and technical requirements.",
-          "Price, currency, taxes and the payment schedule between them.",
-          "Deadlines, delivery location and delivery conditions.",
-          "Acceptance criteria, quality standards and the evidence required.",
-          "The contract, proposals, purchase orders, drawings, certificates and invoices.",
-          "Warranties, liability between them, insurance, permits and regulatory compliance.",
-          "Reporting a closed deal to CapCapacity and paying the commission invoice."
-        ],
-        "platformTitle": "CapCapacity defines",
-        "platform": [
-          "Signing and versioning of the platform contract, and access to matches after signature.",
-          "Public summaries, redaction of opportunity data and the contact-reveal process.",
-          "Interest messages, introduction records and the related audit trail.",
-          "Commission calculation, limits and manual invoicing.",
-          "The non-circumvention period and the deal-reporting process.",
-          "Anonymous feedback rules, moderation and aggregate publication thresholds.",
-          "Data protection and access controls."
-        ],
-        "note": "CapCapacity records process events and commission but does not negotiate, approve or guarantee the technical or commercial content. It does not process payments."
+      "liability": {
+        "title": "Clause 3 — Liability and disputes",
+        "shortTitle": "Liability and disputes",
+        "items": [
+          "CapCapacity is not liable for any disputes, litigation, breaches or damages arising from the Deal between the Requiring Company and the Supplying Company.",
+          "Any conflict regarding performance of the Deal is resolved directly between the two companies.",
+          "CapCapacity does not guarantee that any Deal will be entered into or the quality of the work performed.",
+          "Each Member Company is responsible for the accuracy and updating of the information it publishes on the Platform, including capacity, equipment, skills and availability."
+        ]
       },
       "commission": {
-        "title": "Commission",
-        "paragraphs": [
-          "Commission is due to CapCapacity when a deal is closed for an opportunity introduced through the platform. In Phase 1 the rate is 5% of the deal value.",
-          "The commission is calculated on the total value the companies report for the deal, excluding taxes, and is subject to a €250 minimum and a €5,000 maximum. It is never more than the deal value. CapCapacity issues the invoice manually after the companies report the closed deal and may ask for the information needed to confirm the value."
-        ],
-        "parameters": [
-          {
-            "label": "Default rate",
-            "value": "5% of the deal value."
-          },
-          {
-            "label": "Deal value",
-            "value": "Total amount agreed between the companies, excluding taxes."
-          },
-          {
-            "label": "Minimum",
-            "value": "€250 per deal."
-          },
-          {
-            "label": "Maximum",
-            "value": "€5,000 per deal."
-          },
-          {
-            "label": "Cap",
-            "value": "Never more than the deal value."
-          },
-          {
-            "label": "When invoiced",
-            "value": "After the companies report the closed deal; issued manually by CapCapacity."
-          },
-          {
-            "label": "Payment",
-            "value": "Settled against the invoice, outside the platform."
-          }
-        ],
-        "calculationTitle": "How the limits apply",
-        "calculation": "The commission is 5% of the total deal value, with a €250 minimum and a €5,000 maximum, and it never exceeds the deal value. The deal value is the amount the companies agree for the deal, excluding taxes, as reported to CapCapacity. CapCapacity confirms the value before issuing the invoice.",
-        "exampleTitle": "Example",
-        "example": "On a €10,000 deal, 5% is €500, so the commission is €500. On a €2,000 deal, 5% is €100, but the €250 minimum applies, so the commission is €250. On a €200,000 deal, 5% is €10,000, but the €5,000 maximum applies, so the commission is €5,000. On a €100 deal, the minimum would exceed the deal value, so the commission is capped at €100.",
-        "note": "Commission is not a tax and does not include VAT. VAT is added where legally required. The commission is independent of the price the companies agree between themselves. The platform does not deduct commission from any payment; the invoice is settled separately."
-      },
-      "payments": {
-        "title": "Payments and invoicing",
-        "intro": "Phase 1 does not process payments. The companies agree and settle payments directly between themselves, outside the platform. CapCapacity only invoices its commission.",
-        "steps": [
-          {
-            "title": "Agree directly",
-            "body": "The companies define the price, currency, payment schedule and invoicing terms in their own contract. CapCapacity is not a party to that contract."
-          },
-          {
-            "title": "Pay directly",
-            "body": "The buyer pays the supplier through the route the companies choose. The platform does not receive, hold or route funds and does not verify payments."
-          },
-          {
-            "title": "Report the closed deal",
-            "body": "When the companies close a deal for the introduced opportunity, they must notify CapCapacity and provide the information needed to calculate commission, including the deal value."
-          },
-          {
-            "title": "Receive the commission invoice",
-            "body": "CapCapacity issues the commission invoice manually after confirming the reported deal. The invoice is paid by the stated due date, outside the platform."
-          }
-        ],
-        "note": "The platform does not process payments, hold funds or act as a payment intermediary in Phase 1. Payment terms, invoices, taxes, refunds and chargebacks are handled directly between the companies. Commission is invoiced separately by CapCapacity."
-      },
-      "nonCircumvention": {
-        "title": "Non-circumvention",
-        "paragraphs": [
-          "The non-circumvention obligation protects the opportunity that CapCapacity introduced. It applies for 12 months from the date the introduction is accepted, which is the date contacts are revealed.",
-          "If the companies transact that opportunity during the period, commission is due even if the deal is signed, invoiced or paid outside the platform."
-        ],
+        "title": "Clause 4 — Commission",
+        "shortTitle": "Commission",
         "items": [
-          {
-            "term": "Defined opportunity",
-            "definition": "The pair of organizations, the listing or listings that supported the interest message, and the introduction acceptance date, as recorded on the platform."
-          },
-          {
-            "term": "Duration",
-            "definition": "12 months from the introduction acceptance date."
-          },
-          {
-            "term": "Scope",
-            "definition": "Deals for the same scope, or a substantially similar scope, between the same organizations. It does not apply to opportunities unrelated to the introduction."
-          },
-          {
-            "term": "Reporting",
-            "definition": "The companies must inform CapCapacity as soon as they sign or start performing a deal for the introduced opportunity outside the platform, and provide the information needed to calculate commission."
-          },
-          {
-            "term": "Audit",
-            "definition": "With reasonable notice, CapCapacity may request purchase orders, invoices, payment proof or other documents needed to confirm the deal value."
-          },
-          {
-            "term": "Consequences",
-            "definition": "The missing commission remains due, with late-payment interest where allowed by law. CapCapacity may also suspend the account, remove priority or visibility, and refuse new interest messages or introductions until the situation is resolved."
-          }
+          "Whenever a Matching results in a Deal, CapCapacity is entitled to a commission of 5% of the Deal Value.",
+          "The commission is paid by the Requiring Company, which pays the Deal Value to the Supplying Company and the commission to CapCapacity.",
+          "The commission is due even if the Deal is entered into outside the Platform, provided it results from a contact obtained through it.",
+          "CapCapacity invoices the commission to the Requiring Company after the confirmation provided for in Clause 6. VAT at the statutory rate is added to the commission."
         ],
-        "note": "The clause is a safety net, not a ban on working together. Reporting the closed deal is the simplest way to comply."
+        "highlight": {
+          "value": "5%",
+          "label": "of the Deal Value",
+          "body": "The commission is paid by the Requiring Company. VAT at the statutory rate is added."
+        }
       },
-      "reviews": {
-        "title": "Feedback and reputation",
-        "paragraphs": [
-          "After an introduction is accepted for an opportunity, either company may leave anonymous quantitative feedback about the other. Feedback is available only when an accepted introduction links the two organizations, and each organization may submit one review per opportunity.",
-          "Public reputation is shown only as an aggregate. An aggregate is published once an organization has received at least three reviews; below that threshold, no public score is shown. Reviews help other companies choose partners but are not a guarantee."
-        ],
+      "discount": {
+        "title": "Clause 5 — Review discount",
+        "shortTitle": "Review discount",
         "items": [
-          {
-            "term": "When",
-            "definition": "After the introduction is accepted. The platform may send reminders while feedback is open."
-          },
-          {
-            "term": "Who",
-            "definition": "One review per organization per opportunity, submitted by an authorized member."
-          },
-          {
-            "term": "Content",
-            "definition": "Quantitative ratings on criteria defined on the platform. Public reviews do not include free text."
-          },
-          {
-            "term": "Verification",
-            "definition": "The platform verifies that an introduction was accepted between the organizations and keeps that link internally."
-          },
-          {
-            "term": "Anonymity",
-            "definition": "Public feedback does not identify the author organization or member. Only aggregate results are published."
-          },
-          {
-            "term": "Private comment",
-            "definition": "An optional private comment may be sent to moderation. It is not published."
-          },
-          {
-            "term": "Moderation",
-            "definition": "Feedback that is unlawful, abusive, manipulated or unrelated to the transaction may be hidden or removed. Aggregates are recalculated when needed."
-          }
+          "Once the Deal is completed, each company may review the other on the Platform.",
+          "The company that submits its review receives a discount of 0.5 percentage points on the commission for its next Deal made through CapCapacity, which therefore drops from 5% to 4.5%.",
+          "As the commission is paid by the Requiring Company, the discount only applies if, in that next Deal, the company is the Requiring Company.",
+          "The discount applies once only and may not be accumulated or converted into money."
         ],
-        "note": "Feedback reflects the author's experience of a transaction, not a guarantee by CapCapacity. Companies should do their own due diligence before contracting."
+        "highlight": {
+          "value": "4.5%",
+          "label": "on the next Deal",
+          "body": "A 0.5 percentage point discount, applied once, to the commission of the company that submits a review."
+        }
       },
-      "disputes": {
-        "title": "Disputes and complaints",
-        "paragraphs": [
-          "Because the companies contract and pay each other directly, disputes about scope, quality, delivery, payment or performance are resolved between them. CapCapacity is not a party and does not decide the outcome.",
-          "CapCapacity can receive complaints about the use of the platform, an introduction, feedback or a commission invoice. It may request evidence and facilitate communication, but it does not act as a court, arbitrator or expert."
-        ],
+      "payment": {
+        "title": "Clause 6 — Reporting, confirmation and payment",
+        "shortTitle": "Reporting and payment",
         "items": [
-          {
-            "term": "Between companies",
-            "definition": "The companies should rely on their contract, invoices, delivery evidence and payment records. They remain responsible for the legal route between them."
-          },
-          {
-            "term": "Platform conduct",
-            "definition": "Misuse of the platform, abusive messages or manipulated feedback can be reported to support for review and moderation."
-          },
-          {
-            "term": "Commission",
-            "definition": "If the reported deal value or a commission invoice is disputed, the company should provide the documents needed to confirm the value. CapCapacity may correct the invoice."
-          },
-          {
-            "term": "No recovery",
-            "definition": "The platform does not hold funds and cannot refund, recover or block payments between companies."
-          }
+          "The Requiring Company must report the conclusion of the Deal and its value to CapCapacity through the Platform within 45 days of the date on which the Deal was entered into.",
+          "The Supplying Company must confirm or correct the reported information within 15 days of notification of that report.",
+          "The commission must be paid within 30 days of the date on which both companies have confirmed the data.",
+          "If the information reported by the two companies does not match, CapCapacity may request documents proving the Deal Value before issuing the invoice."
         ],
-        "note": "If direct resolution fails, the companies remain responsible for the legal route between them."
+        "table": {
+          "columns": ["Step", "Who", "Deadline", "Starts from"],
+          "rows": [
+            [
+              "Report the Deal and its value",
+              "Requiring Company",
+              "45 days",
+              "Conclusion of the Deal"
+            ],
+            [
+              "Confirm the information",
+              "Supplying Company",
+              "15 days",
+              "Notification of the report"
+            ],
+            [
+              "Pay the commission",
+              "Requiring Company",
+              "30 days",
+              "Confirmation by both companies"
+            ]
+          ]
+        }
       },
-      "data": {
-        "title": "Data, privacy and retention",
-        "paragraphs": [
-          "The platform records the organization's acceptance of the platform contract, including the user, organization, date, time and version. It also keeps an audit trail of interest messages, introduction acceptances and feedback.",
-          "Access to these records is limited to the parties involved, their authorized members and platform administrators who need it to operate the service. Contact details are revealed only after an interest message is accepted. Before that, the platform redacts sensitive data on the server and does not send it to the browser."
-        ],
+      "breach": {
+        "title": "Clause 7 — Non-compliance",
+        "shortTitle": "Non-compliance",
         "items": [
-          {
-            "term": "Contract acceptance",
-            "definition": "The user, organization, date, time and version of the accepted platform contract, plus the acceptance event."
-          },
-          {
-            "term": "Contacts",
-            "definition": "The name, email and phone of the organization's contact are shown only after the recipient accepts the interest message. They are not included in public summaries, listings, search results or events."
-          },
-          {
-            "term": "Audit trail",
-            "definition": "The platform records who did what and when for interest messages, acceptances and feedback. Events do not store the contact values themselves."
-          },
-          {
-            "term": "Retention",
-            "definition": "Contract acceptance records, commission and invoicing records, and the audit trail are kept during the relationship and afterwards for as long as needed to comply with tax, accounting, audit and legal-defense obligations."
-          },
-          {
-            "term": "Account deletion",
-            "definition": "Deleting an account does not erase records that CapCapacity must keep by law or to prove commission. Where possible, personal data is minimized or anonymized."
-          },
-          {
-            "term": "Rights",
-            "definition": "Companies and their members can request access, correction or deletion of personal data, subject to legal retention obligations, by contacting the privacy address below."
-          }
-        ],
-        "note": "The public privacy policy explains the general data-protection rules. These terms describe how data is used in managed deals."
-      },
-      "limitations": {
-        "title": "Limitations and liability",
-        "paragraphs": [
-          "CapCapacity provides the market, the introduction process and a record of acceptances and feedback. It does not provide legal, tax, technical or financial advice and does not verify the quality, legality or suitability of what the companies agree.",
-          "CapCapacity does not guarantee payment, performance, delivery, solvency, permits, insurance, the accuracy of listings or the outcome of a deal or dispute. Each company must do its own due diligence and keep its own insurance, licences and tax compliance."
-        ],
-        "items": [
-          {
-            "term": "No guarantee",
-            "definition": "The platform does not guarantee that a company will perform, that a payment will be made or that a deal will be profitable or completed."
-          },
-          {
-            "term": "Responsibility",
-            "definition": "Each company is responsible for its agreement, its products or services, its taxes, its compliance and its obligations to the other company."
-          },
-          {
-            "term": "Phase 1 limits",
-            "definition": "Commission invoicing, feedback moderation and support are manual and depend on people. Features may change or be paused, and public aggregates are only shown after the minimum number of reviews."
-          },
-          {
-            "term": "Liability",
-            "definition": "To the extent permitted by law, CapCapacity's liability is limited to the commission actually paid for the deal concerned. Nothing in these terms excludes liability that cannot be excluded by law."
-          },
-          {
-            "term": "Legal review",
-            "definition": "These terms are a draft and do not replace advice from a lawyer. The binding version will be published after legal review."
-          }
+          "If the deadlines in Clause 6 are not met, CapCapacity may suspend the defaulting company's access to the intermediation features until the situation is regularised.",
+          "Late payment of the commission may give rise to default interest at the statutory rate."
         ]
       },
-      "contact": {
-        "title": "Questions and notices",
-        "body": "Questions about these terms, a platform contract acceptance, an introduced opportunity or a commission invoice can be sent to the support address. Legal notices should identify the organization, the relevant introduction and, where applicable, the deal.",
-        "supportLabel": "Support",
-        "supportEmail": "apoio@capcapacity.tech",
-        "privacyLabel": "Privacy",
-        "privacyEmail": "privacidade@capcapacity.tech"
+      "data": {
+        "title": "Clause 8 — Data and confidentiality",
+        "shortTitle": "Data and confidentiality",
+        "items": [
+          "Contacts and details obtained through the Platform may only be used to assess and enter into Deals.",
+          "CapCapacity processes company data in accordance with the General Data Protection Regulation (GDPR) and applicable legislation."
+        ]
+      },
+      "duration": {
+        "title": "Clause 9 — Term and amendments",
+        "shortTitle": "Term and amendments",
+        "items": [
+          "The agreement takes effect upon acceptance and remains in force for an indefinite period.",
+          "The Member Company may terminate it at any time, while remaining liable for commissions on Deals already entered into.",
+          "CapCapacity may amend these terms by giving companies 30 days' notice. Amendments do not apply to Deals already entered into."
+        ]
+      },
+      "law": {
+        "title": "Clause 10 — Governing law and jurisdiction",
+        "shortTitle": "Governing law",
+        "paragraphs": [
+          "This agreement is governed by Portuguese law. The courts of Lisbon have jurisdiction over any dispute between CapCapacity and the Member Company."
+        ]
+      },
+      "acceptance": {
+        "title": "Acceptance declaration",
+        "shortTitle": "Acceptance declaration",
+        "paragraphs": [
+          "By ticking the box below and clicking “Accept and continue”, the Member Company declares that it has read, understood and fully accepts this agreement. Acceptance is recorded electronically, with the date, time and user who accepted it."
+        ],
+        "checkbox": "I have read and accept the CapCapacity Intermediation Agreement on behalf of the company indicated in my profile."
       }
     },
     "footer": {
-      "versionNote": "This page describes version {version} of the platform contract. The version accepted by a company when it signs is the version that applies to that company until a new version is accepted.",
-      "draftNote": "Draft subject to legal review — not final legal advice.",
+      "versionNote": "Version {version} of the Intermediation Agreement. The accepted version is associated with the company together with the date, time and user who accepted it.",
       "backToTop": "Back to top"
     }
   },
@@ -2099,8 +1952,7 @@
       "search": "Search",
       "clearSearch": "Clear",
       "empty": "No companies match this search.",
-      "sectorUnknown": "No sector",
-      "sizeUnknown": "No size",
+      "sizeUnknown": "No employees",
       "contractActive": "Contract active",
       "contractMissing": "No contract",
       "contractVersion": "Version {version}",
@@ -2120,8 +1972,7 @@
       "backToList": "Back to companies",
       "profileTitle": "Profile",
       "website": "Website",
-      "sector": "Sector",
-      "size": "Size",
+      "size": "Employees",
       "certifications": "Certifications",
       "notProvided": "Not provided",
       "contractsTitle": "Contracts",

@@ -34,8 +34,15 @@ export type {
   EmailProvider,
 } from "./types";
 
+// Respostas aos emails transacionais vão para o suporte, não para o
+// `no-reply@` (que ninguém lê).
+const DEFAULT_REPLY_TO = "help@capcapacity.tech";
+
 // Ponto único de envio. Nunca lança: uma falha do fornecedor não pode
 // interromper o registo, a recuperação ou o convite.
 export async function sendEmail(message: EmailMessage): Promise<void> {
-  await createEmailSender(getEmailConfig())(message);
+  await createEmailSender(getEmailConfig())({
+    replyTo: DEFAULT_REPLY_TO,
+    ...message,
+  });
 }

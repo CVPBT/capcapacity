@@ -12,7 +12,6 @@ const DEFAULT_PUBLIC_SITE_URL = "http://localhost:3001";
 const PROTECTED_SEGMENTS = [
   "app",
   "account",
-  "onboarding",
   "team",
   "company",
   "market",

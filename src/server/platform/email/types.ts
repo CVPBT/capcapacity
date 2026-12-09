@@ -5,6 +5,8 @@ export type EmailMessage = {
   subject: string;
   text: string;
   html?: string;
+  /** Endereço para onde vão as respostas (omitido = sem Reply-To). */
+  replyTo?: string;
 };
 
 export type EmailDeliveryResult =

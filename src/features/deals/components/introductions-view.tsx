@@ -89,7 +89,6 @@ function IntroductionsView({
 }: Props) {
   const t = useTranslations("Deals.introductions");
   const tDeals = useTranslations("Deals");
-  const tFeedback = useTranslations("Feedback");
   const tReview = useTranslations("Commissions.review");
   const utils = trpc.useUtils();
   const acceptIntroduction = trpc.intro.accept.useMutation();
@@ -224,7 +223,6 @@ function IntroductionsView({
           : item,
       ),
     );
-    setNotice({ kind: "success", message: tFeedback("notices.submitted") });
     void Promise.all([
       utils.feedback.pending.invalidate(),
       utils.feedback.pendingCount.invalidate(),
@@ -250,7 +248,7 @@ function IntroductionsView({
                 <Tabs.Tab
                   key={item}
                   value={item}
-                  className="group relative flex min-h-12 w-full min-w-0 items-center justify-center gap-2 px-3 text-sm font-medium text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-center after:scale-x-0 after:bg-primary after:transition-transform after:content-[''] hover:text-foreground data-[active]:text-foreground data-[active]:after:scale-x-100"
+                  className="group relative flex min-h-12 w-full min-w-0 items-center justify-center gap-2 px-3 text-sm font-medium text-muted-foreground transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-center after:scale-x-0 after:bg-border-strong after:transition-transform after:content-[''] hover:text-foreground hover:after:scale-x-100 data-[active]:text-foreground data-[active]:after:scale-x-100 data-[active]:after:bg-primary"
                 >
                   <Icon
                     aria-hidden="true"

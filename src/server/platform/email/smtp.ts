@@ -7,6 +7,7 @@ type SmtpEnvelope = {
   subject: string;
   text: string;
   html?: string;
+  replyTo?: string;
 };
 
 export type SmtpTransport = {
@@ -56,6 +57,7 @@ export function createSmtpSender(
       subject: message.subject,
       text: message.text,
       ...(message.html ? { html: message.html } : {}),
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
     });
 
     return typeof info.messageId === "string" ? info.messageId : undefined;

@@ -1,9 +1,9 @@
 /**
- * Structure of the managed-deals terms page.
+ * Structure of the platform contract page.
  *
  * The copy lives in `messages/{pt,en}.json` under `ManagedDealsTerms`; this
- * module only fixes the order, anchors and shape used by the renderer. Adding a
- * section means adding its key here and the matching block in both locales.
+ * module only fixes the order, anchors and shape used by the renderer. Adding
+ * a clause means adding its key here and the matching block in both locales.
  */
 
 export type TermsNamedItem = {
@@ -11,95 +11,59 @@ export type TermsNamedItem = {
   definition: string;
 };
 
-export type TermsStep = {
-  title: string;
+export type TermsHighlight = {
+  value: string;
+  label: string;
   body: string;
 };
 
-export type TermsParameter = {
-  label: string;
-  value: string;
+export type TermsTable = {
+  columns: string[];
+  rows: string[][];
+};
+
+export type TermsSection = {
+  /** Full heading shown on the page, including the clause number. */
+  title: string;
+  /** Compact label used by the table of contents. */
+  shortTitle: string;
+  intro?: string;
+  paragraphs?: string[];
+  /** Numbered clause items (1., 2., ...). */
+  items?: string[];
+  /** Parties introduced before the definitions. */
+  parties?: string[];
+  definitionsIntro?: string;
+  definitions?: TermsNamedItem[];
+  highlight?: TermsHighlight;
+  table?: TermsTable;
+  /** Acceptance declaration text shown in a highlighted box. */
+  checkbox?: string;
+};
+
+export type TermsRecitals = {
+  title: string;
+  items: string[];
+  closing: string;
+};
+
+export type TermsSummary = {
+  title: string;
+  items: TermsHighlight[];
 };
 
 export type ManagedDealsTermsSections = {
-  role: {
-    title: string;
-    paragraphs: string[];
-    callout: string;
-  };
-  definitions: {
-    title: string;
-    intro: string;
-    items: TermsNamedItem[];
-  };
-  introductions: {
-    title: string;
-    intro: string;
-    steps: TermsStep[];
-    note: string;
-  };
-  responsibilities: {
-    title: string;
-    intro: string;
-    companiesTitle: string;
-    companies: string[];
-    platformTitle: string;
-    platform: string[];
-    note: string;
-  };
-  commission: {
-    title: string;
-    paragraphs: string[];
-    parameters: TermsParameter[];
-    calculationTitle: string;
-    calculation: string;
-    exampleTitle: string;
-    example: string;
-    note: string;
-  };
-  payments: {
-    title: string;
-    intro: string;
-    steps: TermsStep[];
-    note: string;
-  };
-  nonCircumvention: {
-    title: string;
-    paragraphs: string[];
-    items: TermsNamedItem[];
-    note: string;
-  };
-  reviews: {
-    title: string;
-    paragraphs: string[];
-    items: TermsNamedItem[];
-    note: string;
-  };
-  disputes: {
-    title: string;
-    paragraphs: string[];
-    items: TermsNamedItem[];
-    note: string;
-  };
-  data: {
-    title: string;
-    paragraphs: string[];
-    items: TermsNamedItem[];
-    note: string;
-  };
-  limitations: {
-    title: string;
-    paragraphs: string[];
-    items: TermsNamedItem[];
-  };
-  contact: {
-    title: string;
-    body: string;
-    supportLabel: string;
-    supportEmail: string;
-    privacyLabel: string;
-    privacyEmail: string;
-  };
+  parties: TermsSection;
+  object: TermsSection;
+  liability: TermsSection;
+  commission: TermsSection;
+  discount: TermsSection;
+  payment: TermsSection;
+  breach: TermsSection;
+  data: TermsSection;
+  duration: TermsSection;
+  law: TermsSection;
+  acceptance: TermsSection;
 };
 
 /**
@@ -107,16 +71,15 @@ export type ManagedDealsTermsSections = {
  * object in the message catalog; the `id` is the stable URL fragment.
  */
 export const MANAGED_DEALS_TERMS_SECTIONS = [
-  { id: "role", key: "role" },
-  { id: "definitions", key: "definitions" },
-  { id: "introductions", key: "introductions" },
-  { id: "responsibilities", key: "responsibilities" },
+  { id: "parties", key: "parties" },
+  { id: "object", key: "object" },
+  { id: "liability", key: "liability" },
   { id: "commission", key: "commission" },
-  { id: "payments", key: "payments" },
-  { id: "non-circumvention", key: "nonCircumvention" },
-  { id: "reviews", key: "reviews" },
-  { id: "disputes", key: "disputes" },
+  { id: "discount", key: "discount" },
+  { id: "payment", key: "payment" },
+  { id: "breach", key: "breach" },
   { id: "data", key: "data" },
-  { id: "limitations", key: "limitations" },
-  { id: "contact", key: "contact" },
+  { id: "duration", key: "duration" },
+  { id: "law", key: "law" },
+  { id: "acceptance", key: "acceptance" },
 ] as const;

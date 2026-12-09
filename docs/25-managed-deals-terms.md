@@ -1,147 +1,88 @@
-# 25 — Termos dos negócios geridos (página legal)
+# 25 — Contrato de Intermediação (página legal)
 
-> **Estado:** página implementada na working tree de `feat/managed-deals`.
-> **Versão dos termos:** `2026-12-07` (`MANAGED_DEALS_TERMS_VERSION`).
-> **Natureza:** rascunho de produto e contrato para revisão jurídica. Não é
-> aconselhamento jurídico nem a versão vinculativa final.
+> **Estado:** implementado.
+> **Versão do contrato:** `1.0` (`MANAGED_DEALS_TERMS_VERSION`).
+> **Fonte:** `CapCapacity — Contrato de Intermediação`, versão 1.0, dezembro de
+> 2026.
 
 ---
 
 ## 1. Objetivo
 
-Substituir o checkbox isolado dos diálogos de introdução/negócio por uma
-página de termos detalhada, legível e imprimível, que explique o modelo de
-negócios geridos da Fase 1: introdução, aceitação mútua, comissão, escrow
-manual, não-circunvenção, reviews, disputas, dados e limitações.
+Apresentar na app privada o Contrato de Intermediação da CapCapacity: o acordo
+entre a plataforma e a Empresa Aderente que regula o acesso às correspondências,
+aos detalhes e contactos das oportunidades e a comissão devida por cada Acordo.
 
-A página é da **app privada** e não altera os textos legais do site público.
+A página é uma versão editorial e imprimível do contrato. A aceitação
+vinculativa continua a ser registada na página da empresa, em
+`/[locale]/company/contract`, com organização, utilizador, data e versão.
 
 ## 2. Rota e acesso
 
 - Rota: `/[locale]/legal/managed-deals`
 - Ficheiro: `src/app/[locale]/(app)/legal/managed-deals/page.tsx`
 - Shell autenticado: o layout `(app)` exige sessão.
-- `noIndex` via `noIndexMetadata` (e o layout `(app)` também define
-  `robots.index = false`).
+- `noIndex` via `noIndexMetadata` e pelo layout `(app)`.
 - Conteúdo em PT e EN, sempre por `next-intl`.
-
-### Blocker de integração no proxy
-
-`src/proxy.ts` redireciona atualmente **todos** os caminhos `/legal/*` para o
-site público (`src/proxy.ts:48-59`), incluindo esta rota. Enquanto o redirect
-não for excecionado, a página responde `308` para `NEXT_PUBLIC_SITE_URL`.
-
-Alteração necessária, fora do ownership desta frente:
-
-```ts
-const isManagedDealsTerms =
-  segment === "/legal/managed-deals" ||
-  segment.startsWith("/legal/managed-deals/");
-
-if (
-  !isManagedDealsTerms &&
-  (segment === "/help" || segment.startsWith("/legal/"))
-) {
-  // redirect para o site público
-}
-```
-
-Recomenda-se também adicionar `"legal/managed-deals"` a `PROTECTED_SEGMENTS`
-para o gate otimista do proxy. O layout `(app)` continua a ser a autorização
-real.
+- O proxy mantém a exceção para `/legal/managed-deals` e a rota em
+  `PROTECTED_SEGMENTS`.
 
 ## 3. Estrutura da página
 
-- Cabeçalho com `PageHeader`, badge de rascunho, versão, data e botão de
+- Hero com título, descrição, badge de versão em vigor, versão, data e botão de
   impressão.
-- Aviso de rascunho sujeito a revisão jurídica.
-- Índice lateral sticky no desktop, com estado ativo por scroll.
-- Índice móvel em `<details>`.
-- Secções em cartões brancos, com âncoras estáveis e link de âncora.
-- Estilos de impressão (`print:`) para esconder navegação e simplificar os
-  cartões.
+- Faixa «Em resumo» com os quatro números do contrato: comissão de 5%, 45 dias
+  para comunicar, 15 dias para confirmar e 30 dias para pagar.
+- Índice lateral sticky no desktop e disclosure nativo no mobile.
+- Considerandos e dez cláusulas em cartões, com âncoras estáveis.
+- Tabela de prazos da cláusula 6.ª.
+- Declaração de aceitação com CTA para o contrato da empresa.
+- Estilos de impressão para esconder navegação e simplificar os cartões.
 
 Âncoras, por ordem:
 
 | # | Âncora | Conteúdo |
 |---|---|---|
-| 1 | `#role` | O que é a CapCapacity; facilitadora, não parte, não garante |
-| 2 | `#definitions` | Introdução, negócio, milestone, revelação de contactos, comissão, escrow, não-circunvenção, review |
-| 3 | `#introductions` | Pedido, análise, aceitação, revelação, negócio |
-| 4 | `#responsibilities` | O que as empresas definem vs. o que a plataforma define |
-| 5 | `#commission` | 5% por omissão, mínimo 250 €, máximo 5.000 €, base efetivamente paga, fatura no último milestone |
-| 6 | `#payments` | Escrow manual, financiar, marcar recebido, submeter, aceitar, libertar, faturar; sem PSP automático |
-| 7 | `#non-circumvention` | 12 meses, oportunidade definida, reporte, auditoria, consequências |
-| 8 | `#reviews` | Só após `COMPLETED`, bilateral, uma por organização |
-| 9 | `#disputes` | Disputas e reembolsos manuais na Fase 1 |
-| 10 | `#data` | Contactos só após aceitação mútua, auditoria, retenção |
-| 11 | `#limitations` | Sem garantia de qualidade/pagamento; responsabilidade das empresas; revisão pendente |
-| 12 | `#contact` | Apoio e privacidade |
+| 1 | `#recitals` | Considerandos A–C |
+| 2 | `#parties` | Partes e definições |
+| 3 | `#object` | Objeto e papel da plataforma |
+| 4 | `#liability` | Responsabilidade e disputas |
+| 5 | `#commission` | Comissão de 5% |
+| 6 | `#discount` | Desconto de 0,5 p.p. por avaliação |
+| 7 | `#payment` | Comunicação (45 dias), confirmação (15) e pagamento (30) |
+| 8 | `#breach` | Incumprimento e juros de mora |
+| 9 | `#data` | Dados e confidencialidade |
+| 10 | `#duration` | Duração e alterações |
+| 11 | `#law` | Lei aplicável e foro |
+| 12 | `#acceptance` | Declaração de aceitação |
 
-## 4. i18n
+## 4. Conteúdo e versionamento
 
-Namespace novo: **`ManagedDealsTerms`**.
+- A cópia legal vive em `messages/pt.json` e `messages/en.json`, na namespace
+  `ManagedDealsTerms`.
+- `src/features/deals/terms/sections.ts` fixa a ordem, as âncoras e a forma dos
+  blocos; não contém texto legal.
+- `MANAGED_DEALS_TERMS_VERSION` em `src/server/modules/deals/terms.ts` é a
+  versão usada na aceitação. Subir a versão invalida contratos aceites com a
+  versão anterior e obriga a nova assinatura.
+- A versão atual é `1.0`, alinhada com o documento de dezembro de 2026.
 
-Chaves principais:
+## 5. Ficheiros
 
-- `meta.title`, `meta.description`
-- `page.eyebrow`, `page.title`, `page.description`
-- `page.updatedLabel`, `page.updatedDate`, `page.versionLabel`
-- `page.draftBadge`, `page.print`, `page.fullTermsLink`
-- `page.tocTitle`, `page.tocAriaLabel`, `page.anchorLabel`
-- `draft.title`, `draft.body`
-- `sections.role.{title,paragraphs,callout}`
-- `sections.definitions.{title,intro,items}`
-- `sections.introductions.{title,intro,steps,note}`
-- `sections.responsibilities.{title,intro,companiesTitle,companies,platformTitle,platform,note}`
-- `sections.commission.{title,paragraphs,parameters,calculationTitle,calculation,exampleTitle,example,note}`
-- `sections.payments.{title,intro,steps,note}`
-- `sections.nonCircumvention.{title,paragraphs,items,note}`
-- `sections.reviews.{title,paragraphs,items,note}`
-- `sections.disputes.{title,paragraphs,items,note}`
-- `sections.data.{title,paragraphs,items,note}`
-- `sections.limitations.{title,paragraphs,items}`
-- `sections.contact.{title,body,supportLabel,supportEmail,privacyLabel,privacyEmail}`
-- `footer.versionNote`, `footer.draftNote`, `footer.backToTop`
+| Ficheiro | Papel |
+|---|---|
+| `src/app/[locale]/(app)/legal/managed-deals/page.tsx` | Rota e metadata |
+| `src/features/deals/terms/managed-deals-terms-page.tsx` | Renderer editorial |
+| `src/features/deals/terms/sections.ts` | Tipos, ordem e âncoras |
+| `src/features/deals/terms/terms-table-of-contents.tsx` | Índice sticky/mobile |
+| `src/features/deals/terms/print-terms-button.tsx` | Impressão |
+| `src/server/modules/deals/terms.ts` | Versão do contrato |
+| `messages/{pt,en}.json` | Cópia legal e labels |
 
-Para um link a partir dos diálogos:
+## 6. Verificação
 
-```tsx
-const t = useTranslations("ManagedDealsTerms.page");
-<Link href="/legal/managed-deals" target="_blank" rel="noreferrer">
-  {t("fullTermsLink")}
-</Link>
-```
-
-`Link` de `@/i18n/navigation` acrescenta o prefixo de locale. A rota é interna
-da app; não usar o URL do site público.
-
-## 5. Notas para a frente de produto/servidor
-
-O texto descreve a regra pretendida; estes pontos do servidor devem ser
-alinhados antes de o apresentar como vinculativo:
-
-1. **Comissão sobre o valor pago.** `calculateCommission`/`deal.create`
-   calculam o snapshot sobre o valor total do negócio. A página diz “montante
-   efetivamente pago” e fatura no último milestone. Confirmar recálculo no
-   fecho/reembolsos.
-2. **Reviews em `COMPLETED`.** A página diz “só depois de `COMPLETED`”; o
-   servidor ainda permite `ACCEPTED` em `canReviewDeal`. Alinhar.
-3. **Aceitação bilateral do negócio.** A página diz que ambas as empresas
-   aceitam os termos do negócio antes de pagamentos. Manter o gate no servidor.
-4. **Feature flag.** A página não está condicionada por
-   `MANAGED_DEALS_ENABLED`; o link nos diálogos deve continuar a aparecer
-   apenas quando o fluxo gerido estiver ativo.
-5. **Emails.** `apoio@capcapacity.tech` e `privacidade@capcapacity.tech` vêm da
-   copy pública existente; confirmar as caixas reais antes de produção.
-6. **Jurista.** O aviso de rascunho e a revisão jurídica continuam pendentes.
-
-## 6. Ficheiros
-
-- `src/app/[locale]/(app)/legal/managed-deals/page.tsx`
-- `src/features/deals/terms/sections.ts`
-- `src/features/deals/terms/managed-deals-terms-page.tsx`
-- `src/features/deals/terms/terms-table-of-contents.tsx`
-- `src/features/deals/terms/print-terms-button.tsx`
-- `messages/pt.json` e `messages/en.json` (apenas o namespace
-  `ManagedDealsTerms`)
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm test`
+- `pnpm test:integration` (inclui os gates de contrato)
+- Revisão visual a 1440 e 390, incluindo impressão/PDF.

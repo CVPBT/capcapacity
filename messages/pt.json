@@ -119,6 +119,8 @@
     "stepAccount": "Conta",
     "stepCompany": "Empresa",
     "stepGoal": "Primeiro passo",
+    "onboardingEyebrow": "Configuração inicial",
+    "stepsLabel": "Passos da configuração",
     "accountTitle": "Crie a sua conta",
     "accountSubtitle": "Comece por se identificar. Leva menos de um minuto.",
     "continue": "Continuar",
@@ -128,24 +130,38 @@
     "passwordHint": "Mínimo de 8 caracteres.",
     "showPassword": "Mostrar palavra-passe",
     "hidePassword": "Esconder palavra-passe",
+    "accountSummaryTitle": "A sua conta está criada",
+    "accountSummarySubtitle": "A conta já existe. Pode rever os dados ou continuar.",
+    "accountEdit": "Editar em Conta",
+    "accountContinueCompany": "Continuar para a empresa",
+    "accountContinueGoal": "Continuar para o objetivo",
+    "accountVerified": "Email confirmado",
+    "accountUnverified": "Email por confirmar",
+    "accountCompanyReady": "A empresa {name} já está criada.",
     "companyTitle": "A sua empresa",
     "companySubtitle": "Estes dados ajudam a gerar melhores correspondências.",
+    "companyEditSubtitle": "Pode ajustar os dados da empresa antes de continuar.",
     "companyName": "Nome da empresa",
     "companyNamePlaceholder": "Ex.: Metalúrgica do Ave",
-    "sector": "Setor",
-    "sectorPlaceholder": "Escolha o setor",
-    "sectorCnc": "Produção CNC",
-    "sectorStorage": "Armazenagem",
-    "sectorEquipment": "Equipamento",
-    "sectorOther": "Outro",
-    "sectorPrefix": "Setor",
+    "companySize": "Número de colaboradores",
+    "companySizePlaceholder": "Selecione o número de colaboradores",
+    "sizeMicro": "1–10",
+    "sizeSmall": "11–50",
+    "sizeMedium": "51–200",
+    "sizeLarge": "201–500",
+    "sizeEnterprise": "500+",
     "location": "Localização",
     "locationPlaceholder": "Escolha a localização",
     "website": "Website",
     "websitePlaceholder": "https://...",
+    "companyDescription": "Descrição",
+    "companyDescriptionPlaceholder": "O que a empresa faz, capacidade instalada e áreas de especialidade.",
+    "companyDescriptionHint": "Opcional. Ajuda outras empresas a perceber se há compatibilidade.",
     "createCompany": "Criar empresa",
     "creatingCompany": "A criar empresa…",
-    "companyError": "Não foi possível criar a empresa. Tente novamente.",
+    "companySave": "Guardar e continuar",
+    "companySaving": "A guardar…",
+    "companyError": "Não foi possível guardar a empresa. Tente novamente.",
     "companyPrivacy": "Estes dados só são usados para melhorar as suas correspondências.",
     "back": "Voltar",
     "goalTitle": "Por onde quer começar?",
@@ -157,9 +173,13 @@
     "goalCompanyTitle": "Gerir a empresa",
     "goalCompanyBody": "Abra o painel, convide colegas e complete o perfil da empresa.",
     "goalNote": "Pode mudar de ideias mais tarde.",
+    "goalCompanyReady": "A empresa {name} já está criada.",
+    "goalBack": "Voltar à empresa",
+    "goalSkip": "Saltar por agora",
     "verifyTitle": "Confirme o seu email",
     "verifySubtitle": "Enviámos uma ligação de confirmação para {email}. Abra-a para ativar a conta.",
     "verifyHint": "Não recebeu? Verifique a pasta de spam ou peça uma nova ligação.",
+    "verifyUseAnother": "Usar outro email",
     "verifyResend": "Reenviar ligação",
     "verifyResending": "A enviar…",
     "verifySent": "Ligação reenviada. Verifique a caixa de entrada.",
@@ -546,7 +566,6 @@
     "city": "Cidade",
     "country": "País",
     "countryUnknown": "Não indicado",
-    "sector": "Setor",
     "size": "Dimensão",
     "blindCompanyLabel": "Empresa por identificar",
     "blindCompanyBody": "A identidade da empresa só é revelada depois de uma introdução aceite pelas duas empresas."
@@ -753,7 +772,7 @@
     "gate": {
       "badge": "Contrato necessário",
       "title": "Assine o contrato para desbloquear",
-      "body": "As correspondências e as oportunidades completas ficam disponíveis depois de a sua empresa assinar o contrato da plataforma.",
+      "body": "As correspondências e as oportunidades completas ficam disponíveis depois de a sua empresa assinar o Contrato de Intermediação.",
       "unlocksTitle": "O que desbloqueia",
       "unlockMatches": "Correspondências com outras empresas",
       "unlockDetails": "Detalhes completos das oportunidades",
@@ -763,27 +782,27 @@
     },
     "page": {
       "title": "Contrato da empresa",
-      "subtitle": "A sua empresa assina uma única vez o contrato da plataforma. Depois disso, as correspondências, os detalhes completos das oportunidades e a criação de ofertas e necessidades ficam disponíveis.",
+      "subtitle": "A sua empresa assina uma única vez o Contrato de Intermediação. Depois disso, as correspondências, os detalhes completos das oportunidades e a criação de ofertas e necessidades ficam disponíveis.",
       "activeBadge": "Ativo",
       "inactiveBadge": "Por assinar",
-      "termsVersion": "Versão dos termos: {version}",
+      "termsVersion": "Versão do contrato: {version}",
       "statusTitle": "Estado do contrato",
-      "activeBody": "A sua empresa tem um contrato ativo. Pode aceder às correspondências, ver os detalhes completos das oportunidades e criar ofertas e necessidades.",
-      "inactiveBody": "A sua empresa ainda não assinou o contrato da plataforma. A assinatura é feita uma única vez e desbloqueia as correspondências, os detalhes completos das oportunidades e a criação de ofertas e necessidades.",
+      "activeBody": "A sua empresa tem o Contrato de Intermediação ativo. Pode aceder às correspondências, ver os detalhes completos das oportunidades e criar ofertas e necessidades.",
+      "inactiveBody": "A sua empresa ainda não assinou o Contrato de Intermediação. A assinatura é feita uma única vez e desbloqueia as correspondências, os detalhes completos das oportunidades e a criação de ofertas e necessidades.",
       "signedOnLabel": "Data de assinatura",
       "signedOn": "Assinado a {date}",
       "signedByLabel": "Assinado por",
       "readOnlyTitle": "Apenas proprietários e administradores podem assinar",
       "readOnlyBody": "Peça a um proprietário ou administrador da sua empresa para assinar o contrato. Assim que estiver assinado, o acesso fica disponível para toda a empresa.",
       "form": {
-        "checkbox": "Li e aceito em nome da empresa",
+        "checkbox": "Li e aceito o Contrato de Intermediação da CapCapacity, em nome da empresa.",
         "submit": "Assinar contrato",
         "pending": "A assinar…",
         "errors": {
           "acknowledgementRequired": "Confirme que leu e aceita o contrato para continuar.",
           "forbidden": "O seu papel não permite assinar o contrato.",
           "unauthorized": "A sessão expirou. Entre novamente.",
-          "versionMismatch": "A versão dos termos mudou. Atualize a página e tente novamente.",
+          "versionMismatch": "A versão do contrato mudou. Atualize a página e tente novamente.",
           "unknown": "Não foi possível assinar o contrato. Tente novamente."
         }
       }
@@ -824,9 +843,6 @@
       "body": "{count, plural, one {Tem # contacto à espera de avaliação.} other {Tem # contactos à espera de avaliação.}}",
       "popupCta": "Ir avaliar agora",
       "dismiss": "Fechar"
-    },
-    "notices": {
-      "submitted": "Feedback enviado. Obrigado pela partilha."
     },
     "company": {
       "title": "Reputação",
@@ -1001,6 +1017,9 @@
       "contactUnavailableTitle": "Contactos indisponíveis",
       "contactUnavailableBody": "A outra empresa não publicou dados de contacto. Continue a conversa através da plataforma.",
       "listingUnavailable": "Publicação indisponível",
+      "yourListing": "A sua publicação",
+      "counterpartListing": "A outra publicação",
+      "proposalHidden": "Proposta por revelar",
       "messageHiddenBody": "A mensagem fica oculta até à aceitação do pedido.",
       "accept": "Aceitar",
       "acceptLabel": "Aceitar pedido de contacto de {organization}",
@@ -1248,7 +1267,6 @@
       "companyLabel": "Empresa",
       "companyLabelCnc": "Empresa de Produção CNC",
       "country": "País",
-      "sector": "Setor",
       "size": "Dimensão",
       "certifications": "Certificações",
       "memberSince": "Na plataforma desde {date}",
@@ -1258,386 +1276,221 @@
   },
   "ManagedDealsTerms": {
     "meta": {
-      "title": "Termos dos negócios geridos",
-      "description": "O contrato da plataforma que rege o acesso ao mercado, as mensagens de interesse, a revelação de contactos, a comissão e as avaliações anónimas nos negócios geridos da CapCapacity."
+      "title": "Contrato de Intermediação",
+      "description": "O contrato entre a CapCapacity e a Empresa Aderente que regula o acesso às correspondências, aos detalhes e contactos das oportunidades e a comissão devida por cada Acordo."
     },
     "page": {
-      "eyebrow": "Negócios geridos",
-      "title": "Termos dos negócios geridos",
-      "description": "O contrato da plataforma que rege o acesso ao mercado, as mensagens de interesse entre empresas, a revelação de contactos, a comissão e as avaliações. As empresas negociam e executam os negócios diretamente.",
-      "updatedLabel": "Última atualização",
-      "updatedDate": "8 de dezembro de 2026",
+      "eyebrow": "Contrato da plataforma",
+      "title": "Contrato de Intermediação",
+      "description": "O acordo que rege o acesso da sua empresa às funcionalidades de intermediação da CapCapacity e as condições de remuneração da plataforma.",
+      "updatedLabel": "Atualizado em",
+      "updatedDate": "dezembro de 2026",
       "versionLabel": "Versão",
-      "draftBadge": "Rascunho para revisão jurídica",
+      "currentBadge": "Versão em vigor",
       "print": "Imprimir ou guardar em PDF",
-      "fullTermsLink": "Ler os termos completos dos negócios geridos",
-      "tocTitle": "Nesta página",
-      "tocAriaLabel": "Secções dos termos dos negócios geridos",
-      "anchorLabel": "Ligação para a secção: {title}"
+      "fullTermsLink": "Ler o contrato de intermediação completo",
+      "tocTitle": "Cláusulas",
+      "tocAriaLabel": "Cláusulas do contrato de intermediação",
+      "anchorLabel": "Ligação para a cláusula: {title}",
+      "acceptanceCta": "Ir para o contrato da empresa"
     },
-    "draft": {
-      "title": "Este texto é um rascunho, não é aconselhamento jurídico final",
-      "body": "Esta página descreve o modelo simplificado da Fase 1 dos negócios geridos. É um rascunho de produto e de contrato, não é aconselhamento jurídico e tem de ser revisto por um jurista qualificado antes de ser usado como contrato vinculativo. Se os termos finais mudarem, aplica-se a versão aceite na plataforma no momento da assinatura."
+    "summary": {
+      "title": "Em resumo",
+      "items": [
+        {
+          "value": "5%",
+          "label": "Comissão",
+          "body": "do Valor do Acordo, sem IVA."
+        },
+        {
+          "value": "45 dias",
+          "label": "Comunicar",
+          "body": "a celebração e o valor do Acordo."
+        },
+        {
+          "value": "15 dias",
+          "label": "Confirmar",
+          "body": "os dados comunicados pela contraparte."
+        },
+        {
+          "value": "30 dias",
+          "label": "Pagar",
+          "body": "a comissão depois da confirmação."
+        }
+      ]
+    },
+    "recitals": {
+      "title": "Considerandos",
+      "items": [
+        "A CapCapacity gere uma plataforma digital que liga empresas com capacidade produtiva disponível a empresas que dela necessitam.",
+        "A Empresa Aderente registou-se na Plataforma e pretende aceder aos detalhes e contactos das oportunidades de Matching.",
+        "O acesso a essas funcionalidades depende da aceitação prévia do presente contrato."
+      ],
+      "closing": "Assim, é celebrado o presente Contrato de Intermediação, que se rege pelas cláusulas seguintes."
     },
     "sections": {
-      "role": {
-        "title": "O que é a CapCapacity",
-        "paragraphs": [
-          "A CapCapacity é uma plataforma B2B que ajuda empresas a apresentar capacidade industrial e a encontrar contrapartes. Nos negócios geridos, disponibiliza o mercado, a área de correspondências, as mensagens de interesse e a introdução registada que revela os contactos quando a outra empresa aceita.",
-          "O mercado pode ser explorado antes de a empresa assinar o contrato da plataforma, mas apenas são mostrados resumos públicos e os detalhes completos das oportunidades ficam ocultos. Depois de o proprietário ou um administrador assinar a versão em vigor do contrato em nome da empresa, esta pode aceder à página de correspondências, ver os detalhes completos das oportunidades e criar ofertas e necessidades.",
-          "A CapCapacity atua como facilitadora. Não é parte no contrato comercial entre as empresas, não compra nem vende os bens ou serviços, não negocia nem executa o negócio e não processa pagamentos. Não é agente, distribuidora, fabricante ou empregadora de qualquer das empresas.",
-          "A CapCapacity não garante que uma empresa cumpra, que um produto ou serviço tenha a qualidade acordada, que um comprador pague ou que um negócio seja concluído. Cada empresa é responsável pelo seu próprio contrato, pela sua diligência, pelo cumprimento das obrigações legais e pelos seus impostos."
+      "parties": {
+        "title": "Cláusula 1.ª — Partes e definições",
+        "shortTitle": "Partes e definições",
+        "intro": "O presente Contrato de Intermediação é celebrado entre:",
+        "parties": [
+          "CapCapacity, doravante «CapCapacity»;",
+          "Empresa Aderente — a empresa registada na plataforma que aceita este contrato, identificada pelos dados do seu perfil empresarial (denominação, NIPC e sede)."
         ],
-        "callout": "Em resumo: a CapCapacity apresenta as empresas; o negócio pertence às empresas."
-      },
-      "definitions": {
-        "title": "Definições",
-        "intro": "Nestes termos:",
-        "items": [
-          {
-            "term": "Contrato da plataforma",
-            "definition": "Estes termos. Contrato versionado entre a CapCapacity e uma organização, assinado uma única vez por um proprietário ou administrador em nome da organização. A aceitação é registada com o utilizador, a organização, a data e a versão. Uma nova versão pode exigir uma nova aceitação."
-          },
-          {
-            "term": "Organização",
-            "definition": "Conta de empresa na CapCapacity. As referências a «empresa» ou «parte» incluem a organização e os seus membros autorizados."
-          },
-          {
-            "term": "Mercado",
-            "definition": "Área da CapCapacity onde são publicadas ofertas e necessidades. Pode ser explorada antes da assinatura do contrato da plataforma, mas apenas são mostrados resumos públicos."
-          },
-          {
-            "term": "Oportunidade",
-            "definition": "Oferta, necessidade ou correspondência apresentada na plataforma que pode dar origem a um negócio comercial entre empresas."
-          },
-          {
-            "term": "Resumo público",
-            "definition": "Informação limitada mostrada sobre uma oportunidade antes da assinatura do contrato da plataforma. É suficiente para avaliar a relevância, mas omite os detalhes completos e os dados de contacto. Os restantes dados são ocultados no servidor e não são enviados para o navegador."
-          },
-          {
-            "term": "Mensagem de interesse",
-            "definition": "Mensagem enviada através da plataforma por uma empresa a outra sobre uma oportunidade, manifestando interesse em explorar um negócio. O envio não revela contactos nem cria obrigação de pagar comissão."
-          },
-          {
-            "term": "Introdução",
-            "definition": "Registo criado quando a empresa destinatária aceita uma mensagem de interesse. A aceitação revela os contactos profissionais das duas organizações entre si e inicia o período de não-circunvenção de 12 meses. Não é um negócio e não obriga nenhuma das empresas a negociar ou a fechar."
-          },
-          {
-            "term": "Negócio",
-            "definition": "Acordo comercial que as empresas negociam, assinam e executam diretamente entre si para a oportunidade introduzida, com o seu próprio âmbito, preço, prazos e condições. A CapCapacity não é parte nele."
-          },
-          {
-            "term": "Valor do negócio",
-            "definition": "Montante total acordado entre as empresas para o negócio, sem impostos, conforme comunicado à CapCapacity para cálculo da comissão."
-          },
-          {
-            "term": "Comissão",
-            "definition": "Valor que a CapCapacity cobra pelo serviço de introdução: 5% do valor do negócio, sujeito a um mínimo de 250 €, a um máximo de 5.000 € e à regra de que nunca excede o valor do negócio. É faturado manualmente quando as empresas comunicam um negócio fechado."
-          },
-          {
-            "term": "Não-circunvenção",
-            "definition": "Obrigação de pagar comissão quando as empresas transacionam a oportunidade introduzida fora da plataforma durante o período de 12 meses que começa na data de aceitação da introdução."
-          },
-          {
-            "term": "Avaliação",
-            "definition": "Avaliação quantitativa e anónima sobre uma organização, submetida após uma introdução aceite e verificada através dessa introdução. Cada organização pode submeter uma avaliação por oportunidade. A reputação pública só é apresentada de forma agregada depois de um número mínimo de avaliações."
-          },
+        "definitionsIntro": "Para efeitos deste contrato, entende-se por:",
+        "definitions": [
           {
             "term": "Plataforma",
-            "definition": "A aplicação CapCapacity, incluindo o mercado, as correspondências, as mensagens de interesse, as avaliações, os registos e as ferramentas administrativas. A plataforma não processa pagamentos nem executa negócios."
+            "definition": "o website da CapCapacity que liga empresas com capacidade produtiva disponível a empresas que dela necessitam."
+          },
+          {
+            "term": "Matching",
+            "definition": "a correspondência, identificada pela Plataforma, entre uma oferta de capacidade e uma necessidade de produção."
+          },
+          {
+            "term": "Empresa Requerente",
+            "definition": "a empresa que procura capacidade produtiva."
+          },
+          {
+            "term": "Empresa Fornecedora",
+            "definition": "a empresa que disponibiliza a capacidade produtiva."
+          },
+          {
+            "term": "Acordo",
+            "definition": "o negócio celebrado diretamente entre a Empresa Requerente e a Empresa Fornecedora, na sequência de um Matching."
+          },
+          {
+            "term": "Valor do Acordo",
+            "definition": "o montante total acordado entre as duas empresas pela prestação em causa, sem IVA."
           }
         ]
       },
-      "introductions": {
-        "title": "Como funcionam as mensagens de interesse e as introduções",
-        "intro": "O acesso aos detalhes completos das oportunidades e à área de correspondências exige um contrato da plataforma assinado. A introdução segue esta sequência:",
-        "steps": [
-          {
-            "title": "Assinar o contrato",
-            "body": "Um proprietário ou administrador assina a versão em vigor do contrato da plataforma uma única vez, em nome da empresa. A aceitação é registada com o utilizador, a organização, a data e a versão. A empresa pode então aceder à página de correspondências, ver os detalhes completos das oportunidades e criar ofertas e necessidades."
-          },
-          {
-            "title": "Enviar interesse",
-            "body": "A empresa encontra uma oportunidade e envia uma mensagem de interesse à outra organização. A mensagem manifesta interesse em explorar um negócio; os contactos profissionais continuam ocultos."
-          },
-          {
-            "title": "Aceitar ou recusar",
-            "body": "A empresa destinatária analisa a oportunidade e a mensagem e aceita ou recusa. A plataforma não negocia por nenhum dos lados."
-          },
-          {
-            "title": "Revelar contactos",
-            "body": "Se a destinatária aceitar, a plataforma regista a introdução e revela os contactos profissionais das duas organizações. A data de aceitação inicia o período de não-circunvenção de 12 meses. Se a destinatária não aceitar, não são revelados contactos nem é devida comissão por esse pedido."
-          },
-          {
-            "title": "Negociar diretamente",
-            "body": "As empresas negociam, assinam e executam o seu acordo fora da plataforma. Se fecharem um negócio para a oportunidade introduzida, têm de o comunicar à CapCapacity para que a comissão possa ser faturada."
-          }
-        ],
-        "note": "Nem uma mensagem de interesse nem uma introdução aceite obrigam qualquer das empresas a negociar ou a fechar um negócio. A comissão só é devida se for fechado um negócio para a oportunidade introduzida. A obrigação de não-circunvenção protege essa oportunidade durante 12 meses a contar da data de aceitação da introdução."
+      "object": {
+        "title": "Cláusula 2.ª — Objeto",
+        "shortTitle": "Objeto",
+        "items": [
+          "Este contrato regula o acesso da Empresa Aderente às funcionalidades de intermediação da Plataforma e as condições de remuneração da CapCapacity.",
+          "Com a aceitação, a Empresa Aderente passa a ter acesso aos detalhes e contactos das oportunidades de Matching e pode enviar propostas a outras empresas.",
+          "A CapCapacity limita-se a aproximar as empresas. Não executa a produção, não é parte do Acordo, não negoceia em nome de nenhuma empresa e não gere pagamentos entre elas.",
+          "As condições do Acordo (preço, prazos, qualidade, entrega e garantias) são definidas exclusivamente entre a Empresa Requerente e a Empresa Fornecedora."
+        ]
       },
-      "responsibilities": {
-        "title": "O que as empresas definem e o que a plataforma define",
-        "intro": "As empresas são donas da relação comercial; a CapCapacity fornece o processo de introdução:",
-        "companiesTitle": "As empresas definem",
-        "companies": [
-          "Âmbito, especificações, quantidades e requisitos técnicos.",
-          "Preço, moeda, impostos e calendário de pagamento entre elas.",
-          "Prazos, local de entrega e condições de entrega.",
-          "Critérios de aceitação, padrões de qualidade e evidências exigidas.",
-          "O contrato, propostas, ordens de compra, desenhos, certificados e faturas.",
-          "Garantias, responsabilidade entre as partes, seguros, licenças e cumprimento das obrigações legais.",
-          "Comunicar o negócio fechado à CapCapacity e pagar a fatura da comissão."
-        ],
-        "platformTitle": "A CapCapacity define",
-        "platform": [
-          "A assinatura e o versionamento do contrato da plataforma, e o acesso às correspondências após a assinatura.",
-          "Os resumos públicos, a ocultação dos dados das oportunidades e o processo de revelação de contactos.",
-          "As mensagens de interesse, os registos das introduções e o respetivo registo de auditoria.",
-          "O cálculo da comissão, os limites e a faturação manual.",
-          "O período de não-circunvenção e o processo de comunicação dos negócios.",
-          "As regras das avaliações anónimas, a moderação e os limites de publicação dos agregados.",
-          "A proteção de dados e os controlos de acesso."
-        ],
-        "note": "A CapCapacity regista os eventos do processo e a comissão, mas não negocia, aprova ou garante o conteúdo técnico ou comercial. Não processa pagamentos."
+      "liability": {
+        "title": "Cláusula 3.ª — Responsabilidade e disputas",
+        "shortTitle": "Responsabilidade e disputas",
+        "items": [
+          "A CapCapacity não é responsável por quaisquer disputas, litígios, incumprimentos ou danos que resultem do Acordo entre a Empresa Requerente e a Empresa Fornecedora.",
+          "Qualquer conflito sobre a execução do Acordo é resolvido diretamente entre as duas empresas.",
+          "A CapCapacity não garante a celebração de qualquer Acordo nem a qualidade dos trabalhos realizados.",
+          "Cada Empresa Aderente é responsável pela veracidade e atualização da informação que publica na Plataforma, incluindo capacidade, equipamentos, competências e disponibilidade."
+        ]
       },
       "commission": {
-        "title": "Comissão",
-        "paragraphs": [
-          "A comissão é devida à CapCapacity quando as empresas fecham um negócio para uma oportunidade introduzida através da plataforma. Na Fase 1, a taxa é 5% do valor do negócio.",
-          "A comissão é calculada sobre o valor total que as empresas comunicam para o negócio, sem impostos, e está sujeita a um mínimo de 250 € e a um máximo de 5.000 €. Nunca é superior ao valor do negócio. A CapCapacity emite a fatura manualmente depois de as empresas comunicarem o negócio fechado e pode pedir a informação necessária para confirmar o valor."
-        ],
-        "parameters": [
-          {
-            "label": "Taxa predefinida",
-            "value": "5% do valor do negócio."
-          },
-          {
-            "label": "Valor do negócio",
-            "value": "Montante total acordado entre as empresas, sem impostos."
-          },
-          {
-            "label": "Mínimo",
-            "value": "250 € por negócio."
-          },
-          {
-            "label": "Máximo",
-            "value": "5.000 € por negócio."
-          },
-          {
-            "label": "Limite",
-            "value": "Nunca superior ao valor do negócio."
-          },
-          {
-            "label": "Momento da faturação",
-            "value": "Depois de as empresas comunicarem o negócio fechado; fatura emitida manualmente pela CapCapacity."
-          },
-          {
-            "label": "Pagamento",
-            "value": "Liquidado contra a fatura, fora da plataforma."
-          }
-        ],
-        "calculationTitle": "Como se aplicam os limites",
-        "calculation": "A comissão é 5% do valor total do negócio, com um mínimo de 250 € e um máximo de 5.000 €, e nunca excede o valor do negócio. O valor do negócio é o montante acordado entre as empresas, sem impostos, conforme comunicado à CapCapacity. A CapCapacity confirma o valor antes de emitir a fatura.",
-        "exampleTitle": "Exemplo",
-        "example": "Num negócio de 10.000 €, 5% são 500 €, pelo que a comissão é 500 €. Num negócio de 2.000 €, 5% são 100 €, mas aplica-se o mínimo de 250 €, pelo que a comissão é 250 €. Num negócio de 200.000 €, 5% são 10.000 €, mas aplica-se o máximo de 5.000 €, pelo que a comissão é 5.000 €. Num negócio de 100 €, o mínimo seria superior ao valor do negócio, pelo que a comissão fica limitada a 100 €.",
-        "note": "A comissão não é um imposto e não inclui IVA. O IVA é acrescentado quando legalmente exigido. A comissão é independente do preço que as empresas acordam entre si. A plataforma não deduz a comissão de qualquer pagamento; a fatura é liquidada em separado."
-      },
-      "payments": {
-        "title": "Pagamentos e faturação",
-        "intro": "A Fase 1 não processa pagamentos. As empresas acordam e liquidam os pagamentos diretamente entre si, fora da plataforma. A CapCapacity fatura apenas a sua comissão.",
-        "steps": [
-          {
-            "title": "Acordar diretamente",
-            "body": "As empresas definem o preço, a moeda, o calendário de pagamento e as condições de faturação no seu próprio contrato. A CapCapacity não é parte nesse contrato."
-          },
-          {
-            "title": "Pagar diretamente",
-            "body": "O comprador paga ao fornecedor pela via que as empresas escolherem. A plataforma não recebe, retém ou encaminha fundos e não verifica pagamentos."
-          },
-          {
-            "title": "Comunicar o negócio fechado",
-            "body": "Quando as empresas fecham um negócio para a oportunidade introduzida, têm de o comunicar à CapCapacity e fornecer a informação necessária para calcular a comissão, incluindo o valor do negócio."
-          },
-          {
-            "title": "Receber a fatura da comissão",
-            "body": "A CapCapacity emite manualmente a fatura da comissão depois de confirmar o negócio comunicado. A fatura é paga até à data de vencimento indicada, fora da plataforma."
-          }
-        ],
-        "note": "A plataforma não processa pagamentos, não detém fundos e não atua como intermediária de pagamentos na Fase 1. As condições de pagamento, as faturas, os impostos, os reembolsos e os estornos são tratados diretamente entre as empresas. A comissão é faturada separadamente pela CapCapacity."
-      },
-      "nonCircumvention": {
-        "title": "Não-circunvenção",
-        "paragraphs": [
-          "A obrigação de não-circunvenção protege a oportunidade que a CapCapacity introduziu. Aplica-se durante 12 meses a contar da data de aceitação da introdução, que é a data em que os contactos são revelados.",
-          "Se as empresas transacionarem essa oportunidade durante o período, a comissão é devida mesmo que o negócio seja assinado, faturado ou pago fora da plataforma."
-        ],
+        "title": "Cláusula 4.ª — Comissão",
+        "shortTitle": "Comissão",
         "items": [
-          {
-            "term": "Oportunidade definida",
-            "definition": "O par de organizações, a publicação ou publicações que suportaram a mensagem de interesse e a data de aceitação da introdução, conforme registado na plataforma."
-          },
-          {
-            "term": "Duração",
-            "definition": "12 meses a contar da data de aceitação da introdução."
-          },
-          {
-            "term": "Âmbito",
-            "definition": "Negócios para o mesmo âmbito, ou um âmbito substancialmente semelhante, entre as mesmas organizações. Não se aplica a oportunidades sem relação com a introdução."
-          },
-          {
-            "term": "Comunicação",
-            "definition": "As empresas devem informar a CapCapacity assim que assinem ou comecem a executar um negócio para a oportunidade introduzida fora da plataforma, e fornecer a informação necessária para calcular a comissão."
-          },
-          {
-            "term": "Auditoria",
-            "definition": "Com aviso razoável, a CapCapacity pode pedir ordens de compra, faturas, comprovativos de pagamento ou outros documentos necessários para confirmar o valor do negócio."
-          },
-          {
-            "term": "Consequências",
-            "definition": "A comissão em falta continua devida, com juros de mora quando a lei o permitir. A CapCapacity pode ainda suspender a conta, retirar prioridade ou visibilidade e recusar novas mensagens de interesse ou introduções até a situação ser resolvida."
-          }
+          "Sempre que um Matching resulte num Acordo, a CapCapacity tem direito a uma comissão de 5% do Valor do Acordo.",
+          "A comissão é paga pela Empresa Requerente, que paga o Valor do Acordo à Empresa Fornecedora e a comissão à CapCapacity.",
+          "A comissão é devida mesmo que o Acordo seja celebrado fora da Plataforma, desde que resulte de um contacto obtido através dela.",
+          "A CapCapacity emite a fatura da comissão à Empresa Requerente após a confirmação prevista na Cláusula 6.ª. À comissão acresce IVA à taxa legal em vigor."
         ],
-        "note": "A cláusula é uma rede de segurança, não uma proibição de trabalhar em conjunto. Comunicar o negócio fechado é a forma mais simples de cumprir."
+        "highlight": {
+          "value": "5%",
+          "label": "do Valor do Acordo",
+          "body": "A comissão é paga pela Empresa Requerente. À comissão acresce IVA à taxa legal em vigor."
+        }
       },
-      "reviews": {
-        "title": "Avaliações e reputação",
-        "paragraphs": [
-          "Depois de uma introdução para uma oportunidade ser aceite, qualquer das empresas pode deixar uma avaliação quantitativa e anónima sobre a outra. A avaliação só está disponível quando existe uma introdução aceite entre as duas organizações, e cada organização pode submeter uma avaliação por oportunidade.",
-          "A reputação pública é apresentada apenas de forma agregada. Um resultado agregado só é publicado depois de a organização ter recebido pelo menos três avaliações; abaixo desse limite, não é mostrada qualquer pontuação pública. As avaliações ajudam outras empresas a escolher parceiros, mas não são uma garantia."
-        ],
+      "discount": {
+        "title": "Cláusula 5.ª — Desconto por avaliação",
+        "shortTitle": "Desconto por avaliação",
         "items": [
-          {
-            "term": "Quando",
-            "definition": "Depois de a introdução ser aceite. A plataforma pode enviar lembretes enquanto a avaliação estiver disponível."
-          },
-          {
-            "term": "Quem",
-            "definition": "Uma avaliação por organização e por oportunidade, submetida por um membro autorizado."
-          },
-          {
-            "term": "Conteúdo",
-            "definition": "Classificações quantitativas em critérios definidos na plataforma. As avaliações públicas não incluem texto livre."
-          },
-          {
-            "term": "Verificação",
-            "definition": "A plataforma verifica que existiu uma introdução aceite entre as organizações e mantém essa ligação internamente."
-          },
-          {
-            "term": "Anonimato",
-            "definition": "A avaliação pública não identifica a organização autora nem o membro. Apenas são publicados resultados agregados."
-          },
-          {
-            "term": "Comentário privado",
-            "definition": "A empresa pode enviar um comentário privado opcional para moderação. Não é publicado."
-          },
-          {
-            "term": "Moderação",
-            "definition": "Avaliações ilícitas, abusivas, manipuladas ou sem relação com a transação podem ser ocultadas ou removidas. Os agregados são recalculados quando necessário."
-          }
+          "Terminado o Acordo, cada empresa pode avaliar a outra na Plataforma.",
+          "A empresa que submeter a sua avaliação recebe um desconto de 0,5 pontos percentuais na comissão do seu próximo Acordo feito através da CapCapacity, que passa assim de 5% para 4,5%.",
+          "Como a comissão é paga pela Empresa Requerente, o desconto só tem efeito se, nesse próximo Acordo, a empresa for a Empresa Requerente.",
+          "O desconto aplica-se uma única vez e não é acumulável nem convertível em dinheiro."
         ],
-        "note": "Uma avaliação reflete a experiência do autor numa transação, não uma garantia da CapCapacity. As empresas devem fazer a sua própria diligência antes de contratar."
+        "highlight": {
+          "value": "4,5%",
+          "label": "no próximo Acordo",
+          "body": "Desconto de 0,5 pontos percentuais, aplicável uma única vez à comissão da empresa que avaliar."
+        }
       },
-      "disputes": {
-        "title": "Disputas e reclamações",
-        "paragraphs": [
-          "Como as empresas contratam e pagam diretamente entre si, as disputas sobre âmbito, qualidade, entrega, pagamento ou desempenho são resolvidas entre elas. A CapCapacity não é parte e não decide o resultado.",
-          "A CapCapacity pode receber reclamações sobre a utilização da plataforma, uma introdução, uma avaliação ou uma fatura de comissão. Pode pedir evidências e facilitar a comunicação, mas não atua como tribunal, árbitro ou perito."
-        ],
+      "payment": {
+        "title": "Cláusula 6.ª — Comunicação, confirmação e pagamento",
+        "shortTitle": "Comunicação e pagamento",
         "items": [
-          {
-            "term": "Entre as empresas",
-            "definition": "As empresas devem apoiar-se no seu contrato, faturas, evidências de entrega e registos de pagamento. Continuam responsáveis pela via legal entre elas."
-          },
-          {
-            "term": "Conduta na plataforma",
-            "definition": "A utilização indevida da plataforma, mensagens abusivas ou avaliações manipuladas podem ser comunicadas ao apoio para análise e moderação."
-          },
-          {
-            "term": "Comissão",
-            "definition": "Se o valor comunicado do negócio ou uma fatura de comissão for contestado, a empresa deve fornecer os documentos necessários para confirmar o valor. A CapCapacity pode corrigir a fatura."
-          },
-          {
-            "term": "Sem recuperação",
-            "definition": "A plataforma não detém fundos e não pode reembolsar, recuperar ou bloquear pagamentos entre empresas."
-          }
+          "A Empresa Requerente deve comunicar à CapCapacity, através da Plataforma, a celebração do Acordo e o respetivo Valor, no prazo de 45 dias a contar da data em que o Acordo foi celebrado.",
+          "A Empresa Fornecedora deve confirmar ou corrigir as informações comunicadas no prazo de 15 dias a contar da notificação dessa comunicação.",
+          "A comissão deve ser paga no prazo de 30 dias a contar da data em que ambas as empresas tenham confirmado os dados.",
+          "Se a informação comunicada pelas duas empresas não coincidir, a CapCapacity pode pedir documentos que comprovem o Valor do Acordo antes de emitir a fatura."
         ],
-        "note": "Se a resolução direta falhar, as empresas continuam responsáveis pela via legal entre elas."
+        "table": {
+          "columns": ["Passo", "Quem", "Prazo", "Conta a partir de"],
+          "rows": [
+            [
+              "Comunicar o Acordo e o seu Valor",
+              "Empresa Requerente",
+              "45 dias",
+              "Celebração do Acordo"
+            ],
+            [
+              "Confirmar as informações",
+              "Empresa Fornecedora",
+              "15 dias",
+              "Notificação da comunicação"
+            ],
+            [
+              "Pagar a comissão",
+              "Empresa Requerente",
+              "30 dias",
+              "Confirmação dos dados por ambas"
+            ]
+          ]
+        }
       },
-      "data": {
-        "title": "Dados, privacidade e retenção",
-        "paragraphs": [
-          "A plataforma regista a aceitação do contrato da plataforma pela organização, incluindo o utilizador, a organização, a data, a hora e a versão. Mantém também um registo de auditoria das mensagens de interesse, aceitações de introduções e avaliações.",
-          "O acesso a estes registos é limitado às partes envolvidas, aos seus membros autorizados e aos administradores da plataforma que precisem dele para operar o serviço. Os dados de contacto só são revelados depois de a mensagem de interesse ser aceite. Antes disso, o servidor oculta os dados sensíveis e não os envia para o navegador."
-        ],
+      "breach": {
+        "title": "Cláusula 7.ª — Incumprimento",
+        "shortTitle": "Incumprimento",
         "items": [
-          {
-            "term": "Aceitação do contrato",
-            "definition": "O utilizador, a organização, a data, a hora e a versão do contrato da plataforma aceite, além do evento de aceitação."
-          },
-          {
-            "term": "Contactos",
-            "definition": "O nome, email e telefone do contacto da organização só são mostrados depois de a destinatária aceitar a mensagem de interesse. Não são incluídos em resumos públicos, publicações, resultados de pesquisa ou eventos."
-          },
-          {
-            "term": "Registo de auditoria",
-            "definition": "A plataforma regista quem fez o quê e quando para mensagens de interesse, aceitações e avaliações. Os eventos não guardam os valores de contacto em si."
-          },
-          {
-            "term": "Retenção",
-            "definition": "Os registos de aceitação do contrato, de comissão e faturação e o registo de auditoria são mantidos durante a relação e depois do seu fim pelo tempo necessário para cumprir obrigações fiscais, contabilísticas, de auditoria e de defesa legal."
-          },
-          {
-            "term": "Eliminação de conta",
-            "definition": "Eliminar uma conta não apaga registos que a CapCapacity tenha de conservar por lei ou para provar uma comissão. Quando possível, os dados pessoais são minimizados ou anonimizados."
-          },
-          {
-            "term": "Direitos",
-            "definition": "As empresas e os seus membros podem pedir acesso, correção ou eliminação de dados pessoais, sujeito às obrigações legais de retenção, contactando o endereço de privacidade indicado abaixo."
-          }
-        ],
-        "note": "A política de privacidade pública explica as regras gerais de proteção de dados. Estes termos descrevem como os dados são usados nos negócios geridos."
-      },
-      "limitations": {
-        "title": "Limitações e responsabilidade",
-        "paragraphs": [
-          "A CapCapacity disponibiliza o mercado, o processo de introdução e um registo de aceitações e avaliações. Não presta aconselhamento jurídico, fiscal, técnico ou financeiro e não verifica a qualidade, legalidade ou adequação do que as empresas acordam.",
-          "A CapCapacity não garante pagamento, cumprimento, entrega, solvência, licenças, seguros, a exatidão das publicações ou o resultado de um negócio ou disputa. Cada empresa deve fazer a sua própria diligência e manter os seus seguros, licenças e obrigações fiscais."
-        ],
-        "items": [
-          {
-            "term": "Sem garantia",
-            "definition": "A plataforma não garante que uma empresa cumpra, que um pagamento seja feito ou que um negócio seja rentável ou concluído."
-          },
-          {
-            "term": "Responsabilidade",
-            "definition": "Cada empresa é responsável pelo seu contrato, pelos seus produtos ou serviços, pelos seus impostos, pelo cumprimento das obrigações legais e pelas suas obrigações perante a outra empresa."
-          },
-          {
-            "term": "Limites da Fase 1",
-            "definition": "A faturação da comissão, a moderação das avaliações e o apoio são manuais e dependem de pessoas. As funcionalidades podem mudar ou ser suspensas, e os agregados públicos só são mostrados depois do número mínimo de avaliações."
-          },
-          {
-            "term": "Responsabilidade civil",
-            "definition": "Na medida permitida por lei, a responsabilidade da CapCapacity está limitada à comissão efetivamente paga pelo negócio em causa. Nada nestes termos exclui responsabilidade que não possa ser excluída por lei."
-          },
-          {
-            "term": "Revisão jurídica",
-            "definition": "Estes termos são um rascunho e não substituem o parecer de um jurista. A versão vinculativa será publicada depois da revisão jurídica."
-          }
+          "Se os prazos da Cláusula 6.ª não forem cumpridos, a CapCapacity pode suspender o acesso da empresa em falta às funcionalidades de intermediação até à regularização.",
+          "O atraso no pagamento da comissão pode dar lugar a juros de mora à taxa legal em vigor."
         ]
       },
-      "contact": {
-        "title": "Dúvidas e notificações",
-        "body": "Dúvidas sobre estes termos, uma aceitação do contrato da plataforma, uma oportunidade introduzida ou uma fatura de comissão podem ser enviadas para o endereço de apoio. As notificações legais devem identificar a organização, a introdução em causa e, quando aplicável, o negócio.",
-        "supportLabel": "Apoio",
-        "supportEmail": "apoio@capcapacity.tech",
-        "privacyLabel": "Privacidade",
-        "privacyEmail": "privacidade@capcapacity.tech"
+      "data": {
+        "title": "Cláusula 8.ª — Dados e confidencialidade",
+        "shortTitle": "Dados e confidencialidade",
+        "items": [
+          "Os contactos e detalhes obtidos através da Plataforma só podem ser usados para avaliar e celebrar Acordos.",
+          "A CapCapacity trata os dados das empresas de acordo com o Regulamento Geral sobre a Proteção de Dados (RGPD) e com a legislação aplicável."
+        ]
+      },
+      "duration": {
+        "title": "Cláusula 9.ª — Duração e alterações",
+        "shortTitle": "Duração e alterações",
+        "items": [
+          "O contrato vigora a partir da aceitação e por tempo indeterminado.",
+          "A Empresa Aderente pode denunciá-lo a qualquer momento, mantendo-se devidas as comissões de Acordos já celebrados.",
+          "A CapCapacity pode alterar estas condições, avisando as empresas com 30 dias de antecedência. As alterações não se aplicam a Acordos já celebrados."
+        ]
+      },
+      "law": {
+        "title": "Cláusula 10.ª — Lei aplicável e foro",
+        "shortTitle": "Lei aplicável e foro",
+        "paragraphs": [
+          "Este contrato rege-se pela lei portuguesa. Para qualquer litígio entre a CapCapacity e a Empresa Aderente é competente o foro da comarca de Lisboa."
+        ]
+      },
+      "acceptance": {
+        "title": "Declaração de aceitação",
+        "shortTitle": "Declaração de aceitação",
+        "paragraphs": [
+          "Ao selecionar a caixa abaixo e clicar em «Aceitar e continuar», a Empresa Aderente declara que leu, compreendeu e aceita integralmente o presente contrato. A aceitação é registada eletronicamente, com a data, a hora e o utilizador que a efetuou."
+        ],
+        "checkbox": "Li e aceito o Contrato de Intermediação da CapCapacity, em nome da empresa indicada no meu perfil."
       }
     },
     "footer": {
-      "versionNote": "Esta página descreve a versão {version} do contrato da plataforma. A versão aceite por uma empresa no momento da assinatura é a que se aplica a essa empresa até ser aceite uma nova versão.",
-      "draftNote": "Rascunho sujeito a revisão jurídica — não é aconselhamento jurídico final.",
+      "versionNote": "Versão {version} do Contrato de Intermediação. A versão aceite fica associada à empresa com a data, a hora e o utilizador que a aceitou.",
       "backToTop": "Voltar ao topo"
     }
   },
@@ -2099,8 +1952,7 @@
       "search": "Pesquisar",
       "clearSearch": "Limpar",
       "empty": "Sem empresas para esta pesquisa.",
-      "sectorUnknown": "Sem setor",
-      "sizeUnknown": "Sem dimensão",
+      "sizeUnknown": "Sem colaboradores",
       "contractActive": "Contrato ativo",
       "contractMissing": "Sem contrato",
       "contractVersion": "Versão {version}",
@@ -2120,8 +1972,7 @@
       "backToList": "Voltar às empresas",
       "profileTitle": "Perfil",
       "website": "Website",
-      "sector": "Setor",
-      "size": "Dimensão",
+      "size": "Colaboradores",
       "certifications": "Certificações",
       "notProvided": "Não indicado",
       "contractsTitle": "Contratos",

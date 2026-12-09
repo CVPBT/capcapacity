@@ -1,6 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import {
+  ArrowLeftRight,
   Building2,
   CircleCheck,
   Clock,
@@ -18,20 +20,14 @@ import { ReportDealForm } from "@/features/commissions/components/report-deal-fo
 import { countryName } from "@/features/company/countries";
 import { regionName } from "@/features/company/regions";
 import { DealDialog } from "@/features/deals/components/deal-dialog";
-import { FullTermsLink } from "@/features/deals/components/full-terms-link";
 import { type ActionResult, actionError } from "@/features/deals/errors";
-import {
-  formatDate,
-  formatRelativeDays,
-  initials,
-} from "@/features/deals/format";
+import { formatDate, formatRelativeDays } from "@/features/deals/format";
 import { toContactDetails } from "@/features/deals/presenters";
 import type {
   ContactDetails,
   Introduction,
   IntroductionReport,
   IntroductionStatus,
-  OrganizationContractSummary,
 } from "@/features/deals/types";
 import { FeedbackDialog } from "@/features/feedback/components/feedback-dialog";
 import { Link } from "@/i18n/navigation";
@@ -108,47 +104,16 @@ function IntroCard({
   const counterpartName = isBlind
     ? tPublic("blindCompanyLabel")
     : counterpart.name;
-  const fromOrganizationName =
-    isBlind && !isViewerFrom
-      ? counterpartName
-      : introduction.fromOrganization.name;
-  const toOrganizationName =
-    isBlind && isViewerFrom
-      ? counterpartName
-      : introduction.toOrganization.name;
   const isInbox = introduction.direction === "inbox";
   const requesterListing = introduction.requesterListing;
-  const requesterHeadline =
-    isInbox && requesterListing?.title
-      ? {
-          kind: requesterListing.kind,
-          id: requesterListing.id,
-          title: requesterListing.title,
-          active: requesterListing.active,
-        }
-      : null;
-  const headlineListing = requesterHeadline ?? introduction.listing;
-  const secondaryListing = isInbox
-    ? requesterHeadline
-      ? introduction.listing
-      : null
-    : requesterListing?.title
-      ? {
-          kind: requesterListing.kind,
-          id: requesterListing.id,
-          title: requesterListing.title,
-          active: requesterListing.active,
-        }
-      : null;
+  const viewerListing = isInbox ? introduction.listing : requesterListing;
+  const counterpartListing = isInbox ? requesterListing : introduction.listing;
   const match = introduction.matchPath;
   const canRespond = canWrite && isInbox && introduction.status === "requested";
   const canCancel =
     canWrite &&
     introduction.status === "accepted" &&
     introduction.report === null;
-  const hasHeaderAction =
-    (isBlind && (Boolean(match) || Boolean(requesterListing && !match))) ||
-    canCancel;
   const canReport =
     canWrite &&
     introduction.status === "accepted" &&
@@ -277,65 +242,70 @@ function IntroCard({
   }
 
   return (
-    <li className="rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-      <article aria-labelledby={titleId} className="flex flex-col gap-5">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Badge
-                variant={INTRODUCTION_STATUS_VARIANTS[introduction.status]}
-              >
-                {statusLabel}
-              </Badge>
-              <span className="text-xs text-muted-foreground">
-                {tIntroductions(isInbox ? "inbox" : "outbox")}
-                {headlineListing
-                  ? ` · ${t(
-                      headlineListing.kind === "offer"
-                        ? "common.offer"
-                        : "common.need",
-                    )}`
-                  : null}
-                {!requesterListing
-                  ? ` · ${tIntroductions("spontaneous")}`
-                  : null}
-              </span>
-              {report ? (
-                <span className="text-xs font-medium text-muted-foreground">
-                  · {tIntroductions("reported")}
-                </span>
-              ) : null}
-            </div>
+    <li className="overflow-hidden rounded-xl border border-border border-t-2 border-t-primary bg-surface shadow-xs">
+      <article aria-labelledby={titleId} className="flex flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-subtle/35 px-5 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={INTRODUCTION_STATUS_VARIANTS[introduction.status]}>
+              {statusLabel}
+            </Badge>
+            <span className="text-xs text-muted-foreground">
+              {tIntroductions(isInbox ? "inbox" : "outbox")}
+              {!requesterListing ? ` · ${tIntroductions("spontaneous")}` : null}
+            </span>
+            {report ? (
+              <Badge variant="outline">{tIntroductions("reported")}</Badge>
+            ) : null}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {tIntroductions("requestedAgo", {
+              time: formatRelativeDays(introduction.createdAt, locale),
+            })}
+          </span>
+        </header>
 
-            <h2
-              id={titleId}
-              className="mt-2.5 text-xl leading-snug font-semibold tracking-[-0.015em] text-balance"
-            >
-              {headlineListing?.title ?? tIntroductions("listingUnavailable")}
+        <div
+          className={cn(
+            "grid gap-5 p-5 sm:p-6",
+            !isBlind && "lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8",
+          )}
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <h2 id={titleId} className="sr-only">
+              {viewerListing?.title ??
+                counterpartListing?.title ??
+                tIntroductions("listingUnavailable")}
             </h2>
 
-            {secondaryListing ? (
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {tIntroductions(
-                  isInbox ? "forYourListing" : "sentFromListing",
-                  {
-                    kind: t(
-                      secondaryListing.kind === "offer"
-                        ? "common.offer"
-                        : "common.need",
-                    ),
-                    title: secondaryListing.title,
-                  },
+            <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-stretch">
+              <PairListing
+                label={tIntroductions("yourListing")}
+                kind={viewerListing?.kind ?? null}
+                title={viewerListing?.title ?? null}
+                fallback={tIntroductions("noRequesterListing")}
+              />
+              <div className="flex items-center justify-center">
+                <span className="grid size-8 place-items-center rounded-full border border-border bg-surface text-primary">
+                  <ArrowLeftRight
+                    aria-hidden="true"
+                    className="size-4"
+                    strokeWidth={1.75}
+                  />
+                </span>
+              </div>
+              <PairListing
+                label={tIntroductions("counterpartListing")}
+                kind={counterpartListing?.kind ?? null}
+                title={counterpartListing?.title ?? null}
+                fallback={tIntroductions("noRequesterListing")}
+                hidden={Boolean(
+                  counterpartListing && !counterpartListing.title,
                 )}
-              </p>
-            ) : isInbox && !requesterListing ? (
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {tIntroductions("noRequesterListing")}
-              </p>
-            ) : null}
+              />
+            </div>
 
             {isBlind ? (
-              <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-muted-foreground">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 <Building2 aria-hidden="true" className="size-3.5 shrink-0" />
                 <span>{counterpartName}</span>
                 {blindCountry ? <span>· {blindCountry}</span> : null}
@@ -345,68 +315,8 @@ function IntroCard({
               </p>
             ) : null}
 
-            {!isBlind && match ? (
-              <Link
-                href={match}
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "sm",
-                  className: "mt-3 w-fit",
-                })}
-              >
-                <Radar aria-hidden="true" className="size-4" />
-                {tIntroductions("viewMatch")}
-              </Link>
-            ) : !isBlind && requesterListing ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                {tIntroductions("matchUnavailable")}
-              </p>
-            ) : null}
-          </div>
-
-          {hasHeaderAction ? (
-            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">
-              {isBlind && match ? (
-                <Link
-                  href={match}
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-4 text-sm font-semibold text-primary transition-colors hover:border-primary/50 hover:bg-primary/10 sm:w-auto"
-                >
-                  <Radar aria-hidden="true" className="size-4" />
-                  {tIntroductions("viewMatch")}
-                </Link>
-              ) : null}
-
-              {isBlind && requesterListing && !match ? (
-                <p className="max-w-[14rem] text-xs leading-relaxed text-muted-foreground">
-                  {tIntroductions("matchUnavailable")}
-                </p>
-              ) : null}
-
-              {canCancel ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="w-full text-muted-foreground hover:text-danger sm:w-auto"
-                  onClick={() => openConfirmation("cancel")}
-                >
-                  {tIntroductions("cancelDeal")}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-        </header>
-
-        <div
-          className={
-            isBlind
-              ? "min-w-0"
-              : "grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8"
-          }
-        >
-          <div className="min-w-0">
-            {introduction.message ? (
-              <blockquote className="border-l-2 border-accent pl-3 text-sm leading-relaxed text-muted-foreground">
+            {introduction.message && isInbox ? (
+              <blockquote className="rounded-lg border border-border bg-surface-subtle/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
                 {introduction.message}
               </blockquote>
             ) : null}
@@ -418,13 +328,7 @@ function IntroCard({
               </p>
             ) : null}
 
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-              <span>
-                {tIntroductions("requestedAgo", {
-                  time: formatRelativeDays(introduction.createdAt, locale),
-                })}
-              </span>
-
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
               {introduction.status === "requested" ? (
                 <span>
                   {tIntroductions("expiresIn", {
@@ -455,50 +359,57 @@ function IntroCard({
               ) : null}
             </div>
 
-            <details className="mt-4 border-t border-border pt-3">
-              <summary className="cursor-pointer text-xs font-semibold text-foreground">
-                {tIntroductions("termsTitle")}
-              </summary>
-              <ul className="mt-2 flex flex-col gap-1.5 text-xs">
-                <ContractState
-                  organizationName={fromOrganizationName}
-                  contract={introduction.fromOrganizationContract}
-                />
-                <ContractState
-                  organizationName={toOrganizationName}
-                  contract={introduction.toOrganizationContract}
-                />
-              </ul>
-              <FullTermsLink className="mt-3" />
-            </details>
+            {introduction.status === "declined" ? (
+              <p className="rounded-md border border-danger/20 bg-danger-subtle px-3 py-2 text-xs leading-relaxed text-danger">
+                {t("matchStatus.declinedBody")}
+              </p>
+            ) : introduction.status === "expired" ? (
+              <p className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                {t("matchStatus.expiredBody")}
+              </p>
+            ) : introduction.status === "cancelled" ? (
+              <p className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                {t("matchStatus.cancelledBody")}
+              </p>
+            ) : null}
+
+            {match ? (
+              <Link
+                href={match}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "w-fit",
+                })}
+              >
+                <Radar aria-hidden="true" className="size-4" />
+                {tIntroductions("viewMatch")}
+              </Link>
+            ) : requesterListing && !isBlind ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {tIntroductions("matchUnavailable")}
+              </p>
+            ) : null}
           </div>
 
           {!isBlind ? (
             <aside className="flex flex-col gap-4 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-              <div className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center rounded-sm bg-primary text-[0.6875rem] font-semibold text-primary-foreground"
-                >
-                  {initials(counterpart.name)}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    {counterpartName}
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="min-w-0 truncate text-sm font-medium">
+                  {counterpartName}
+                </p>
+                {counterpart.city || counterpart.region ? (
+                  <p className="text-xs text-muted-foreground">
+                    {[
+                      counterpart.city,
+                      counterpart.region
+                        ? regionName(counterpart.region, locale)
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
-                  {counterpart.city || counterpart.region ? (
-                    <p className="text-xs text-muted-foreground">
-                      {[
-                        counterpart.city,
-                        counterpart.region
-                          ? regionName(counterpart.region, locale)
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                </div>
+                ) : null}
               </div>
 
               {introduction.status === "accepted" ? (
@@ -557,49 +468,63 @@ function IntroCard({
                       {tIntroductions("readOnly")}
                     </p>
                   ) : null}
+
+                  {canCancel ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="w-full justify-start text-muted-foreground hover:text-danger"
+                      onClick={() => openConfirmation("cancel")}
+                    >
+                      {tIntroductions("cancelDeal")}
+                    </Button>
+                  ) : null}
                 </section>
               ) : null}
             </aside>
           ) : null}
         </div>
 
-        {isBlind &&
-        (canRespond ||
-          (introduction.status === "requested" && !isInbox) ||
-          !canWrite) ? (
-          <footer className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-[42ch] text-xs leading-relaxed text-muted-foreground">
-              {canWrite
-                ? tIntroductions("footerHint")
-                : tIntroductions("readOnly")}
-            </p>
-
+        {canRespond ||
+        (introduction.status === "requested" && !isInbox) ||
+        (!canWrite && isBlind) ? (
+          <footer className="flex flex-col gap-3 border-t border-border bg-surface-subtle/25 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             {canRespond ? (
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="w-full sm:w-auto"
-                  onClick={() => openConfirmation("decline")}
-                >
-                  {tIntroductions("decline")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="w-full sm:w-auto"
-                  onClick={() => openConfirmation("accept")}
-                >
-                  {tIntroductions("accept")}
-                </Button>
-              </div>
+              <>
+                <p className="max-w-[42ch] text-xs leading-relaxed text-muted-foreground">
+                  {tIntroductions("footerHint")}
+                </p>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    onClick={() => openConfirmation("decline")}
+                  >
+                    {tIntroductions("decline")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="w-full sm:w-auto"
+                    onClick={() => openConfirmation("accept")}
+                  >
+                    {tIntroductions("accept")}
+                  </Button>
+                </div>
+              </>
             ) : introduction.status === "requested" && !isInbox ? (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Clock aria-hidden="true" className="size-3.5" />
                 {tIntroductions("awaitingResponse")}
               </p>
-            ) : null}
+            ) : (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {tIntroductions("readOnly")}
+              </p>
+            )}
           </footer>
         ) : null}
       </article>
@@ -675,6 +600,51 @@ function IntroCard({
   );
 }
 
+function PairListing({
+  label,
+  kind,
+  title,
+  fallback,
+  hidden = false,
+}: {
+  label: string;
+  kind: "offer" | "need" | null;
+  title: string | null;
+  fallback: string;
+  hidden?: boolean;
+}) {
+  const t = useTranslations("Deals");
+  const tIntroductions = useTranslations("Deals.introductions");
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface-subtle/40 p-3.5">
+      <span className="label-tech">{label}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {kind ? (
+          <Badge variant={kind === "offer" ? "accent" : "outline"}>
+            {t(kind === "offer" ? "common.offer" : "common.need")}
+          </Badge>
+        ) : null}
+      </div>
+      {hidden ? (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+          {tIntroductions("proposalHidden")}
+        </p>
+      ) : (
+        <p
+          className={cn(
+            "text-sm leading-snug font-semibold break-words",
+            !title && "font-normal text-muted-foreground",
+          )}
+        >
+          {title ?? fallback}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function IntroContact({ introduction }: { introduction: Introduction }) {
   const t = useTranslations("Deals.introductions");
   const locale = useLocale();
@@ -731,81 +701,42 @@ function IntroContact({ introduction }: { introduction: Introduction }) {
   }
 
   return (
-    <div className="rounded-lg border border-success/25 bg-success-subtle p-3">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-success">
+    <div className="overflow-hidden rounded-lg border border-success/25 bg-success-subtle/60">
+      <p className="flex items-center gap-1.5 border-b border-success/20 px-3.5 py-2.5 text-xs font-semibold text-success">
         <CircleCheck aria-hidden="true" className="size-3.5" />
         {t("contactRevealedTitle")}
       </p>
-      <address className="mt-1.5 flex flex-col gap-1 text-sm not-italic">
-        {contact.name ? <p className="font-medium">{contact.name}</p> : null}
+      <address className="flex flex-col gap-2 p-3.5 text-sm not-italic">
+        {contact.name ? (
+          <p className="font-semibold text-foreground">{contact.name}</p>
+        ) : null}
         {contact.email ? (
           <a
             href={`mailto:${contact.email}`}
-            className="inline-flex items-center gap-1.5 break-all text-xs text-foreground underline-offset-4 hover:text-primary hover:underline"
+            className="flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-2 text-xs text-foreground transition-colors hover:border-primary/35 hover:text-primary"
           >
-            <Mail aria-hidden="true" className="size-3 shrink-0" />
-            {contact.email}
+            <Mail aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="min-w-0 truncate">{contact.email}</span>
           </a>
         ) : null}
         {contact.phone ? (
           <a
             href={`tel:${contact.phone.replace(/\s+/g, "")}`}
-            className="inline-flex items-center gap-1.5 text-xs text-foreground underline-offset-4 hover:text-primary hover:underline"
+            className="flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-2 text-xs text-foreground transition-colors hover:border-primary/35 hover:text-primary"
           >
-            <Phone aria-hidden="true" className="size-3 shrink-0" />
-            {contact.phone}
+            <Phone aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="min-w-0 truncate">{contact.phone}</span>
           </a>
         ) : null}
+        {revealedAt ? (
+          <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
+            {t("contactRevealedOn", {
+              date: formatDate(revealedAt, locale),
+            })}
+          </p>
+        ) : null}
       </address>
-      {revealedAt ? (
-        <p className="mt-2 text-[0.6875rem] text-success">
-          {t("contactRevealedOn", {
-            date: formatDate(revealedAt, locale),
-          })}
-        </p>
-      ) : null}
     </div>
-  );
-}
-
-function ContractState({
-  organizationName,
-  contract,
-}: {
-  organizationName: string;
-  contract: OrganizationContractSummary | null;
-}) {
-  const t = useTranslations("Deals.introductions");
-  const locale = useLocale();
-
-  if (contract) {
-    return (
-      <li className="flex items-start gap-1.5 text-muted-foreground">
-        <CircleCheck
-          aria-hidden="true"
-          className="mt-0.5 size-3.5 shrink-0 text-success"
-        />
-        <span>
-          {t("contractSignedOn", {
-            date: formatDate(contract.acceptedAt, locale),
-          })}
-          <span className="text-muted-foreground/80">
-            {" · "}
-            {organizationName}
-          </span>
-        </span>
-      </li>
-    );
-  }
-
-  return (
-    <li className="flex items-start gap-1.5 text-muted-foreground">
-      <Clock
-        aria-hidden="true"
-        className="mt-0.5 size-3.5 shrink-0 text-warning"
-      />
-      <span>{t("contractPendingBy", { organization: organizationName })}</span>
-    </li>
   );
 }
 

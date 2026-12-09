@@ -211,9 +211,6 @@ export default async function AdminCompanyDetailPage({ params }: Props) {
               <ProfileField label={t("city")}>
                 {company.profile.city ?? t("notProvided")}
               </ProfileField>
-              <ProfileField label={t("sector")}>
-                {company.metadata.sector ?? t("notProvided")}
-              </ProfileField>
               <ProfileField label={t("size")}>
                 {company.metadata.companySize ?? t("notProvided")}
               </ProfileField>

@@ -131,7 +131,6 @@ beforeAll(async () => {
     termsVersion: CURRENT_TERMS_VERSION,
     extraMembers: 1,
     metadata: {
-      sector: "Metalurgia",
       companySize: "51-200",
       certifications: ["ISO 9001", "AS9100"],
       contactName: "Contacto reservado Alfa",
@@ -152,7 +151,6 @@ beforeAll(async () => {
     label: "Beta",
     termsVersion: "terms-2024-01",
     metadata: {
-      sector: "Armazenagem",
       companySize: "11-50",
     },
   });
@@ -322,7 +320,7 @@ describe("listagem administrativa de empresas", () => {
       id: alpha.id,
       name: alpha.name,
       slug: alpha.slug,
-      metadata: { sector: "Metalurgia", companySize: "51-200" },
+      metadata: { companySize: "51-200" },
       contractStatus: "active",
       memberCount: 2,
       activeOffers: 1,
@@ -425,7 +423,6 @@ describe("detalhe administrativo de empresa", () => {
         region: "PT-13",
       },
       metadata: {
-        sector: "Metalurgia",
         companySize: "51-200",
         certifications: ["ISO 9001", "AS9100"],
       },

@@ -31,6 +31,7 @@
     "db:seed": "prisma db seed",
     "db:seed:mockups": "tsx prisma/seed-mockups.ts",
     "db:seed:reputation": "tsx scripts/seed-reputation.ts",
+    "db:seed:new-company": "tsx prisma/seed-new-company.ts",
     "db:studio": "prisma studio"
   },
   "dependencies": {

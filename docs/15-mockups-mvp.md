@@ -79,15 +79,32 @@ As três categorias já existentes: `producao-cnc`, `armazenagem`, `equipamento`
 - Pelo menos 3 correspondências fortes para a Oficina Demo, com scores
   diferentes, para o ecrã de matching não ficar vazio.
 
-### 3.4 Utilizador demo
+### 3.4 Utilizadores de demonstração
 
 - Email: `demo@capcapacity.pt`
 - Palavra-passe: `demo12345`
 - Empresa: Oficina Demo (`owner`)
 
+Segunda conta, com correspondências e o outro lado do mercado:
+
+- Email: `metalurgica@capcapacity.pt`
+- Palavra-passe: `demo12345`
+- Empresa: Metalúrgica do Ave (`owner`)
+
+Terceira conta, para demonstrar quem acabou de se registar e ainda não assinou
+o contrato da plataforma:
+
+- Email: `nova@capcapacity.pt`
+- Palavra-passe: `demo12345`
+- Empresa: Vértice Industrial (`owner`)
+- Sem ofertas, necessidades, correspondências ou contrato aceite. O mercado
+  continua visível, mas correspondências, contactos e publicação pedem a
+  assinatura do contrato em `/company/contract`.
+
 > O script limpa os dados de domínio existentes (organizações, ofertas,
 > necessidades, matches e acessos) antes de recriar o cenário. Não apaga
-> utilizadores, mas recria a associação do utilizador demo.
+> utilizadores, mas recria a associação do utilizador demo. Para recriar apenas
+> a terceira conta, sem tocar nas restantes, usar `pnpm db:seed:new-company`.
 
 ---
 
@@ -169,6 +186,14 @@ pnpm dev
 ```
 
 Entrar com `demo@capcapacity.pt` / `demo12345`.
+
+Para a conta sem contrato: `nova@capcapacity.pt` / `demo12345`.
+
+Para recriar apenas essa conta, sem limpar o resto do cenário:
+
+```bash
+pnpm db:seed:new-company
+```
 
 ---
 

@@ -80,6 +80,21 @@ describe("sendEmail — provider Resend", () => {
     });
   });
 
+  it("inclui reply_to quando o destinatário de resposta é definido", async () => {
+    const fetchImpl = vi.fn(async () => response({ id: "email_1" }));
+    const send = createEmailSender(resendConfig, deps(fetchImpl));
+
+    await send({ ...message, replyTo: "help@example.com" });
+
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      reply_to: "help@example.com",
+    });
+  });
+
   it("repete uma vez uma falha transitória e depois envia", async () => {
     let attempts = 0;
     const fetchImpl = vi.fn(async () => {
