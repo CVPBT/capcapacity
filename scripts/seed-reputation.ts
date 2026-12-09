@@ -104,7 +104,10 @@ function ratingFor(seed: string, perspective: string): Rating {
 }
 
 async function main() {
-  if (process.env.NODE_ENV === "production") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_REMOTE_DEMO_RESET !== "yes"
+  ) {
     throw new Error(
       "O seed de reputação é só para desenvolvimento local. Abortado em produção.",
     );
