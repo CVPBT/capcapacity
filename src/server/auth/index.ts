@@ -6,6 +6,7 @@ import { organization } from "better-auth/plugins";
 import { env, isEmailVerificationRequired } from "@/env";
 import { ac, roles } from "@/lib/auth/access";
 import { trustedOrigins } from "@/lib/auth/origins";
+import { EMAIL_VERIFICATION_ENABLED } from "@/lib/auth/verification";
 import { getPrisma } from "@/server/db/client";
 import {
   normalizeEmailLocale,
@@ -116,7 +117,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     // Produção exige verificação; dev/test não bloqueia (override por env).
-    requireEmailVerification: isEmailVerificationRequired(env),
+    // O interruptor temporário desliga a exigência em qualquer ambiente.
+    requireEmailVerification:
+      EMAIL_VERIFICATION_ENABLED && isEmailVerificationRequired(env),
     sendResetPassword: async ({ user, url }) => {
       const locale = normalizeEmailLocale(
         (user as { locale?: string | null }).locale,
@@ -132,11 +135,17 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: EMAIL_VERIFICATION_ENABLED,
     // O link do email confirma a conta e inicia sessão. O callback leva a
     // pessoa diretamente ao onboarding (ou ao convite), sem um segundo login.
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
+      // Defesa extra: mesmo que o endpoint de reenvio seja chamado, não
+      // sai email enquanto a verificação estiver desligada.
+      if (!EMAIL_VERIFICATION_ENABLED) {
+        return;
+      }
+
       const locale = normalizeEmailLocale(
         (user as { locale?: string | null }).locale,
       );
@@ -163,6 +172,22 @@ export const auth = betterAuth({
       enabled: true,
       beforeDelete: async (user) => {
         await releaseOrganizations(user.id);
+      },
+    },
+  },
+
+  // Bypass temporário: sem verificação de email, as contas novas ficam logo
+  // marcadas como verificadas para o resto da app as tratar como tal.
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          if (EMAIL_VERIFICATION_ENABLED) {
+            return;
+          }
+
+          return { data: { ...user, emailVerified: true } };
+        },
       },
     },
   },

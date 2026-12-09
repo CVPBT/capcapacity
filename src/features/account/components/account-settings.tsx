@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import SignOutButton from "@/features/account/components/sign-out-button";
 import { useRouter } from "@/i18n/navigation";
+import { EMAIL_VERIFICATION_ENABLED } from "@/lib/auth/verification";
 import { authClient } from "@/lib/auth-client";
 
 type AccountUser = {
@@ -239,22 +240,23 @@ function EmailSection({ user }: { user: AccountUser }) {
     setSent(true);
   }
 
+  // Bypass temporário: sem verificação, tratamos o email como confirmado.
+  const emailVerified = user.emailVerified || !EMAIL_VERIFICATION_ENABLED;
+
   return (
     <div className="flex max-w-xl flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm text-foreground">{user.email}</span>
-        <Badge variant={user.emailVerified ? "success" : "warning"}>
-          {user.emailVerified ? t("email.verified") : t("email.unverified")}
+        <Badge variant={emailVerified ? "success" : "warning"}>
+          {emailVerified ? t("email.verified") : t("email.unverified")}
         </Badge>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        {user.emailVerified
-          ? t("email.verifiedBody")
-          : t("email.unverifiedBody")}
+        {emailVerified ? t("email.verifiedBody") : t("email.unverifiedBody")}
       </p>
 
-      {!user.emailVerified ? (
+      {EMAIL_VERIFICATION_ENABLED && !user.emailVerified ? (
         <div>
           <Button
             type="button"

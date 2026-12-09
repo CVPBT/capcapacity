@@ -1,3 +1,4 @@
+import { EMAIL_VERIFICATION_ENABLED } from "@/lib/auth/verification";
 import { protectedProcedure, router } from "@/server/api/trpc";
 
 export const meRouter = router({
@@ -70,7 +71,9 @@ export const meRouter = router({
         id: ctx.session.user.id,
         name: ctx.session.user.name,
         email: ctx.session.user.email,
-        emailVerified: ctx.session.user.emailVerified,
+        // Bypass temporário: sem verificação, a API também reporta true.
+        emailVerified:
+          ctx.session.user.emailVerified || !EMAIL_VERIFICATION_ENABLED,
         locale: ctx.session.user.locale,
       },
       organization,

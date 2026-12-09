@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import { Link, useRouter } from "@/i18n/navigation";
+import { EMAIL_VERIFICATION_ENABLED } from "@/lib/auth/verification";
 import { authClient } from "@/lib/auth-client";
 import type { OnboardingCompany, OnboardingUser } from "../../types";
 
@@ -73,7 +74,9 @@ export default function AccountStep({
   // Se o utilizador atualizar a página enquanto espera pela confirmação,
   // recupera o email pendente em vez de mostrar um registo vazio.
   useEffect(() => {
-    if (user) {
+    // Com a verificação desligada, um estado pendente antigo não pode
+    // prender o utilizador num ecrã de confirmação que já não envia email.
+    if (user || !EMAIL_VERIFICATION_ENABLED) {
       clearPendingVerification();
       return;
     }
@@ -100,6 +103,10 @@ export default function AccountStep({
     : "/sign-in";
 
   if (user) {
+    // Bypass temporário: sem verificação de email, a conta é apresentada
+    // como verificada mesmo que o campo ainda venha a `false`.
+    const emailVerified = user.emailVerified || !EMAIL_VERIFICATION_ENABLED;
+
     return (
       <div className="flex flex-col gap-5">
         <AuthPageHeader
@@ -123,10 +130,10 @@ export default function AccountStep({
           </div>
 
           <Badge
-            variant={user.emailVerified ? "success" : "neutral"}
+            variant={emailVerified ? "success" : "neutral"}
             className="shrink-0"
           >
-            {user.emailVerified ? t("accountVerified") : t("accountUnverified")}
+            {emailVerified ? t("accountVerified") : t("accountUnverified")}
           </Badge>
         </div>
 
@@ -208,6 +215,12 @@ export default function AccountStep({
     // `token: null`; mostramos o estado de confirmação no mesmo passo.
     if (!data?.token) {
       setPending(false);
+
+      if (!EMAIL_VERIFICATION_ENABLED) {
+        setError(t("accountError"));
+        return;
+      }
+
       setPendingVerification(email.trim());
       setVerificationSent(true);
       return;
@@ -225,7 +238,7 @@ export default function AccountStep({
     onCompany();
   }
 
-  if (verificationSent) {
+  if (verificationSent && EMAIL_VERIFICATION_ENABLED) {
     return (
       <div className="flex flex-col gap-5">
         <AuthPageHeader
