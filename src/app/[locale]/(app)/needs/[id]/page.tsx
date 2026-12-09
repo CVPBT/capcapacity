@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { cache, Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ContractGate } from "@/features/contracts/components/contract-gate";
+import { LockedPreview } from "@/features/contracts/components/locked-preview";
 import ListingDetail, {
   type ListingDetailData,
 } from "@/features/listings/components/listing-detail";
+import { ListingDetailSkeleton } from "@/features/listings/components/listing-detail-skeleton";
 import { noIndexMetadata } from "@/lib/seo";
 import { createCaller } from "@/server/api/caller";
 import { requireSession } from "@/server/auth/session";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function NeedDetailPage({ params }: Props) {
   return (
-    <Suspense fallback={<DetailSkeleton />}>
+    <Suspense fallback={<ListingDetailSkeleton />}>
       <NeedContent params={params} />
     </Suspense>
   );
@@ -45,9 +45,13 @@ async function NeedContent({ params }: Props) {
     : false;
 
   if (!hasContract) {
-    // A página de detalhe é exclusiva de empresas com contrato ativo. Sem
-    // contrato não há sequer um resumo da listagem: só o gate de assinatura.
-    return <ContractGate returnTo={`/needs/${id}`} />;
+    // Sem contrato não há dados reais do anúncio: o gate explica o bloqueio e
+    // a pré-visualização mostra apenas a forma do conteúdo a desbloquear.
+    return (
+      <LockedPreview returnTo={`/needs/${id}`}>
+        <ListingDetailSkeleton />
+      </LockedPreview>
+    );
   }
 
   const caller = await createCaller();
@@ -88,22 +92,5 @@ async function NeedContent({ params }: Props) {
       similar={similar}
       locale={locale}
     />
-  );
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      <Skeleton className="h-4 w-24" />
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-12 w-2/3" />
-          <Skeleton className="h-20 w-full" />
-          <Skeleton className="h-56 w-full" />
-        </div>
-        <Skeleton className="h-64 w-full" />
-      </div>
-    </div>
   );
 }

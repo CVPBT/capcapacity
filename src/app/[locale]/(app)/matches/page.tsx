@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
-import { ContractGate } from "@/features/contracts/components/contract-gate";
+import { LockedPreview } from "@/features/contracts/components/locked-preview";
 import DiscoverMatches from "@/features/matching/components/discover-matches";
 import { auth } from "@/server/auth";
 import { redirectWithoutOrganization } from "@/server/auth/redirects";
@@ -56,7 +56,11 @@ async function MatchesContent({ locale }: { locale: string }) {
   );
 
   if (!hasContract) {
-    return <ContractGate returnTo="/matches" />;
+    return (
+      <LockedPreview returnTo="/matches">
+        <MatchesSkeleton />
+      </LockedPreview>
+    );
   }
 
   return <DiscoverMatches />;
