@@ -133,6 +133,9 @@ export const auth = betterAuth({
 
   emailVerification: {
     sendOnSignUp: true,
+    // O link do email confirma a conta e inicia sessão. O callback leva a
+    // pessoa diretamente ao onboarding (ou ao convite), sem um segundo login.
+    autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       const locale = normalizeEmailLocale(
         (user as { locale?: string | null }).locale,

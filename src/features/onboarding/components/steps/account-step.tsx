@@ -86,12 +86,15 @@ export default function AccountStep({
     }
   }, [user]);
 
-  // Depois de confirmar o email, o login regressa ao onboarding. O destino
-  // `next` (convites) tem prioridade.
-  const afterVerification = nextPath ?? "/onboarding";
-  const verificationCallback = `/${locale}/sign-in?verified=1&next=${encodeURIComponent(
-    afterVerification,
-  )}`;
+  // Depois de confirmar o email, o Better Auth inicia a sessão e redireciona
+  // para o onboarding (ou para o `next`, nos convites), sem um segundo login.
+  // O `next` vem sem locale; localizá-lo evita duplicar o prefixo.
+  const nextWithLocale = nextPath
+    ? nextPath === `/${locale}` || nextPath.startsWith(`/${locale}/`)
+      ? nextPath
+      : `/${locale}${nextPath}`
+    : null;
+  const verificationCallback = nextWithLocale ?? `/${locale}/onboarding`;
   const signInHref = nextPath
     ? `/sign-in?next=${encodeURIComponent(nextPath)}`
     : "/sign-in";

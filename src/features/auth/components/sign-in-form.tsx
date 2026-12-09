@@ -70,12 +70,19 @@ export default function SignInForm({ emailVerified = false, next }: Props) {
     setResendSent(false);
     setResendError(false);
 
+    // O link confirma o email e inicia sessão. Segue para o destino pedido
+    // ou para `/post-login`, que decide entre admin, empresa e onboarding.
+    const nextWithLocale = nextPath
+      ? nextPath === `/${locale}` || nextPath.startsWith(`/${locale}/`)
+        ? nextPath
+        : `/${locale}${nextPath}`
+      : null;
+    const verificationCallback = nextWithLocale ?? `/${locale}/post-login`;
+
     // Resposta genérica quando não há sessão: não revela se o email existe.
     const { error } = await authClient.sendVerificationEmail({
       email,
-      callbackURL: `/${locale}/sign-in?verified=1${
-        nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""
-      }`,
+      callbackURL: verificationCallback,
     });
 
     setResendPending(false);
