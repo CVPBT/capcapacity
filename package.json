@@ -34,6 +34,7 @@
     "db:seed:new-company": "tsx prisma/seed-new-company.ts",
     "demo:reset": "tsx prisma/demo/reset.ts && tsx prisma/seed-mockups.ts && tsx scripts/seed-reputation.ts && tsx prisma/demo/seed.ts && tsx prisma/demo/verify.ts",
     "demo:verify": "tsx prisma/demo/verify.ts",
+    "demo:reset:supabase": "bash scripts/demo-reset-supabase.sh",
     "db:studio": "prisma studio"
   },
   "dependencies": {
