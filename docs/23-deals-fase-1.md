@@ -116,6 +116,14 @@ Regras:
 
 O fluxo de introduções/deals geridos e o gate de contactos estão sempre ativos: já não existe feature flag. Os contactos nunca são devolvidos diretamente pelo matching nem por listagens; ficam ocultos até à aceitação mútua da introdução e só são expostos por `intro.get`/`deal.get`.
 
+### 4.1 Introduções sem publicação do requerente
+
+- `offerId` ou `needId` identifica a **listagem alvo**; `requesterListingId` é opcional.
+- Sem listagem do requerente, a introdução guarda apenas a listagem alvo e continua válida: contrato ativo + mensagem + rate limit.
+- Aparece em `/company/deals` como qualquer introdução (listagem alvo, contraparte, estado e contacto após aceitação).
+- Não aparece em `/matches` enquanto não existir um par de listagens do requerente.
+- Deals, comissões, reporte e feedback dependem da introdução e das organizações, não dos IDs das listagens.
+
 ---
 
 ## 5. UI (Fase 1)

@@ -1,3 +1,4 @@
+import { CloudflareEmbeddingProvider } from "@/server/modules/embeddings/cloudflare";
 import {
   type EmbeddingRuntimeConfig,
   getEmbeddingConfig,
@@ -18,6 +19,8 @@ function providerKey(config: EmbeddingRuntimeConfig): string {
     config.localModelId,
     config.timeoutMs,
     config.loadTimeoutMs,
+    config.cloudflareAccountId,
+    config.cloudflareApiBaseUrl,
   ].join("|");
 }
 
@@ -29,6 +32,18 @@ export function createEmbeddingProvider(
       model: config.model,
       modelRevision: config.modelRevision,
       dimensions: config.dimensions,
+    });
+  }
+
+  if (config.provider === "cloudflare") {
+    return new CloudflareEmbeddingProvider({
+      accountId: config.cloudflareAccountId,
+      apiToken: config.cloudflareApiToken,
+      baseUrl: config.cloudflareApiBaseUrl,
+      model: config.model,
+      modelRevision: config.modelRevision,
+      dimensions: config.dimensions,
+      timeoutMs: config.timeoutMs,
     });
   }
 

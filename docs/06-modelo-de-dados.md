@@ -429,7 +429,6 @@ model Match {
   "productionType": "CNC",
   "materials": ["aluminium", "steel"],
   "monthlyCapacity": 12000,
-  "certifications": ["ISO 9001"],
   "minimumOrderQuantity": 500
 }
 ```

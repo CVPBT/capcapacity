@@ -13,8 +13,8 @@ import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type Props = {
-  /** Active listing of the signed-in company used for the request. */
-  ownListing: ListingSummary;
+  /** Best active listing of the signed-in company, when one exists. */
+  ownListing?: ListingSummary;
   /** Counterpart listing and organization. Never contains contacts. */
   target: IntroRequestTarget;
   /** Optional label for the trigger; the dialog title stays unchanged. */

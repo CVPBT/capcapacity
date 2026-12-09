@@ -30,6 +30,7 @@ export type SearchAttributeDefinition = {
   dataType: string;
   unit: string | null;
   isRequired: boolean;
+  sortOrder: number;
 };
 
 /**
@@ -37,7 +38,8 @@ export type SearchAttributeDefinition = {
  *
  * `type` abrange `productionType`, `storageType` e `equipmentType`; um valor
  * que não exista numa categoria simplesmente não corresponde a essa listagem.
- * `certifications` usa semântica "qualquer uma das selecionadas".
+ * `certifications` usa semântica "qualquer uma das selecionadas" e é
+ * resolvido no perfil da empresa (`organization.metadata`), não na listagem.
  */
 export type SearchListingFilters = {
   /** ISO 3166-2 region code, matched exactly. */

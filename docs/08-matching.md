@@ -23,7 +23,7 @@
 
 ---
 
-> **Estado da implementação (2026-11):** o código atual (`matching/service.ts` e `score.ts`) seleciona candidatos por `status`, categoria e organização, e pontua os atributos da categoria. Capacidade, localização e certificações só entram se forem atributos pontuados; ainda não há filtro geográfico. Os pesos são 1,5 (obrigatório) / 1 (opcional) no código, e `confidence = coverage`. Este documento descreve o **alvo**; as diferenças estão listadas em [17 §2.5](./17-pesquisa-vector-search.md#25-matching-em-uma-página).
+> **Estado da implementação (2026-11):** o código atual (`matching/service.ts` e `score.ts`) seleciona candidatos por `status`, categoria e organização, e pontua os atributos da categoria. Capacidade e localização só entram se forem atributos pontuados; as certificações são da empresa e não são pontuadas como atributo da listagem; ainda não há filtro geográfico. Os pesos são 1,5 (obrigatório) / 1 (opcional) no código, e `confidence = coverage`. Este documento descreve o **alvo**; as diferenças estão listadas em [17 §2.5](./17-pesquisa-vector-search.md#25-matching-em-uma-página).
 
 ## 2. Pipeline
 
@@ -70,7 +70,6 @@ Pontuação calculada a partir de fatores ponderados:
 | Capacidade disponível | Folga entre capacidade e volume necessário | Alto |
 | Volume necessário | Ajuste ao lote mínimo/máximo | Médio |
 | Localização | Proximidade dentro do raio aceitável | Médio |
-| Certificações | Correspondência de certificações exigidas | Médio |
 | Preço / intervalo de preço | Se declarado | Variável |
 | Prazo de execução | Adequação ao prazo necessário | Variável |
 
@@ -100,7 +99,6 @@ Exemplos de razões (a UI renderiza a partir das chaves):
 
 - `factors.materials.match` → "Compatibilidade elevada de materiais."
 - `factors.capacity.sufficient` → "Capacidade suficiente para o volume pedido."
-- `factors.certifications.match` com `{ certification: "ISO 9001" }`
 - `factors.location.within` com `{ km: 40 }`
 - `factors.leadTime.unknown` → "Informação ainda por confirmar: prazo de execução."
 
@@ -114,7 +112,6 @@ Estrutura proposta de `explanation`:
   "factors": [
     { "key": "materials", "labelKey": "factors.materials", "value": 0.95, "weight": 0.3, "status": "match", "params": {} },
     { "key": "capacity", "labelKey": "factors.capacity", "value": 0.9, "weight": 0.25, "status": "match", "params": {} },
-    { "key": "certifications", "labelKey": "factors.certifications", "value": 1.0, "weight": 0.2, "status": "match", "params": { "certification": "ISO 9001" } },
     { "key": "leadTime", "labelKey": "factors.leadTime", "value": null, "weight": 0.1, "status": "unknown", "params": {} }
   ]
 }

@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,9 +89,35 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
   const [resendPending, setResendPending] = useState(false);
   const [resendSent, setResendSent] = useState(false);
   const [resendError, setResendError] = useState(false);
+  // Distingue um fluxo iniciado neste ecrã (conta/empresa acabadas de criar)
+  // de uma sessão que já existia quando a página abriu.
+  const onboardingStarted = useRef(false);
 
   useEffect(() => {
     if (!session?.user) return;
+
+    if (!onboardingStarted.current) {
+      // Em /sign-up, quem chega autenticado não pertence a este fluxo: o
+      // servidor já devia ter redirecionado, mas uma navegação cliente pode
+      // chegar aqui primeiro.
+      if (startAt === "account") {
+        router.replace("/post-login");
+        router.refresh();
+        return;
+      }
+
+      // Em /onboarding, só quem já tem empresa sai do formulário. Sem
+      // organizações continua no passo company (sem loop com o post-login).
+      if (!organizations) return;
+
+      if (organizations.length > 0) {
+        router.replace("/post-login");
+        router.refresh();
+        return;
+      }
+
+      return;
+    }
 
     if (organizations && organizations.length > 0) {
       setStep("goal");
@@ -101,7 +127,7 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
     if (step === "account") {
       setStep("company");
     }
-  }, [session, organizations, step]);
+  }, [session, organizations, step, startAt, router]);
 
   const steps = [
     { id: "account", label: t("stepAccount") },
@@ -137,6 +163,9 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
       setStep("verify");
       return;
     }
+
+    // A conta foi criada aqui: a sessão que vai aparecer é deste fluxo.
+    onboardingStarted.current = true;
 
     // Convite: depois de criar conta, volta ao destino protegido (ex.:
     // /accept-invitation/[id]) em vez de forçar a criação de empresa.
@@ -196,6 +225,10 @@ export default function SignUpFlow({ startAt = "account", next }: Props) {
       setError(t("companyError"));
       return;
     }
+
+    // A empresa foi criada aqui: o fluxo segue para a escolha do objetivo
+    // mesmo que a lista de organizações atualize entretanto.
+    onboardingStarted.current = true;
 
     try {
       await updateProfile.mutateAsync({

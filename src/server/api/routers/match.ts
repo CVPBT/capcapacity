@@ -2,6 +2,7 @@ import { z } from "zod";
 import { organizationProcedure, router } from "@/server/api/trpc";
 import { requireActiveContract } from "@/server/modules/contracts/service";
 import {
+  getMatch,
   listMatches,
   listMatchFilters,
   type MatchScope,
@@ -18,6 +19,24 @@ export const matchRouter = router({
       organizationId: ctx.activeOrganizationId,
     });
   }),
+
+  byPair: organizationProcedure
+    .input(
+      z.object({
+        offerId: z.string().min(1),
+        needId: z.string().min(1),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      await requireActiveContract(ctx.db, ctx.activeOrganizationId);
+
+      return getMatch({
+        db: ctx.db,
+        organizationId: ctx.activeOrganizationId,
+        offerId: input.offerId,
+        needId: input.needId,
+      });
+    }),
 
   list: organizationProcedure
     .input(

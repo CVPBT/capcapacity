@@ -17,7 +17,7 @@ import type {
 
 type Props = {
   target: IntroRequestTarget;
-  ownListing: ListingSummary;
+  ownListing?: ListingSummary;
   onConfirm: (message: string) => Promise<ActionResult>;
   triggerLabel?: string;
 };
@@ -162,17 +162,19 @@ function IntroRequestDialog({
               </p>
             </div>
 
-            <div className="border-t border-border pt-3">
-              <p className="label-tech">{t("ownListingLabel")}</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <Badge variant="outline">
-                  {tCommon(ownListing.kind === "offer" ? "offer" : "need")}
-                </Badge>
-                <p className="min-w-0 text-sm text-foreground">
-                  {ownListing.title}
-                </p>
+            {ownListing ? (
+              <div className="border-t border-border pt-3">
+                <p className="label-tech">{t("ownListingLabel")}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">
+                    {tCommon(ownListing.kind === "offer" ? "offer" : "need")}
+                  </Badge>
+                  <p className="min-w-0 text-sm text-foreground">
+                    {ownListing.title}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">

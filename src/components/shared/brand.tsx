@@ -4,15 +4,17 @@ import { Link } from "@/i18n/navigation";
 
 type Props = {
   className?: string;
+  /** Destino do wordmark. A consola de administração aponta para `/admin`. */
+  href?: string;
   /** Rodapé e outras superfícies escuras. */
   inverse?: boolean;
 };
 
 /** Marca CapCapacity, com o símbolo oficial e o wordmark. */
-function Brand({ className, inverse = false }: Props) {
+function Brand({ className, href = "/", inverse = false }: Props) {
   return (
     <Link
-      href="/"
+      href={href}
       className={cn(
         "group inline-flex shrink-0 items-center gap-2.5 rounded-sm transition-opacity hover:opacity-90",
         className,

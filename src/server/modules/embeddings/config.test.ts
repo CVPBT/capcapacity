@@ -43,6 +43,21 @@ describe("configuração de embeddings", () => {
     expect(isHybridSearchEnabled(env)).toBe(true);
   });
 
+  it("lê defaults do provider Cloudflare", () => {
+    const config = getEmbeddingConfig({
+      EMBEDDING_PROVIDER: "cloudflare",
+      CLOUDFLARE_ACCOUNT_ID: "acc",
+      CLOUDFLARE_API_TOKEN: "token",
+    } as unknown as NodeJS.ProcessEnv);
+
+    expect(config.provider).toBe("cloudflare");
+    expect(config.model).toBe("@cf/google/embeddinggemma-2");
+    expect(config.modelRevision).toBe("cloudflare-embeddinggemma-2-2026-11");
+    expect(config.dimensions).toBe(768);
+    expect(config.cloudflareAccountId).toBe("acc");
+    expect(config.cloudflareApiToken).toBe("token");
+  });
+
   it("falha cedo com provider/dimensões inválidos", () => {
     expect(() =>
       getEmbeddingConfig({

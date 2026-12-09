@@ -156,10 +156,7 @@ async function expectDetailWebsite(args: {
   expect(JSON.stringify(detail)).not.toContain(targetWebsite);
 }
 
-async function expectCompanyWebsite(args: {
-  caller: Caller;
-  slug: string;
-}) {
+async function expectCompanyWebsite(args: { caller: Caller; slug: string }) {
   const company = await args.caller.company.bySlug({ slug: args.slug });
 
   expect(company).not.toBeNull();
@@ -194,7 +191,7 @@ beforeAll(async () => {
       organizationId: target.id,
       categoryId,
       title: "Oferta com website reservado",
-      attributes: { capacity: 200, certifications: ["ISO 9001"] },
+      attributes: { capacity: 200 },
       status: "ACTIVE",
     },
     select: { id: true },
@@ -451,7 +448,6 @@ describe("identidade no mercado", () => {
 
     expect(offer?.attributes).toMatchObject({
       capacity: 200,
-      certifications: ["ISO 9001"],
     });
     expect(company).toMatchObject({
       identified: false,

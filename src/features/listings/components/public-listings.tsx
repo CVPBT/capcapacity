@@ -18,6 +18,7 @@ import {
   formatAttributeValue,
   isEmpty,
   isVerifiedListing,
+  mergeCapacityAttribute,
 } from "@/features/listings/format";
 import { DEMO_MODE } from "@/lib/demo";
 import { trpc } from "@/lib/trpc/react";
@@ -28,6 +29,7 @@ type AttributeDefinition = {
   dataType: string;
   unit: string | null;
   isRequired: boolean;
+  sortOrder: number;
 };
 
 type MarketOrganization =
@@ -78,6 +80,8 @@ const SORT_OPTIONS: SortOption[] = [
   "distance",
   "title",
 ];
+
+const MAX_CARD_ATTRIBUTES = 3;
 
 function parseSort(value: string | null): SortOption {
   const allowed = DEMO_MODE
@@ -392,13 +396,23 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
     );
   }
 
-  // Os cartões do mercado são sempre um resumo público: mostramos apenas os
-  // nomes/unidades dos atributos e mascaram os valores até haver contrato.
+  // O card é um resumo: mostra só os atributos essenciais (obrigatórios
+  // primeiro) e deixa os restantes detalhes para a página da publicação.
   function attributeChips(item: ListingItem) {
     const attributes = asRecord(item.attributes);
-
-    return item.category.attributeDefinitions
+    const chips = item.category.attributeDefinitions
       .filter((definition) => !isEmpty(attributes[definition.key]))
+      .sort((a, b) => {
+        if (a.isRequired !== b.isRequired) {
+          return a.isRequired ? -1 : 1;
+        }
+
+        if (a.sortOrder !== b.sortOrder) {
+          return a.sortOrder - b.sortOrder;
+        }
+
+        return a.name.localeCompare(b.name, locale);
+      })
       .map((definition) => ({
         key: definition.key,
         label: definition.unit
@@ -413,6 +427,16 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
           no: t("no"),
         }),
       }));
+
+    return mergeCapacityAttribute(chips).slice(0, MAX_CARD_ATTRIBUTES);
+  }
+
+  // As certificações são da empresa, não da publicação. O perfil cego já
+  // entrega apenas país e certificações antes de haver contrato.
+  function certificationsFor(item: ListingItem) {
+    return item.organization.identified
+      ? []
+      : item.organization.blindProfile.certifications;
   }
 
   function renderFilterControls() {
@@ -579,7 +603,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
   }
 
   const basePath = kind === "offer" ? "/offers" : "/needs";
-  const actionLabel = kind === "offer" ? t("viewOffer") : t("viewNeed");
+  const actionLabel = t("viewMore");
   const filtersButtonLabel =
     activeFilters > 0
       ? t("filtersWithCount", { count: activeFilters })
@@ -765,6 +789,7 @@ export default function PublicListings({ kind }: { kind: "offer" | "need" }) {
                     href={href}
                     actionLabel={actionLabel}
                     chips={attributeChips(item)}
+                    certifications={certificationsFor(item)}
                     score={DEMO_MODE ? matchPercent(item.id) : null}
                     verified={DEMO_MODE ? isVerifiedListing(item.id) : false}
                     distance={DEMO_MODE ? distanceFor(item.id) : null}

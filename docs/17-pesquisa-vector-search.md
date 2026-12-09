@@ -529,7 +529,7 @@ SET LOCAL hnsw.ef_search = 100;
 Os filtros do mercado deixaram de ser client-side e passaram a SQL sobre `offers`/`needs` (`src/server/modules/search/repository.ts`). A migração `20261122212725_ux_search_data` cria, por tabela:
 
 - GIN em `attributes` com `jsonb_path_ops` (contenções `@>`);
-- GIN nas expressões `attributes->'materials'` e `attributes->'certifications'` (contenção por chave);
+- GIN na expressão `attributes->'materials'` (contenção por chave);
 - btree nas expressões `attributes->>'productionType'`, `storageType`, `equipmentType`, `availability` e `temperatureControlled`;
 - btree na expressão `COALESCE` das chaves numéricas de capacidade/área (`monthlyCapacity`, `availableArea`, `capacity`, …), que serve `minCapacity` e o sort “Maior capacidade”;
 - btree em `(status, publishedAt DESC, id)` para o feed de recentes;

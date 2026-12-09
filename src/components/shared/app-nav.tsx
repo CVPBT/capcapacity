@@ -4,14 +4,13 @@ import { cn } from "cn";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-function AppNav({ isAdmin = false }: { isAdmin?: boolean }) {
+function AppNav() {
   const t = useTranslations("Nav");
   const pathname = usePathname();
   const items = [
     { href: "/company", key: "company" },
     { href: "/matches", key: "matches" },
     { href: "/market", key: "market" },
-    ...(isAdmin ? [{ href: "/admin", key: "admin" } as const] : []),
   ] as const;
 
   return (

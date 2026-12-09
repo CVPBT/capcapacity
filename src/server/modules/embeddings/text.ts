@@ -27,8 +27,6 @@ export const PUBLIC_ATTRIBUTE_KEYS: ReadonlySet<string> = new Set([
   "capacity",
   "capacityPallets",
   "capacityTons",
-  "certification",
-  "certifications",
   "condition",
   "containers",
   "equipmentCondition",

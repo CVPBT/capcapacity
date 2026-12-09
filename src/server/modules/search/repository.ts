@@ -6,7 +6,11 @@ import {
   toMarketOrganization,
 } from "@/server/modules/companies/market-profile";
 import type { ParsedSearchQuery } from "./query";
-import { capacityValueSql, filterClause } from "./sql-filters";
+import {
+  capacityValueSql,
+  excludeOwnOrganizationSql,
+  filterClause,
+} from "./sql-filters";
 import {
   emptySearchFacets,
   type SearchFacets,
@@ -39,6 +43,7 @@ const listingSelect = {
           dataType: true,
           unit: true,
           isRequired: true,
+          sortOrder: true,
         },
       },
     },
@@ -75,6 +80,7 @@ async function hydrate(
   db: Db,
   kind: SearchKind,
   ids: string[],
+  viewerOrganizationId?: string | null,
 ): Promise<SearchListingItem[]> {
   if (ids.length === 0) {
     return [];
@@ -92,8 +98,13 @@ async function hydrate(
         });
 
   // Dados órfãos (organização apagada fora do fluxo normal) não devem
-  // rebentar o mercado; são omitidos da projeção pública.
-  const visible = rows.filter((row) => row.organization !== null);
+  // rebentar o mercado; são omitidos da projeção pública. As publicações da
+  // própria empresa também nunca entram no mercado.
+  const visible = rows.filter(
+    (row) =>
+      row.organization !== null &&
+      (!viewerOrganizationId || row.organization.id !== viewerOrganizationId),
+  );
   const byId = new Map(visible.map((row) => [row.id, row]));
 
   return ids
@@ -160,7 +171,7 @@ export function hydrateListingsByIds(args: {
   ids: string[];
   viewerOrganizationId?: string | null;
 }): Promise<SearchListingItem[]> {
-  return hydrate(args.db, args.kind, args.ids);
+  return hydrate(args.db, args.kind, args.ids, args.viewerOrganizationId);
 }
 
 async function countBrowseListings(args: {
@@ -168,8 +179,9 @@ async function countBrowseListings(args: {
   kind: SearchKind;
   categoryId?: string;
   filters: SearchListingFilters;
+  viewerOrganizationId?: string | null;
 }): Promise<number> {
-  const { db, kind, categoryId, filters } = args;
+  const { db, kind, categoryId, filters, viewerOrganizationId } = args;
   const table = tableFor(kind);
   const rows = await db.$queryRaw<Array<{ total: number }>>(Prisma.sql`
     SELECT count(*)::int AS total
@@ -177,6 +189,7 @@ async function countBrowseListings(args: {
     CROSS JOIN (SELECT ${categoryId ?? null}::text AS category_id) f
     WHERE o."status" = 'ACTIVE'
       AND (f.category_id IS NULL OR o."categoryId" = f.category_id)
+      ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
       ${filterClause(filters, "o")}
   `);
 
@@ -193,7 +206,8 @@ export async function browseListings(args: {
   sort: SearchSort;
   viewerOrganizationId?: string | null;
 }): Promise<RepositoryPage> {
-  const { db, kind, categoryId, limit, offset, sort } = args;
+  const { db, kind, categoryId, limit, offset, sort, viewerOrganizationId } =
+    args;
   const filters = args.filters ?? {};
   const table = tableFor(kind);
   const effectiveSort = sort === "relevance" ? "recent" : sort;
@@ -205,17 +219,24 @@ export async function browseListings(args: {
       CROSS JOIN (SELECT ${categoryId ?? null}::text AS category_id) f
       WHERE o."status" = 'ACTIVE'
         AND (f.category_id IS NULL OR o."categoryId" = f.category_id)
+        ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
         ${filterClause(filters, "o")}
       ORDER BY ${orderByFor(effectiveSort)}
       LIMIT ${limit + 1}
       OFFSET ${offset}
     `),
-    countBrowseListings({ db, kind, categoryId, filters }),
+    countBrowseListings({
+      db,
+      kind,
+      categoryId,
+      filters,
+      viewerOrganizationId,
+    }),
   ]);
 
   const hasMore = rows.length > limit;
   const ids = rows.slice(0, limit).map((row) => row.id);
-  const items = await hydrate(db, kind, ids);
+  const items = await hydrate(db, kind, ids, viewerOrganizationId);
 
   return { items, hasMore, total };
 }
@@ -231,8 +252,9 @@ export async function countSearchListings(args: {
   query: ParsedSearchQuery;
   categoryId?: string;
   filters?: SearchListingFilters;
+  viewerOrganizationId?: string | null;
 }): Promise<number> {
-  const { db, kind, query, categoryId } = args;
+  const { db, kind, query, categoryId, viewerOrganizationId } = args;
   const filters = args.filters ?? {};
   const table = tableFor(kind);
   const rows = await db.$queryRaw<Array<{ total: number }>>(Prisma.sql`
@@ -247,6 +269,7 @@ export async function countSearchListings(args: {
     CROSS JOIN params p
     WHERE o."status" = 'ACTIVE'
       AND (p.category_id IS NULL OR o."categoryId" = p.category_id)
+      ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
       ${filterClause(filters, "o")}
       AND (
         ${fullTextDocument} @@ p.tsq
@@ -275,7 +298,16 @@ export async function searchListings(args: {
   sort: SearchSort;
   viewerOrganizationId?: string | null;
 }): Promise<RepositoryPage> {
-  const { db, kind, query, categoryId, limit, offset, sort } = args;
+  const {
+    db,
+    kind,
+    query,
+    categoryId,
+    limit,
+    offset,
+    sort,
+    viewerOrganizationId,
+  } = args;
   const filters = args.filters ?? {};
   const table = tableFor(kind);
   const groupBy =
@@ -300,6 +332,7 @@ export async function searchListings(args: {
         CROSS JOIN params p
         WHERE o."status" = 'ACTIVE'
           AND (p.category_id IS NULL OR o."categoryId" = p.category_id)
+          ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
           ${filterClause(filters, "o")}
           AND ${fullTextDocument} @@ p.tsq
 
@@ -313,6 +346,7 @@ export async function searchListings(args: {
         CROSS JOIN params p
         WHERE o."status" = 'ACTIVE'
           AND (p.category_id IS NULL OR o."categoryId" = p.category_id)
+          ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
           ${filterClause(filters, "o")}
           AND public.immutable_unaccent(lower(o."title")) % p.qn
       )
@@ -325,12 +359,19 @@ export async function searchListings(args: {
       LIMIT ${limit + 1}
       OFFSET ${offset}
     `),
-    countSearchListings({ db, kind, query, categoryId, filters }),
+    countSearchListings({
+      db,
+      kind,
+      query,
+      categoryId,
+      filters,
+      viewerOrganizationId,
+    }),
   ]);
 
   const hasMore = rows.length > limit;
   const ids = rows.slice(0, limit).map((row) => row.id);
-  const items = await hydrate(db, kind, ids);
+  const items = await hydrate(db, kind, ids, viewerOrganizationId);
 
   return { items, hasMore, total };
 }
@@ -360,18 +401,45 @@ export async function getFacets(args: {
   db: Db;
   kind: SearchKind;
   categoryId?: string;
+  viewerOrganizationId?: string | null;
 }): Promise<SearchFacets> {
-  const { db, kind, categoryId } = args;
+  const { db, kind, categoryId, viewerOrganizationId } = args;
   const table = tableFor(kind);
   const rows = await db.$queryRaw<FacetRow[]>(Prisma.sql`
     WITH active AS (
-      SELECT o."id", o."categoryId", o."attributes", p."region"
+      SELECT
+        o."id",
+        o."categoryId",
+        o."attributes",
+        p."region",
+        CASE
+          WHEN jsonb_typeof(
+            (
+              CASE
+                WHEN cert_org."metadata" IS NULL OR btrim(cert_org."metadata") = ''
+                  THEN '{}'::jsonb
+                ELSE cert_org."metadata"::jsonb
+              END
+            )->'certifications'
+          ) = 'array'
+            THEN (
+              CASE
+                WHEN cert_org."metadata" IS NULL OR btrim(cert_org."metadata") = ''
+                  THEN '{}'::jsonb
+                ELSE cert_org."metadata"::jsonb
+              END
+            )->'certifications'
+          ELSE '[]'::jsonb
+        END AS "certifications"
       FROM ${table} o
       LEFT JOIN "company_profiles" p
         ON p."organizationId" = o."organizationId"
+      LEFT JOIN "organization" cert_org
+        ON cert_org."id" = o."organizationId"
       CROSS JOIN (SELECT ${categoryId ?? null}::text AS category_id) f
       WHERE o."status" = 'ACTIVE'
         AND (f.category_id IS NULL OR o."categoryId" = f.category_id)
+        ${excludeOwnOrganizationSql(viewerOrganizationId, "o")}
     ),
     facet_values AS (
       SELECT 'category'::text AS facet, a."categoryId" AS value, a."id" AS listing_id
@@ -412,13 +480,7 @@ export async function getFacets(args: {
 
       SELECT 'certification', cert.value, a."id"
       FROM active a
-      CROSS JOIN LATERAL jsonb_array_elements_text(
-        CASE
-          WHEN jsonb_typeof(a."attributes"->'certifications') = 'array'
-            THEN a."attributes"->'certifications'
-          ELSE '[]'::jsonb
-        END
-      ) AS cert(value)
+      CROSS JOIN LATERAL jsonb_array_elements_text(a."certifications") AS cert(value)
       WHERE cert.value <> ''
 
       UNION ALL

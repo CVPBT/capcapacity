@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import CategoryManager from "@/features/admin/components/category-manager";
+import { CategoryList } from "@/features/admin/components/category-list";
 import { requirePlatformAdmin } from "@/server/auth/platform-admin";
 
 type Props = {
@@ -22,5 +22,5 @@ export default async function AdminCategoriesPage({ params }: Props) {
   const { locale } = await params;
   await requirePlatformAdmin(locale);
 
-  return <CategoryManager />;
+  return <CategoryList />;
 }

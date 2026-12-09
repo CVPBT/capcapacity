@@ -100,14 +100,27 @@ export function buildFilterConditions(
   }
 
   if (filters.certifications && filters.certifications.length > 0) {
+    // Certifications live on the company profile (`organization.metadata`).
+    // The listing itself no longer carries a duplicated certification array.
     const certifications = filters.certifications.map(
-      (certification) =>
-        Prisma.sql`(${attributes}->'certifications') @> ${JSON.stringify([
-          certification,
-        ])}::jsonb`,
+      (certification) => Prisma.sql`${certification}`,
     );
 
-    conditions.push(Prisma.sql`(${Prisma.join(certifications, " OR ")})`);
+    conditions.push(Prisma.sql`EXISTS (
+      SELECT 1
+      FROM "organization" cert_org
+      WHERE cert_org."id" = ${organizationIdSql(alias)}
+        AND COALESCE(
+          (
+            CASE
+              WHEN cert_org."metadata" IS NULL OR btrim(cert_org."metadata") = ''
+                THEN '{}'::jsonb
+              ELSE cert_org."metadata"::jsonb
+            END
+          )->'certifications',
+          '[]'::jsonb
+        ) ?| ARRAY[${Prisma.join(certifications, ", ")}]::text[]
+    )`);
   }
 
   if (filters.temperature) {
@@ -134,4 +147,20 @@ export function filterClause(
   return conditions.length > 0
     ? Prisma.sql`AND ${Prisma.join(conditions, " AND ")}`
     : Prisma.empty;
+}
+
+/**
+ * The market is for discovering counterparts. When the viewer's active
+ * organization is known, its own listings are removed from results, counts
+ * and facets.
+ */
+export function excludeOwnOrganizationSql(
+  viewerOrganizationId: string | null | undefined,
+  alias: ListingAlias,
+): Prisma.Sql {
+  if (!viewerOrganizationId) {
+    return Prisma.empty;
+  }
+
+  return Prisma.sql`AND ${Prisma.raw(alias)}."organizationId" <> ${viewerOrganizationId}`;
 }

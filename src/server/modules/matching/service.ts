@@ -286,6 +286,37 @@ export async function listMatchFilters(args: {
   return { offers, needs };
 }
 
+// Devolve um par concreto (oferta + necessidade) se ele pertencer à empresa
+// ativa. Reutiliza o cálculo de `listMatches` para manter a mesma pontuação,
+// ranking e estado de introdução da listagem.
+export async function getMatch(args: {
+  db: Db;
+  organizationId: string;
+  offerId: string;
+  needId: string;
+}): Promise<MatchItem | null> {
+  const asOwnOffer = await listMatches({
+    db: args.db,
+    organizationId: args.organizationId,
+    scope: "offer",
+    offerId: args.offerId,
+  });
+  const fromOffer = asOwnOffer.find((item) => item.needId === args.needId);
+
+  if (fromOffer) {
+    return fromOffer;
+  }
+
+  const asOwnNeed = await listMatches({
+    db: args.db,
+    organizationId: args.organizationId,
+    scope: "need",
+    needId: args.needId,
+  });
+
+  return asOwnNeed.find((item) => item.offerId === args.offerId) ?? null;
+}
+
 // Calcula correspondências sob pedido entre as publicações ativas da empresa
 // e as publicações ativas das outras empresas. Determinístico e sem efeitos
 // laterais: o cálculo não persiste nem concede acesso (ver docs/08).

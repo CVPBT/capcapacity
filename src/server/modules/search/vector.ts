@@ -19,6 +19,8 @@ export type VectorSearchArgs = {
   limit: number;
   categoryId?: string | null;
   organizationId?: string | null;
+  /** Public market: hide the viewer's own listings. */
+  excludeOrganizationId?: string | null;
   filters?: SearchListingFilters;
   scope?: VectorScope;
 };
@@ -121,6 +123,7 @@ export async function vectorSearch(
 
   const organizationId =
     scope === "organization" ? (args.organizationId ?? null) : null;
+  const excludeOrganizationId = args.excludeOrganizationId ?? null;
   const categoryId = args.categoryId ?? null;
   const filters = args.filters ?? {};
   const limit = clampLimit(args.limit);
@@ -162,6 +165,7 @@ export async function vectorSearch(
         AND listing."status" = 'ACTIVE'
         AND (${categoryId}::text IS NULL OR listing."categoryId" = ${categoryId}::text)
         AND (${organizationId}::text IS NULL OR listing."organizationId" = ${organizationId}::text)
+        AND (${excludeOrganizationId}::text IS NULL OR listing."organizationId" <> ${excludeOrganizationId}::text)
         ${filterClause(filters, "listing")}
     )
     SELECT *

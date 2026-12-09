@@ -406,6 +406,7 @@ export async function getNeedById(args: {
               dataType: true,
               unit: true,
               isRequired: true,
+              sortOrder: true,
             },
           },
         },

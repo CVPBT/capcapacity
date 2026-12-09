@@ -3,21 +3,11 @@
 import { cn } from "cn";
 import {
   ArrowRight,
-  Building2,
-  Check,
-  ChevronDown,
   CircleAlert,
-  CircleCheck,
-  CircleHelp,
-  CircleX,
-  Clock3,
-  FileText,
   Filter,
-  Mail,
-  Phone,
+  Gauge,
   Radar,
   Star,
-  UserRound,
   X,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -30,64 +20,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countryName } from "@/features/company/countries";
-import { RequestIntroductionCta } from "@/features/deals/components/request-introduction-cta";
-import { formatAttributeValue } from "@/features/listings/format";
 import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
-
-type MatchItem = {
-  introduction?: {
-    id: string;
-    status: "REQUESTED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
-    direction: "outgoing" | "incoming";
-    dealId: string | null;
-  } | null;
-  id: string;
-  offerId: string;
-  needId: string;
-  ownKind: "offer" | "need";
-  own: {
-    id: string;
-    title: string;
-    category: { name: string; slug: string };
-  };
-  counterpart: {
-    kind: "offer" | "need";
-    id: string;
-    title: string;
-    description: string | null;
-    category: { name: string; slug: string };
-    organization: {
-      id: string;
-      country: string | null;
-      certifications: string[];
-    };
-  };
-  compatibilityScore: number;
-  coverageScore: number;
-  contact: ProtectedContact | null;
-  explanation: {
-    factors: Array<{
-      key: string;
-      label: string;
-      dataType: string;
-      unit: string | null;
-      value: number | null;
-      offerValue: unknown;
-      needValue: unknown;
-      status: "match" | "partial" | "mismatch" | "unknown";
-      required: boolean;
-    }>;
-  };
-};
-
-type MatchFactor = MatchItem["explanation"]["factors"][number];
-
-type ProtectedContact = {
-  name: string | null;
-  email: string | null;
-  phone: string | null;
-};
+import { LOW_COVERAGE_THRESHOLD, percent } from "../format";
+import type { MatchItem } from "../types";
+import { IntroductionStatusLine } from "./introduction-status";
 
 type MatchFilter =
   | { kind: "all" }
@@ -96,6 +33,7 @@ type MatchFilter =
   | { kind: "listing"; listingKind: "offer" | "need"; id: string };
 
 const FILTER_PARAMS = ["listing", "offer", "need", "scope"] as const;
+const SKELETON_ROWS = ["first", "second", "third"] as const;
 
 function parseListingValue(value: string | null): MatchFilter | null {
   if (!value) {
@@ -219,39 +157,6 @@ function listingTitleInMatches(
   return null;
 }
 
-function percent(value: number) {
-  return `${Math.round(value * 100)}%`;
-}
-
-const LOW_COVERAGE_THRESHOLD = 0.6;
-
-function hasContactDetails(contact: ProtectedContact | null): boolean {
-  return Boolean(
-    contact?.name?.trim() || contact?.email?.trim() || contact?.phone?.trim(),
-  );
-}
-
-// Mostra primeiro o que explica um resultado pior: incompatibilidades,
-// correspondências parciais e requisitos obrigatórios.
-function factorPriority(factor: MatchFactor): number {
-  switch (factor.status) {
-    case "mismatch":
-      return factor.required ? 0 : 1;
-    case "partial":
-      return factor.required ? 2 : 3;
-    case "unknown":
-      return factor.required ? 4 : 5;
-    default:
-      return factor.required ? 6 : 7;
-  }
-}
-
-function selectKeyFactors(factors: MatchFactor[]): MatchFactor[] {
-  return [...factors]
-    .sort((first, second) => factorPriority(first) - factorPriority(second))
-    .slice(0, 3);
-}
-
 export default function DiscoverMatches() {
   const t = useTranslations("Discover");
   const router = useRouter();
@@ -329,7 +234,7 @@ export default function DiscoverMatches() {
   return (
     <div className="flex flex-col gap-6">
       {matches.length > 0 ? (
-        <div className="grid divide-y divide-border rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid divide-y divide-border rounded-lg border border-border bg-surface shadow-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <Summary
             icon={Radar}
             label={t("summaryTotal")}
@@ -341,7 +246,7 @@ export default function DiscoverMatches() {
             value={percent(bestScore)}
           />
           <Summary
-            icon={Filter}
+            icon={Gauge}
             label={t("summaryAverage")}
             value={percent(averageScore)}
           />
@@ -506,91 +411,6 @@ export default function DiscoverMatches() {
   );
 }
 
-function IntroductionStatusBanner({
-  introduction,
-}: {
-  introduction: NonNullable<MatchItem["introduction"]>;
-}) {
-  const t = useTranslations("Deals.matchStatus");
-  const isAccepted = introduction.status === "ACCEPTED";
-  const isNegative =
-    introduction.status === "DECLINED" || introduction.status === "EXPIRED";
-  const href = "/company/deals";
-  const actionLabel = t("viewRequest");
-  const title =
-    introduction.status === "REQUESTED"
-      ? introduction.direction === "outgoing"
-        ? t("requestedOut")
-        : t("requestedIn")
-      : introduction.status === "ACCEPTED"
-        ? t("accepted")
-        : introduction.status === "DECLINED"
-          ? t("declined")
-          : t("expired");
-  const body =
-    introduction.status === "REQUESTED"
-      ? introduction.direction === "outgoing"
-        ? t("requestedOutBody")
-        : t("requestedInBody")
-      : introduction.status === "ACCEPTED"
-        ? t("acceptedBody")
-        : introduction.status === "DECLINED"
-          ? t("declinedBody")
-          : t("expiredBody");
-
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 border-b px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6",
-        isAccepted
-          ? "border-success/25 bg-success-subtle"
-          : isNegative
-            ? "border-border bg-surface-subtle"
-            : "border-warning/25 bg-warning-subtle",
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-3">
-        <span
-          className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-full",
-            isAccepted
-              ? "bg-success/10 text-success"
-              : isNegative
-                ? "bg-surface text-muted-foreground"
-                : "bg-warning/10 text-warning",
-          )}
-        >
-          {isAccepted ? (
-            <CircleCheck aria-hidden="true" className="size-4.5" />
-          ) : isNegative ? (
-            <CircleX aria-hidden="true" className="size-4.5" />
-          ) : (
-            <Clock3 aria-hidden="true" className="size-4.5" />
-          )}
-        </span>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground">{title}</p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {body}
-          </p>
-        </div>
-      </div>
-
-      <Link
-        href={href}
-        className={buttonVariants({
-          variant: isAccepted ? "default" : "outline",
-          size: "sm",
-          className: "shrink-0",
-        })}
-      >
-        {actionLabel}
-        <ArrowRight aria-hidden="true" className="size-4" />
-      </Link>
-    </div>
-  );
-}
-
 function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
   const t = useTranslations("Discover");
   const tPublic = useTranslations("Public");
@@ -598,268 +418,142 @@ function MatchCard({ match, isBest }: { match: MatchItem; isBest: boolean }) {
   const country = match.counterpart.organization.country
     ? countryName(match.counterpart.organization.country, locale)
     : null;
-  const certifications = match.counterpart.organization.certifications;
-  const contact = match.contact;
-  const hasContact = hasContactDetails(contact);
   const score = match.compatibilityScore;
   const coverage = match.coverageScore;
   const showBest = isBest && coverage >= LOW_COVERAGE_THRESHOLD;
-  const keyFactors = selectKeyFactors(match.explanation.factors);
-  const keyFactorKeys = new Set(keyFactors.map((factor) => factor.key));
-  const remainingFactors = match.explanation.factors.filter(
-    (factor) => !keyFactorKeys.has(factor.key),
-  );
+  const lowCoverage = coverage < LOW_COVERAGE_THRESHOLD;
+  const meta = [
+    tPublic("blindCompanyLabel"),
+    match.counterpart.category.name,
+    country,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-  const listingHref =
-    match.counterpart.kind === "offer"
-      ? `/offers/${match.counterpart.id}`
-      : `/needs/${match.counterpart.id}`;
-
-  function formatFactor(
-    value: unknown,
-    factor: MatchItem["explanation"]["factors"][number],
-  ) {
-    return formatAttributeValue({
-      dataType: factor.dataType,
-      unit: factor.unit,
-      value,
-      locale,
-      yes: t("yes"),
-      no: t("no"),
-    });
-  }
+  const detailHref = `/matches/${match.offerId}/${match.needId}`;
 
   return (
     <article
-      className={
+      className={cn(
+        "group overflow-hidden rounded-lg border bg-surface shadow-xs transition-colors focus-within:border-border-strong",
         showBest
-          ? "overflow-hidden rounded-lg border border-accent/70 bg-surface"
-          : "overflow-hidden rounded-lg border border-border bg-surface"
-      }
+          ? "border-primary/40 focus-within:border-primary"
+          : "border-border",
+      )}
     >
-      {match.introduction ? (
-        <IntroductionStatusBanner introduction={match.introduction} />
+      {showBest ? (
+        <span aria-hidden="true" className="block h-1 bg-primary" />
       ) : null}
 
-      <div
-        className={
-          hasContact ? "grid lg:grid-cols-[minmax(0,1fr)_16rem]" : "grid"
-        }
-      >
-        <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
-          <div className="flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0 font-semibold text-foreground">
+      <div className="flex flex-col gap-4 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">
                 {match.ownKind === "offer" ? t("ownOffer") : t("ownNeed")}
               </span>
-              <span className="min-w-0 sm:truncate">{match.own.title}</span>
-            </span>
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 truncate">{match.own.title}</span>
               <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
               <span>
                 {match.counterpart.kind === "offer"
                   ? t("counterpartOffer")
                   : t("counterpartNeed")}
               </span>
-            </span>
-            {showBest ? (
-              <Badge variant="accent" className="sm:ml-auto">
-                <Star aria-hidden="true" className="size-3" />
-                {t("bestMatch")}
-              </Badge>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <h3 className="text-h3 leading-snug">
-                <Link
-                  href={listingHref}
-                  className="underline-offset-4 hover:text-primary hover:underline"
+              {showBest ? (
+                <Badge
+                  variant="outline"
+                  className="ml-auto border-primary bg-primary text-primary-foreground sm:ml-2"
                 >
-                  {match.counterpart.title}
-                </Link>
-              </h3>
-              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
-                <Building2 aria-hidden="true" className="size-3.5 shrink-0" />
-                <span>{tPublic("blindCompanyLabel")}</span>
-                <span aria-hidden="true">·</span>
-                <span>{match.counterpart.category.name}</span>
-                {country ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {tPublic("country")}: {country}
-                    </span>
-                  </>
-                ) : null}
-                {certifications.length > 0 ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {tPublic("certifications")}: {certifications.join(", ")}
-                    </span>
-                  </>
-                ) : null}
-              </p>
+                  <Star aria-hidden="true" className="size-3" />
+                  {t("bestMatch")}
+                </Badge>
+              ) : null}
             </div>
 
-            <ScoreSummary compatibility={score} coverage={coverage} />
+            <h3 className="text-h3 leading-snug">
+              <Link
+                href={detailHref}
+                className="underline-offset-4 transition-colors hover:text-primary hover:underline"
+              >
+                {match.counterpart.title}
+              </Link>
+            </h3>
+
+            <p className="text-sm text-muted-foreground">{meta}</p>
+
+            {match.counterpart.description ? (
+              <p className="line-clamp-1 max-w-[80ch] text-sm leading-relaxed text-muted-foreground">
+                {match.counterpart.description}
+              </p>
+            ) : null}
           </div>
 
-          {match.counterpart.description ? (
-            <p className="line-clamp-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
-              {match.counterpart.description}
-            </p>
-          ) : null}
+          <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-40 sm:items-end">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-heading text-3xl leading-none font-semibold tracking-tight tabular-nums">
+                {percent(score)}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {t("compatibility")}
+              </span>
+            </div>
 
-          {keyFactors.length > 0 ? (
-            <section
-              aria-label={t("keyFactors")}
-              className="flex flex-col gap-2"
+            <div
+              role="progressbar"
+              aria-label={t("compatibility")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(score * 100)}
+              aria-valuetext={percent(score)}
+              className="h-1 w-full overflow-hidden rounded-sm bg-border sm:w-36"
             >
-              <p className="label-tech">{t("keyFactors")}</p>
-              <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border bg-surface sm:flex-row sm:divide-x sm:divide-y-0">
-                {keyFactors.map((factor) => {
-                  const offered = formatFactor(factor.offerValue, factor);
-                  const required = formatFactor(factor.needValue, factor);
-                  const value =
-                    factor.status === "unknown"
-                      ? t("factorStatus.unknown")
-                      : `${offered} → ${required}`;
-                  const chipLabel = t("factorChipLabel", {
-                    label: factor.label,
-                    value,
-                    status: t(`factorStatus.${factor.status}`),
-                  });
-
-                  return (
-                    <li
-                      key={factor.key}
-                      aria-label={chipLabel}
-                      title={chipLabel}
-                      className="flex min-w-0 flex-1 flex-col gap-1 p-3"
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className={factorStatusClass(factor.status)}>
-                          <FactorStatusIcon status={factor.status} />
-                        </span>
-                        <span className="text-xs leading-snug font-medium break-words">
-                          {factor.label}
-                        </span>
-                      </span>
-                      <span className="text-sm leading-snug break-words text-foreground">
-                        {value}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
-
-          {remainingFactors.length > 0 ? (
-            <details className="group border-t border-border pt-3">
-              <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
-                <span className="flex items-center gap-1.5">
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="size-4 transition-transform group-open:rotate-180"
-                  />
-                  {t("otherFactors")}{" "}
-                  <span className="text-muted-foreground tabular-nums">
-                    ({remainingFactors.length})
-                  </span>
-                </span>
-                <span className="hidden text-xs font-normal text-muted-foreground sm:inline">
-                  {t("factorLegend")}
-                </span>
-              </summary>
-
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {remainingFactors.map((factor) => (
-                  <li
-                    key={factor.key}
-                    className="rounded-md border border-border bg-surface p-3 text-sm"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate font-medium">
-                        {factor.label}
-                        {factor.required ? (
-                          <span aria-hidden="true" className="text-danger">
-                            {" "}
-                            *
-                          </span>
-                        ) : null}
-                      </span>
-                      <Badge variant={statusVariant(factor.status)}>
-                        {t(`factorStatus.${factor.status}`)}
-                      </Badge>
-                    </div>
-
-                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                      <div className="min-w-0">
-                        <dt className="text-muted-foreground">
-                          {t("offered")}
-                        </dt>
-                        <dd className="truncate text-foreground">
-                          {formatFactor(factor.offerValue, factor)}
-                        </dd>
-                      </div>
-                      <div className="min-w-0 text-right">
-                        <dt className="text-muted-foreground">
-                          {t("required")}
-                        </dt>
-                        <dd className="truncate text-foreground">
-                          {formatFactor(factor.needValue, factor)}
-                        </dd>
-                      </div>
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-            <Link
-              href={listingHref}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              <FileText aria-hidden="true" className="size-3.5" />
-              {t("viewListing")}
-            </Link>
-            {!hasContact && !match.introduction ? (
-              <RequestIntroductionCta
-                ownListing={{
-                  kind: match.ownKind,
-                  id: match.own.id,
-                  title: match.own.title,
-                }}
-                target={{
-                  listing: {
-                    kind: match.counterpart.kind,
-                    id: match.counterpart.id,
-                    title: match.counterpart.title,
-                  },
-                  organization: {
-                    id: match.counterpart.organization.id,
-                    name: "",
-                    slug: "",
-                    city: null,
-                    region: null,
-                  },
-                }}
+              <span
+                className="block h-full bg-primary"
+                style={{ width: percent(score) }}
               />
-            ) : null}
+            </div>
+
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+              <span className="text-muted-foreground">{t("coverage")}</span>
+              <span className="font-medium text-foreground tabular-nums">
+                {percent(coverage)}
+              </span>
+              {lowCoverage ? (
+                <span
+                  className="inline-flex items-center gap-1 text-warning"
+                  title={t("lowCoverageHint")}
+                >
+                  <CircleAlert
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0"
+                  />
+                  {t("lowCoverage")}
+                  <span className="sr-only">. {t("lowCoverageHint")}</span>
+                </span>
+              ) : null}
+            </p>
           </div>
         </div>
 
-        {hasContact && contact ? <ContactAside contact={contact} /> : null}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-border pt-3">
+          <div className="min-w-0">
+            {match.introduction ? (
+              <IntroductionStatusLine introduction={match.introduction} />
+            ) : null}
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link href={detailHref} className={buttonVariants({ size: "sm" })}>
+              {t("viewMatch")}
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+        </div>
       </div>
     </article>
   );
 }
+
 function Summary({
   icon: Icon,
   label,
@@ -882,162 +576,31 @@ function Summary({
   );
 }
 
-function ScoreSummary({
-  compatibility,
-  coverage,
-}: {
-  compatibility: number;
-  coverage: number;
-}) {
-  const t = useTranslations("Discover");
-  const lowCoverage = coverage < LOW_COVERAGE_THRESHOLD;
-
-  return (
-    <div className="flex w-full shrink-0 flex-col gap-1.5 sm:w-44">
-      <div className="flex items-baseline justify-between gap-2 sm:justify-start">
-        <span className="font-heading text-3xl leading-none font-semibold tabular-nums">
-          {percent(compatibility)}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {t("compatibility")}
-        </span>
-      </div>
-
-      <div
-        role="progressbar"
-        aria-label={t("compatibility")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(compatibility * 100)}
-        aria-valuetext={percent(compatibility)}
-        className="h-1 overflow-hidden rounded-sm bg-surface-subtle"
-      >
-        <span
-          className="block h-full bg-primary"
-          style={{ width: percent(compatibility) }}
-        />
-      </div>
-
-      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-        <span className="text-muted-foreground">{t("coverage")}</span>
-        <span className="font-medium text-foreground tabular-nums">
-          {percent(coverage)}
-        </span>
-
-        {lowCoverage ? (
-          <span
-            className="inline-flex items-center gap-1 text-warning"
-            title={t("lowCoverageHint")}
-          >
-            <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-            {t("lowCoverage")}
-            <span className="sr-only">. {t("lowCoverageHint")}</span>
-          </span>
-        ) : null}
-      </p>
-    </div>
-  );
-}
-
-function ContactAside({ contact }: { contact: ProtectedContact }) {
-  const t = useTranslations("Discover");
-  const name = contact.name?.trim();
-  const email = contact.email?.trim();
-  const phone = contact.phone?.trim();
-
-  return (
-    <aside
-      aria-label={t("contactTitle")}
-      className="flex min-w-0 flex-col gap-3 border-t border-border p-5 sm:p-6 lg:border-t-0 lg:border-l"
-    >
-      <p className="label-tech">{t("contactTitle")}</p>
-
-      <address className="flex min-w-0 flex-col gap-1.5 text-sm not-italic">
-        {name ? (
-          <p className="flex min-w-0 items-center gap-2">
-            <UserRound
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-            <span className="truncate">{name}</span>
-          </p>
-        ) : null}
-
-        {email ? (
-          <a
-            href={`mailto:${email}`}
-            className="flex min-w-0 items-center gap-2 text-primary underline-offset-4 hover:underline"
-          >
-            <Mail
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-            <span className="min-w-0 break-all">{email}</span>
-          </a>
-        ) : null}
-
-        {phone ? (
-          <a
-            href={`tel:${phone}`}
-            className="flex min-w-0 items-center gap-2 hover:text-primary"
-          >
-            <Phone
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-            <span className="truncate">{phone}</span>
-          </a>
-        ) : null}
-      </address>
-    </aside>
-  );
-}
-
-function FactorStatusIcon({ status }: { status: MatchFactor["status"] }) {
-  switch (status) {
-    case "match":
-      return <Check aria-hidden="true" className="size-3.5 shrink-0" />;
-    case "partial":
-      return <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />;
-    case "mismatch":
-      return <CircleX aria-hidden="true" className="size-3.5 shrink-0" />;
-    default:
-      return <CircleHelp aria-hidden="true" className="size-3.5 shrink-0" />;
-  }
-}
-
-function statusVariant(status: MatchFactor["status"]) {
-  switch (status) {
-    case "match":
-      return "success" as const;
-    case "partial":
-      return "warning" as const;
-    case "mismatch":
-      return "danger" as const;
-    default:
-      return "neutral" as const;
-  }
-}
-
-function factorStatusClass(status: MatchFactor["status"]) {
-  switch (status) {
-    case "match":
-      return "text-success";
-    case "partial":
-      return "text-warning";
-    case "mismatch":
-      return "text-danger";
-    default:
-      return "text-muted-foreground";
-  }
-}
-
 function ListSkeleton() {
   return (
     <div className="flex flex-col gap-3" aria-hidden="true">
-      <Skeleton className="h-64 w-full rounded-lg" />
-      <Skeleton className="h-64 w-full rounded-lg" />
-      <Skeleton className="h-64 w-full rounded-lg" />
+      {SKELETON_ROWS.map((row) => (
+        <div
+          key={row}
+          className="overflow-hidden rounded-lg border border-border bg-surface shadow-xs"
+        >
+          <div className="flex flex-col gap-4 p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+              <Skeleton className="h-16 w-full rounded-md sm:w-40" />
+            </div>
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-3">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-8 w-36 rounded-sm" />
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

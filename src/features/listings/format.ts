@@ -22,6 +22,44 @@ export function isEmpty(value: unknown): boolean {
   );
 }
 
+export type DisplayAttribute = {
+  key: string;
+  label: string;
+  value: string;
+};
+
+const CAPACITY_UNIT_KEY = "capacityUnit";
+const CAPACITY_KEYS = new Set(["availableArea", "capacity", "storageCapacity"]);
+
+/**
+ * "Capacidade" + "Unidade de capacidade" are stored as two attributes so the
+ * number stays sortable/filterable. In the UI they read as one field:
+ * "500 m²" or "250 lugares de palete".
+ */
+export function mergeCapacityAttribute(
+  attributes: DisplayAttribute[],
+): DisplayAttribute[] {
+  const unit = attributes.find(
+    (attribute) =>
+      attribute.key === CAPACITY_UNIT_KEY && attribute.value.trim() !== "",
+  );
+  const capacity = attributes.find((attribute) =>
+    CAPACITY_KEYS.has(attribute.key),
+  );
+
+  if (!unit || !capacity) {
+    return attributes;
+  }
+
+  return attributes
+    .filter((attribute) => attribute.key !== CAPACITY_UNIT_KEY)
+    .map((attribute) =>
+      attribute.key === capacity.key
+        ? { ...attribute, value: `${attribute.value} ${unit.value}` }
+        : attribute,
+    );
+}
+
 export function monogram(name: string): string {
   return name
     .split(/\s+/)

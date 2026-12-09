@@ -135,7 +135,8 @@ input: {
   type?: string;             // productionType | storageType | equipmentType
   material?: string;         // elemento de attributes.materials
   minCapacity?: number;      // capacityValue >= minCapacity
-  certifications?: string[]; // qualquer uma das selecionadas
+  certifications?: string[]; // certificações da empresa (qualquer uma das selecionadas)
+  // Nota: os resultados, totais e facetas excluem sempre a organização ativa.
   temperature?: boolean;     // temperatureControlled === true
   availability?: string;     // attributes.availability
 }

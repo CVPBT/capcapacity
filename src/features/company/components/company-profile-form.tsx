@@ -42,7 +42,17 @@ type CompanyProfile = {
   metadata: Record<string, unknown>;
 };
 
-const certificationOptions = ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"];
+const certificationOptions = [
+  "ISO 9001",
+  "AS9100",
+  "ISO 14001",
+  "IATF 16949",
+  "ISO 22000",
+  "HACCP",
+  "GDP",
+  "IFS",
+  "BRCGS",
+];
 
 function readText(metadata: Record<string, unknown>, key: string): string {
   const value = metadata[key];

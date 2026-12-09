@@ -406,6 +406,7 @@ export async function getOfferById(args: {
               dataType: true,
               unit: true,
               isRequired: true,
+              sortOrder: true,
             },
           },
         },

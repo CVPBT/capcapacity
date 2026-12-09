@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// As páginas de auth leem a sessão para redirecionar quem já está
+// autenticado; a rota é bloqueante para não haver flash antes do redirect.
+export const instant = false;
+
 type Props = {
   children: React.ReactNode;
 };

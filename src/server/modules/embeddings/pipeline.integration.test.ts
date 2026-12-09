@@ -48,6 +48,7 @@ function vector(dimensions: number, seed = 1): number[] {
 async function createOrganization(
   name: string,
   city?: string,
+  certifications?: string[],
 ): Promise<string> {
   const id = randomUUID();
 
@@ -56,6 +57,7 @@ async function createOrganization(
       id,
       name,
       slug: `test-${randomUUID()}`,
+      metadata: certifications ? JSON.stringify({ certifications }) : undefined,
       ...(city
         ? {
             profile: {
@@ -194,11 +196,6 @@ beforeAll(async () => {
           {
             name: "Materiais",
             key: "materials",
-            dataType: "ARRAY",
-          },
-          {
-            name: "Certificações",
-            key: "certifications",
             dataType: "ARRAY",
           },
           {
@@ -544,15 +541,18 @@ describe("pipeline de embeddings", () => {
 
   it("aplica filtros de perfil e JSONB dentro do CTE vetorial", async () => {
     const filterType = `Tipo filtros ${randomUUID()}`;
-    const orgPorto = await createOrganization("Org filtros Porto", "Porto");
-    const orgLisboa = await createOrganization("Org filtros Lisboa", "Lisboa");
+    const orgPorto = await createOrganization("Org filtros Porto", "Porto", [
+      "ISO 9001",
+    ]);
+    const orgLisboa = await createOrganization("Org filtros Lisboa", "Lisboa", [
+      "ISO 14001",
+    ]);
 
     const frioPorto = await createActiveOffer(orgPorto, {
       title: "Frio filtros Porto",
       attributes: {
         storageType: filterType,
         capacity: 200,
-        certifications: ["ISO 9001"],
         availability: "Imediata",
         temperatureControlled: true,
         materials: ["aço"],
@@ -571,7 +571,6 @@ describe("pipeline de embeddings", () => {
       attributes: {
         storageType: filterType,
         capacity: 500,
-        certifications: ["ISO 14001"],
         temperatureControlled: false,
       },
     });
@@ -610,9 +609,9 @@ describe("pipeline de embeddings", () => {
     );
     expect(await idsFor({ material: "aço" })).toEqual([frioPorto.id]);
     expect(await idsFor({ minCapacity: 300 })).toEqual([frioLisboa.id]);
-    expect(await idsFor({ certifications: ["ISO 9001"] })).toEqual([
-      frioPorto.id,
-    ]);
+    expect(await idsFor({ certifications: ["ISO 9001"] })).toEqual(
+      [frioPorto.id, cortePorto.id].sort(),
+    );
     expect(await idsFor({ temperature: true })).toEqual([frioPorto.id]);
     expect(await idsFor({ availability: "Imediata" })).toEqual([frioPorto.id]);
     expect(

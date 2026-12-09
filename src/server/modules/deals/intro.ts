@@ -141,7 +141,7 @@ export type IntroductionRequestContext = {
   canRequest: boolean;
   /** Best active listing the viewer can use; null when none exists. */
   ownListing: { id: string; title: string; kind: "offer" | "need" } | null;
-  reason: "OWN_LISTING" | "NO_ACTIVE_LISTING" | null;
+  reason: "OWN_LISTING" | null;
 };
 
 const listingCategorySelect = {
@@ -431,11 +431,9 @@ function buildActiveIntroductionKey(args: {
   return `${organizations}::${listings}`;
 }
 
-// Valida que o requerente tem uma listagem ativa que corresponde à listagem
-// alvo, usando a mesma pontuação do matching. Quando não existe uma
-// correspondência pontuada (ou a categoria não tem critérios), usa a
-// listagem ativa mais recente do tipo oposto. O cliente não escolhe a
-// organização nem o par: só indica a listagem alvo.
+// Tenta encontrar a melhor listagem ativa do requerente do tipo oposto, para
+// enriquecer o par e o matching. É opcional: sem listagem, o pedido continua
+// válido e a introdução guarda apenas a listagem alvo.
 async function findRequesterListingMatch(args: {
   db: Db;
   organizationId: string;
@@ -596,14 +594,7 @@ export async function requestIntroduction(args: {
     },
   });
 
-  if (!requesterListing) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "NO_ACTIVE_LISTING",
-    });
-  }
-
-  const requesterListingId = requesterListing.id;
+  const requesterListingId = requesterListing?.id ?? null;
 
   const rate = checkRateLimit(
     `managed-deals:intro:${organizationId}:${listing.organizationId}`,
@@ -765,9 +756,9 @@ export async function getIntroductionRequestContext(args: {
 
   return {
     isOwnListing: false,
-    canRequest: Boolean(ownListing),
+    canRequest: true,
     ownListing,
-    reason: ownListing ? null : "NO_ACTIVE_LISTING",
+    reason: null,
   };
 }
 

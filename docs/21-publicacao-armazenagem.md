@@ -49,7 +49,6 @@ Substituir/atualizar as definições da categoria `armazenagem` (slug) para:
 | `temperatureControlled` | BOOLEAN | não | condicoes | 40 | | | Temperatura controlada | Temperatura controlada |
 | `temperatureMin` | NUMBER | não | condicoes | 50 | °C | `showWhen: {key:"temperatureControlled", equals:true}` | Temperatura mínima suportada | Temperatura mínima exigida |
 | `temperatureMax` | NUMBER | não | condicoes | 60 | °C | `showWhen: {key:"temperatureControlled", equals:true}` | Temperatura máxima suportada | Temperatura máxima exigida |
-| `certifications` | ARRAY | não | condicoes | 70 | | ISO 9001, ISO 22000, HACCP, GDP, IFS, BRCGS | Certificações | Certificações exigidas |
 | `availability` | STRING | não | comercial | 80 | | Imediata, 2 semanas, 1 mês, Sob consulta | Disponibilidade | Prazo necessário |
 
 - `availableArea` mantém a chave e o tipo para não quebrar pesquisa/matching; o label passa a “Capacidade”.
@@ -129,7 +128,6 @@ Para evitar conflitos, cada agente só toca nos seus ficheiros:
 - Publicar uma oferta de Armazenagem:
   - `storageType` é select com as 5 opções;
   - `temperatureMin/Max` só aparecem com `temperatureControlled = true`;
-  - `certifications` é multi-select com opções;
   - labels de offer/need diferem;
   - preview mostra os valores;
   - “Guardar rascunho” cria DRAFT; “Publicar” cria ACTIVE.

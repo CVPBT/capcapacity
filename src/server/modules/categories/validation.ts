@@ -1,7 +1,14 @@
 import { z } from "zod";
+import {
+  normalizeAttributeKey,
+  normalizeCategorySlug,
+} from "@/lib/category-naming";
 
 // Validação e normalização do catálogo editável em `/admin/categories`.
 // A validação autoritativa é sempre no servidor; o cliente só antecipa erros.
+
+// Reexportados para os consumidores existentes deste módulo.
+export { normalizeAttributeKey, normalizeCategorySlug };
 
 export const attributeDataTypes = [
   "STRING",
@@ -14,40 +21,6 @@ export const attributeDataTypes = [
 ] as const;
 
 export type AttributeDataType = (typeof attributeDataTypes)[number];
-
-export function normalizeCategorySlug(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
-
-// Converte "Tipo de produção", "tipo_de_producao" ou "TipoDeProdução" em
-// `tipoDeProducao`, preservando camelCase já existente.
-export function normalizeAttributeKey(value: string): string {
-  const cleaned = value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, " ")
-    .trim();
-
-  if (!cleaned) return "";
-
-  const [first, ...rest] = cleaned.split(/\s+/);
-  const head = `${first.charAt(0).toLowerCase()}${first.slice(1)}`;
-  const tail = rest
-    .map((part) => {
-      const lower = part.toLowerCase();
-      return `${lower.charAt(0).toUpperCase()}${lower.slice(1)}`;
-    })
-    .join("");
-
-  return `${head}${tail}`.slice(0, 60);
-}
 
 const slugSchema = z
   .string()

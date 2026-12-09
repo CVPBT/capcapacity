@@ -95,19 +95,6 @@ const armazenagemDefinitions = [
     needLabel: "Temperatura máxima exigida",
   },
   {
-    name: "Certificações",
-    key: "certifications",
-    dataType: "ARRAY" as const,
-    isRequired: false,
-    group: "condicoes",
-    sortOrder: 70,
-    offerLabel: "Certificações",
-    needLabel: "Certificações exigidas",
-    validationRules: {
-      options: ["ISO 9001", "ISO 22000", "HACCP", "GDP", "IFS", "BRCGS"],
-    },
-  },
-  {
     name: "Disponibilidade",
     key: "availability",
     dataType: "STRING" as const,
@@ -161,7 +148,7 @@ afterAll(async () => {
 });
 
 describe("publicação de uma oferta de Armazenagem", () => {
-  it("cria uma oferta ACTIVE com tipo, unidade, temperaturas e certificações", async () => {
+  it("cria uma oferta ACTIVE com tipo, unidade e temperaturas", async () => {
     const organizationId = await createOrganization();
 
     const offer = await createOffer({
@@ -180,7 +167,6 @@ describe("publicação de uma oferta de Armazenagem", () => {
           temperatureControlled: true,
           temperatureMin: -18,
           temperatureMax: 4,
-          certifications: ["ISO 9001", "HACCP"],
           availability: "Imediata",
         },
       },
@@ -196,7 +182,6 @@ describe("publicação de uma oferta de Armazenagem", () => {
       temperatureControlled: true,
       temperatureMin: -18,
       temperatureMax: 4,
-      certifications: ["ISO 9001", "HACCP"],
       availability: "Imediata",
     });
   });
@@ -217,7 +202,6 @@ describe("publicação de uma oferta de Armazenagem", () => {
           availableArea: 1_200,
           capacityUnit: "lugares de palete",
           temperatureControlled: false,
-          certifications: ["ISO 9001"],
         },
       },
     });
@@ -295,7 +279,6 @@ describe("publicação de uma oferta de Armazenagem", () => {
         attributes: {
           storageType: "Armazém seco",
           availableArea: 1_500,
-          certifications: ["ISO 9001"],
         },
       },
     });
@@ -304,7 +287,6 @@ describe("publicação de uma oferta de Armazenagem", () => {
     expect(offer.attributes).toMatchObject({
       storageType: "Armazém seco",
       availableArea: 1_500,
-      certifications: ["ISO 9001"],
     });
     expect(offer.attributes).not.toHaveProperty("capacityUnit");
   });

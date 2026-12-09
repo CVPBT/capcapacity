@@ -89,7 +89,7 @@ Todas as rotas de página são prefixadas pelo **locale** (`/[locale]/...`); as 
 - **Mercado vs. correspondências:** `/market` exige sessão e tem dois separadores, Ofertas e Necessidades, com `?tab=` no URL e histórico (`push`). As correspondências também exigem sessão e aceitam deep links `?listing=offer:{id}`, `?listing=need:{id}` (ou `?offer=`/`?need=`) e `?company={slug}`; o filtro ativo é visível e pode ser limpo.
 - **CTAs de contacto:** os detalhes e perfis exigem sessão e encaminham para `/matches?listing=...` ou `/matches?company={slug}`. Os visitantes são enviados para `/sign-in` com o destino original preservado.
 - **Pesquisa no servidor:** `search.listings({ kind, q, categoryId, …filtros, cursor, limit, sort })` corre FTS pt-PT + `unaccent` + `pg_trgm` sobre todo o catálogo `ACTIVE`. A UI faz debounce de 300 ms, guarda `q`, `category`, `sort` e os restantes filtros no URL (back/forward e links partilhados) e usa “Carregar mais” (cursor opaco, até 200 resultados).
-- **Filtros e facetas server-side:** localização, tipo, material, capacidade mínima, certificações (qualquer uma), temperatura e disponibilidade são SQL parametrizado; “Maior capacidade” também é global. A UI usa as facetas devolvidas pelo servidor para as opções e mostra o `total`, não apenas os itens carregados. As facetas são limitadas pela categoria, mas não por `q` nem pelos restantes filtros, para as opções não desaparecerem ao combinar filtros.
+- **Filtros e facetas server-side:** localização, tipo, material, capacidade mínima, certificações (qualquer uma), temperatura e disponibilidade são SQL parametrizado; “Maior capacidade” também é global. O mercado exclui as publicações da própria empresa. A UI usa as facetas devolvidas pelo servidor para as opções e mostra o `total`, não apenas os itens carregados. As facetas são limitadas pela categoria, mas não por `q` nem pelos restantes filtros, para as opções não desaparecerem ao combinar filtros.
 - **Mobile:** a pesquisa fica no topo; os filtros abrem num `<dialog>` nativo em bottom sheet (Esc, foco preso e devolução do foco ao botão “Filtros”). Os resultados começam imediatamente abaixo da pesquisa, sem passar pelo painel completo. `radius`/`verified` continuam a ser apenas demo e client-side.
 - **Data de publicação:** as listagens do mercado ordenam por `publishedAt`, não por `createdAt`. A data é preenchida ao publicar e preservada ao editar/pausar/arquivar.
 - **SEO:** o site público tem o seu próprio sitemap e robots. A app inteira fica `noindex`, e o `robots.ts` da app bloqueia tudo; não há sitemap na app.
@@ -243,7 +243,7 @@ Para ofertas e necessidades (Client Components):
 1. Carregar `attributeDefinitions` da categoria escolhida (via tRPC).
 2. Gerar campos conforme `dataType` (`STRING`, `NUMBER`, `INTEGER`, `BOOLEAN`, `ARRAY`, `OBJECT`, `DATE`).
 3. Aplicar `isRequired` e `validationRules` no cliente **e** no servidor.
-4. Suportar arranjo dinâmico de listas (ex.: `materials`, `certifications`).
+4. Suportar arranjo dinâmico de listas (ex.: `materials`).
 5. Mostrar o que falta; permitir guardar como `DRAFT` ou `PAUSED`.
 6. Usar `react-hook-form` + `@hookform/resolvers/zod` (proposta) para integração com os schemas.
 7. Validar no clique (não desativar o submit como *gate*): atributos obrigatórios usam `required`, `aria-invalid` e `aria-describedby`; o erro aparece junto ao campo e o foco vai para o primeiro inválido.

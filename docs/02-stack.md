@@ -119,7 +119,7 @@ Substitui a divisão entre páginas convencionais e interfaces dinâmicas:
 Fonte principal de verdade. Modelo **híbrido**:
 
 - **Colunas relacionais** para dados estáveis e consultados frequentemente (`id`, `organizationId`, `categoryId`, `status`, timestamps).
-- **`JSONB`** para atributos variáveis por categoria (ex.: `materials`, `monthlyCapacity`, `certifications`).
+- **`JSONB`** para atributos variáveis por categoria (ex.: `materials`, `monthlyCapacity`).
 
 ### 5.2 Prisma (ORM v7)
 

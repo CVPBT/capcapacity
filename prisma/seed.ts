@@ -44,16 +44,6 @@ const catalog = [
         isFilterable: true,
       },
       {
-        name: "Certificações",
-        key: "certifications",
-        dataType: "ARRAY" as const,
-        isRequired: false,
-        isFilterable: true,
-        validationRules: {
-          options: ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"],
-        },
-      },
-      {
         name: "Quantidade mínima de encomenda",
         key: "minimumOrderQuantity",
         dataType: "INTEGER" as const,
@@ -152,20 +142,6 @@ const catalog = [
         showWhen: { key: "temperatureControlled", equals: true },
         offerLabel: "Temperatura máxima suportada",
         needLabel: "Temperatura máxima exigida",
-      },
-      {
-        name: "Certificações",
-        key: "certifications",
-        dataType: "ARRAY" as const,
-        isRequired: false,
-        isFilterable: true,
-        group: "condicoes",
-        sortOrder: 70,
-        offerLabel: "Certificações",
-        needLabel: "Certificações exigidas",
-        validationRules: {
-          options: ["ISO 9001", "ISO 22000", "HACCP", "GDP", "IFS", "BRCGS"],
-        },
       },
     ],
   },

@@ -67,7 +67,7 @@ A versão completa (1 000 listagens, 60 consultas, Cohere/BGE-M3) fica para quan
 
 - **Fonte:** base de dados de desenvolvimento/seed ou export anonimizado, com autorização.
 - **Tamanho:** 1 000 listagens ativas (500/500), amostra estratificada por categoria e por tipo de atributo.
-- **Texto a embedar:** `title`, `description`, `category.name` e atributos da allowlist (materials, productionType, storageType, equipmentType, certifications, capacity, temperature, availability).
+- **Texto a embedar:** `title`, `description`, `category.name` e atributos da allowlist (materials, productionType, storageType, equipmentType, capacity, temperature, availability).
 - **Nunca:** contactos, emails, telefones, NIF/IBAN, notas internas, dados de utilizadores.
 - **Se não houver dados reais:** usar `prisma/seed-mockups.ts` + 200 listagens sintéticas por categoria, claramente marcadas; não enviar PII para APIs.
 

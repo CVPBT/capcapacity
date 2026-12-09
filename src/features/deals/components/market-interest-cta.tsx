@@ -1,10 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { RequestIntroductionCta } from "@/features/deals/components/request-introduction-cta";
 import type { IntroRequestTarget } from "@/features/deals/types";
-import { Link } from "@/i18n/navigation";
 import { trpc } from "@/lib/trpc/react";
 
 type Props = {
@@ -13,9 +12,9 @@ type Props = {
 };
 
 /**
- * CTA de interesse no detalhe de uma listagem do mercado. O servidor decide
- * se a empresa pode pedir a introdução e qual a sua melhor publicação ativa.
- * Sem uma publicação ativa do tipo oposto, explica como criar uma.
+ * CTA de interesse no detalhe de uma listagem do mercado. O servidor devolve
+ * a melhor publicação ativa do requerente, quando existe, apenas para
+ * contexto; não é um requisito para pedir a introdução.
  */
 function MarketInterestCta({ target }: Props) {
   const t = useTranslations("Deals.listingContact");
@@ -39,39 +38,12 @@ function MarketInterestCta({ target }: Props) {
     return <p className="text-sm text-muted-foreground">{t("ownListing")}</p>;
   }
 
-  if (data.canRequest && data.ownListing) {
-    return (
-      <RequestIntroductionCta
-        target={target}
-        ownListing={data.ownListing}
-        triggerLabel={t("interestCta")}
-      />
-    );
-  }
-
   return (
-    <div className="rounded-lg border border-border bg-surface-subtle p-4">
-      <p className="text-sm font-medium text-foreground">
-        {t("noListingTitle")}
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        {t("noListingBody")}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href="/company/offers/new"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          {t("createOffer")}
-        </Link>
-        <Link
-          href="/company/needs/new"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          {t("createNeed")}
-        </Link>
-      </div>
-    </div>
+    <RequestIntroductionCta
+      target={target}
+      ownListing={data.ownListing ?? undefined}
+      triggerLabel={t("interestCta")}
+    />
   );
 }
 

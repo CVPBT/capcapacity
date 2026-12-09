@@ -53,16 +53,6 @@ const categories = [
         isFilterable: true,
       },
       {
-        name: "Certificações",
-        key: "certifications",
-        dataType: "ARRAY" as const,
-        isRequired: false,
-        isFilterable: true,
-        validationRules: {
-          options: ["ISO 9001", "AS9100", "ISO 14001", "IATF 16949"],
-        },
-      },
-      {
         name: "Quantidade mínima de encomenda",
         key: "minimumOrderQuantity",
         dataType: "INTEGER" as const,
@@ -161,20 +151,6 @@ const categories = [
         showWhen: { key: "temperatureControlled", equals: true },
         offerLabel: "Temperatura máxima suportada",
         needLabel: "Temperatura máxima exigida",
-      },
-      {
-        name: "Certificações",
-        key: "certifications",
-        dataType: "ARRAY" as const,
-        isRequired: false,
-        isFilterable: true,
-        group: "condicoes",
-        sortOrder: 70,
-        offerLabel: "Certificações",
-        needLabel: "Certificações exigidas",
-        validationRules: {
-          options: ["ISO 9001", "ISO 22000", "HACCP", "GDP", "IFS", "BRCGS"],
-        },
       },
     ],
   },
@@ -370,7 +346,6 @@ const offers: SeedOffer[] = [
       productionType: "Fresagem",
       materials: ["alumínio", "aço"],
       monthlyCapacity: 1200,
-      certifications: ["ISO 9001"],
       minimumOrderQuantity: 50,
     },
     ageDays: 2,
@@ -400,7 +375,6 @@ const offers: SeedOffer[] = [
       productionType: "Torneamento",
       materials: ["aço inox", "aço"],
       monthlyCapacity: 8000,
-      certifications: ["ISO 9001"],
       minimumOrderQuantity: 100,
     },
     ageDays: 1,
@@ -415,7 +389,6 @@ const offers: SeedOffer[] = [
       productionType: "Fresagem",
       materials: ["alumínio", "titânio"],
       monthlyCapacity: 500,
-      certifications: ["AS9100", "ISO 9001"],
       minimumOrderQuantity: 10,
     },
     ageDays: 3,
@@ -532,7 +505,6 @@ const needs: SeedNeed[] = [
       productionType: "Torneamento",
       materials: ["aço inox"],
       monthlyCapacity: 8000,
-      certifications: ["ISO 9001"],
       minimumOrderQuantity: 10,
     },
     ageDays: 1,
@@ -547,7 +519,6 @@ const needs: SeedNeed[] = [
       productionType: "Fresagem",
       materials: ["alumínio"],
       monthlyCapacity: 2000,
-      certifications: ["ISO 9001"],
       minimumOrderQuantity: 10,
     },
     ageDays: 2,
@@ -562,7 +533,6 @@ const needs: SeedNeed[] = [
       productionType: "Fresagem",
       materials: ["aço"],
       monthlyCapacity: 300,
-      certifications: ["ISO 14001"],
       minimumOrderQuantity: 10,
     },
     ageDays: 3,
@@ -577,7 +547,6 @@ const needs: SeedNeed[] = [
       productionType: "Fresagem",
       materials: ["aço"],
       monthlyCapacity: 500,
-      certifications: ["ISO 9001"],
       minimumOrderQuantity: 10,
     },
     ageDays: 4,
@@ -827,8 +796,6 @@ function buildCncOffer(company: GeneratedCompany, variant: number): SeedOffer {
   const optionIndex = company.sectorIndex + variant;
   const materials = cncMaterials[optionIndex % cncMaterials.length];
   const monthlyCapacity = cncCapacities[optionIndex % cncCapacities.length];
-  const certifications =
-    optionIndex % 3 === 0 ? ["ISO 9001", "AS9100"] : ["ISO 9001"];
 
   return {
     companySlug: company.slug,
@@ -841,7 +808,6 @@ function buildCncOffer(company: GeneratedCompany, variant: number): SeedOffer {
       productionType,
       materials,
       monthlyCapacity,
-      certifications,
       minimumOrderQuantity:
         minimumOrderQuantities[optionIndex % minimumOrderQuantities.length],
     },
@@ -908,7 +874,6 @@ function buildCncNeed(company: GeneratedCompany): SeedNeed {
       productionType,
       materials,
       monthlyCapacity,
-      certifications: ["ISO 9001"],
       minimumOrderQuantity:
         minimumOrderQuantities[
           company.sectorIndex % minimumOrderQuantities.length

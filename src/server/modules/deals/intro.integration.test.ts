@@ -305,7 +305,7 @@ describe("interesse no detalhe da listagem", () => {
     });
   });
 
-  it("não considera publicações em rascunho e devolve NO_ACTIVE_LISTING", async () => {
+  it("permite pedir introdução sem publicação ativa", async () => {
     const requester = await createOrganization("Sem listagem ativa");
     const targetOrganization = await createOrganization("Alvo sem fallback");
     const requesterCaller = callerFor(requester);
@@ -329,19 +329,25 @@ describe("interesse no detalhe da listagem", () => {
 
     expect(context).toEqual({
       isOwnListing: false,
-      canRequest: false,
+      canRequest: true,
       ownListing: null,
-      reason: "NO_ACTIVE_LISTING",
+      reason: null,
     });
 
-    await expect(
-      requesterCaller.intro.request({
-        offerId: targetOffer.id,
-        acknowledgeTerms: true,
-      }),
-    ).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-      message: "NO_ACTIVE_LISTING",
+    const introduction = await requesterCaller.intro.request({
+      offerId: targetOffer.id,
+      acknowledgeTerms: true,
+    });
+
+    const stored = await db.introduction.findUniqueOrThrow({
+      where: { id: introduction.id },
+      select: { offerId: true, needId: true, requesterListingId: true },
+    });
+
+    expect(stored).toEqual({
+      offerId: targetOffer.id,
+      needId: null,
+      requesterListingId: null,
     });
   });
 

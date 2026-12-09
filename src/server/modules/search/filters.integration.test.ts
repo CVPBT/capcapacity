@@ -39,6 +39,7 @@ async function createOrganization(args: {
   name: string;
   city?: string;
   region?: string;
+  certifications?: string[];
 }): Promise<string> {
   const id = randomUUID();
 
@@ -47,6 +48,9 @@ async function createOrganization(args: {
       id,
       name: args.name,
       slug: `filters-${suffix}-${organizationIds.length}`,
+      metadata: args.certifications
+        ? JSON.stringify({ certifications: args.certifications })
+        : undefined,
       ...(args.city || args.region
         ? { profile: { create: { city: args.city, region: args.region } } }
         : {}),
@@ -67,7 +71,6 @@ async function createCategory(name: string): Promise<string> {
           { name: "Tipo", key: "productionType", dataType: "STRING" },
           { name: "Materiais", key: "materials", dataType: "ARRAY" },
           { name: "Capacidade", key: "monthlyCapacity", dataType: "INTEGER" },
-          { name: "Certificações", key: "certifications", dataType: "ARRAY" },
           { name: "Disponibilidade", key: "availability", dataType: "STRING" },
           {
             name: "Temperatura controlada",
@@ -154,14 +157,19 @@ beforeAll(async () => {
     name: "Filtros Empresa A",
     city: "Braga",
     region: regionA,
+    certifications: ["ISO 9001", "AS9100"],
   });
   const orgB = await createOrganization({
     name: "Filtros Empresa B",
     city: "Porto",
     region: regionB,
+    certifications: ["ISO 9001"],
   });
   const orgC = await createOrganization({ name: "Filtros Empresa C" });
-  const orgD = await createOrganization({ name: "Filtros Empresa D" });
+  const orgD = await createOrganization({
+    name: "Filtros Empresa D",
+    certifications: ["ISO 9001"],
+  });
   const orgE = await createOrganization({ name: "Filtros Empresa E" });
   const orgF = await createOrganization({ name: "Filtros Empresa F" });
 
@@ -181,7 +189,6 @@ beforeAll(async () => {
       productionType: "Fresagem",
       materials: ["Alumínio", "Aço"],
       monthlyCapacity: 1000,
-      certifications: ["ISO 9001"],
       availability: "Imediata",
       temperatureControlled: false,
     },
@@ -195,7 +202,6 @@ beforeAll(async () => {
       productionType: "Torneamento",
       materials: ["Aço"],
       monthlyCapacity: 500,
-      certifications: ["ISO 9001", "AS9100"],
       availability: "2 semanas",
     },
     publishedAt: daysAgo(10),
@@ -207,7 +213,6 @@ beforeAll(async () => {
     attributes: {
       storageType: "Temperatura controlada",
       availableArea: 800,
-      certifications: ["ISO 9001"],
       availability: "Imediata",
       temperatureControlled: true,
     },
@@ -242,7 +247,6 @@ beforeAll(async () => {
     attributes: {
       productionType: "Fresagem",
       materials: ["Ouro"],
-      certifications: ["Segredo"],
     },
     status: "DRAFT",
   });
@@ -253,7 +257,6 @@ beforeAll(async () => {
     attributes: {
       productionType: "Fresagem",
       materials: ["Ouro"],
-      certifications: ["Segredo"],
     },
     status: "PAUSED",
     publishedAt: daysAgo(5),
@@ -265,7 +268,6 @@ beforeAll(async () => {
     attributes: {
       productionType: "Fresagem",
       materials: ["Ouro"],
-      certifications: ["Segredo"],
     },
     status: "ARCHIVED",
     publishedAt: daysAgo(6),
@@ -279,7 +281,6 @@ beforeAll(async () => {
       productionType: "Fresagem",
       materials: ["Alumínio"],
       monthlyCapacity: 3000,
-      certifications: ["ISO 14001"],
       availability: "1 mês",
     },
     publishedAt: daysAgo(7),
@@ -354,11 +355,10 @@ describe("filtros server-side", () => {
       input: {
         kind: "offer",
         categoryId,
-        certifications: ["ISO 9001", "AS9100"],
         limit: 50,
       },
     });
-    expect(anyCertification.total).toBe(3);
+    expect(anyCertification.total).toBe(5);
 
     const singleCertification = await searchListings({
       db,
@@ -369,7 +369,13 @@ describe("filtros server-side", () => {
         limit: 50,
       },
     });
-    expect(titles(singleCertification)).toEqual(["Torneamento CNC de eixos"]);
+    expect(new Set(titles(singleCertification))).toEqual(
+      new Set([
+        "Fresagem CNC de precisão",
+        "Torneamento CNC de eixos",
+        "Empilhador eléctrico para aluguer",
+      ]),
+    );
 
     const temperature = await searchListings({
       db,
@@ -387,6 +393,27 @@ describe("filtros server-side", () => {
       },
     });
     expect(availability.total).toBe(3);
+  });
+
+  it("esconde as publicações da própria empresa no mercado", async () => {
+    const page = await searchListings({
+      db,
+      input: { kind: "offer", categoryId, limit: 50 },
+      viewerOrganizationId: ids.orgA,
+    });
+
+    // A orgA tem três ofertas ativas na categoria; só ficam as duas da orgB.
+    expect(page.total).toBe(2);
+    expect(new Set(titles(page))).toEqual(
+      new Set(["Câmara frigorífica 800 m²", "Armazém seco 2000 m²"]),
+    );
+    expect(facetValues(page.facets, "regions")).toEqual({
+      [regionB]: 2,
+    });
+    expect(facetValues(page.facets, "materials")).toEqual({});
+    expect(facetValues(page.facets, "certifications")).toEqual({
+      "ISO 9001": 2,
+    });
   });
 
   it("combina filtros e pesquisa textual no servidor", async () => {
@@ -520,7 +547,6 @@ describe("filtros server-side", () => {
           productionType: "Fresagem",
           materials: ["Aço"],
           monthlyCapacity: 1500,
-          certifications: ["ISO 9001"],
           availability: "Imediata",
         } as Prisma.InputJsonValue,
         status: "ACTIVE",
@@ -536,7 +562,6 @@ describe("filtros server-side", () => {
         type: "Fresagem",
         material: "Aço",
         minCapacity: 1000,
-        certifications: ["ISO 9001"],
         availability: "Imediata",
         limit: 50,
       },
@@ -573,8 +598,8 @@ describe("facetas", () => {
       Aço: 2,
     });
     expect(facetValues(page.facets, "certifications")).toEqual({
-      "ISO 9001": 3,
-      AS9100: 1,
+      "ISO 9001": 5,
+      AS9100: 3,
     });
     expect(facetValues(page.facets, "availability")).toEqual({
       Imediata: 3,

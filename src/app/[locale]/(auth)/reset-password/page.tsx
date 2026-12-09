@@ -2,8 +2,16 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import ResetPasswordForm from "@/features/auth/components/reset-password-form";
+import { redirectIfAuthenticated } from "@/server/auth/redirect-if-authenticated";
 
-export default async function ResetPasswordPage() {
+type Props = {
+  params: Promise<{ locale: string }>;
+};
+
+export default async function ResetPasswordPage({ params }: Props) {
+  const { locale } = await params;
+  await redirectIfAuthenticated(locale);
+
   const t = await getTranslations("Auth");
 
   return (

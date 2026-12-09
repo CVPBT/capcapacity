@@ -78,6 +78,8 @@ export type HybridSearchArgs = {
   limit: number;
   categoryId?: string | null;
   organizationId?: string | null;
+  /** Public market: hide the viewer's own listings. */
+  excludeOrganizationId?: string | null;
   filters?: SearchListingFilters;
   scope?: "public" | "organization";
   lexicalLimit?: number;
@@ -230,6 +232,7 @@ export async function hybridSearch(
       limit: vectorLimit,
       categoryId: args.categoryId,
       organizationId: args.organizationId,
+      excludeOrganizationId: args.excludeOrganizationId,
       filters: args.filters,
       scope: args.scope,
     }),

@@ -237,6 +237,162 @@ describe("CRUD de categorias e atributos (D3)", () => {
   });
 });
 
+describe("integridade de atributos do catálogo (D3)", () => {
+  it("bloqueia rename/delete com dados e sincroniza showWhen", async () => {
+    const db = getPrisma();
+    const caller = adminCaller();
+    const suffix = randomUUID().slice(0, 8);
+    const originalKey = `chaveOriginal${suffix}`;
+    const intermediateKey = `chaveIntermedia${suffix}`;
+    const finalKey = `chaveFinal${suffix}`;
+
+    const attributeFields = (name: string, key: string) => ({
+      name,
+      key,
+      dataType: "STRING" as const,
+      unit: null,
+      isRequired: false,
+      isFilterable: false,
+      validationRules: null,
+    });
+
+    const category = await caller.admin.categories.create({
+      name: `Categoria de integridade ${suffix}`,
+      slug: `integridade-${suffix}`,
+      description: null,
+    });
+
+    let organizationId: string | null = null;
+
+    try {
+      const attribute = await caller.admin.categories.createAttribute({
+        categoryId: category.id,
+        ...attributeFields("Atributo principal", originalKey),
+      });
+
+      const organization = await db.organization.create({
+        data: {
+          id: randomUUID(),
+          name: `Empresa de integridade ${suffix}`,
+          slug: `integ-empresa-${suffix}`,
+        },
+      });
+      organizationId = organization.id;
+
+      const offer = await db.offer.create({
+        data: {
+          organizationId: organization.id,
+          categoryId: category.id,
+          title: `Oferta com dados ${suffix}`,
+          attributes: { [originalKey]: "valor guardado" },
+          status: "ACTIVE",
+        },
+      });
+
+      await expect(
+        caller.admin.categories.updateAttribute({
+          categoryId: category.id,
+          attributeId: attribute.id,
+          ...attributeFields("Atributo principal", intermediateKey),
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message: "ATTRIBUTE_KEY_IN_USE",
+      });
+
+      await expect(
+        caller.admin.categories.removeAttribute({
+          categoryId: category.id,
+          attributeId: attribute.id,
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message: "ATTRIBUTE_HAS_DATA",
+      });
+
+      await db.offer.delete({ where: { id: offer.id } });
+
+      // Valores vazios (array vazio) não contam como dados guardados.
+      await db.need.create({
+        data: {
+          organizationId: organization.id,
+          categoryId: category.id,
+          title: `Necessidade sem dados úteis ${suffix}`,
+          attributes: { [originalKey]: [] },
+          status: "DRAFT",
+        },
+      });
+
+      const renamed = await caller.admin.categories.updateAttribute({
+        categoryId: category.id,
+        attributeId: attribute.id,
+        ...attributeFields("Atributo principal", intermediateKey),
+      });
+
+      expect(renamed.key).toBe(intermediateKey);
+
+      const dependent = await caller.admin.categories.createAttribute({
+        categoryId: category.id,
+        ...attributeFields("Atributo dependente", `dependente${suffix}`),
+        showWhen: { key: intermediateKey, equals: "sim" },
+      });
+
+      const renamedAgain = await caller.admin.categories.updateAttribute({
+        categoryId: category.id,
+        attributeId: attribute.id,
+        ...attributeFields("Atributo principal", finalKey),
+      });
+
+      expect(renamedAgain.key).toBe(finalKey);
+
+      const refreshedDependent = await db.attributeDefinition.findUnique({
+        where: { id: dependent.id },
+        select: { showWhen: true },
+      });
+
+      expect(refreshedDependent?.showWhen).toEqual({
+        key: finalKey,
+        equals: "sim",
+      });
+
+      await expect(
+        caller.admin.categories.removeAttribute({
+          categoryId: category.id,
+          attributeId: attribute.id,
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message: "ATTRIBUTE_REFERENCED_BY_VISIBILITY",
+      });
+
+      const detached = await caller.admin.categories.updateAttribute({
+        categoryId: category.id,
+        attributeId: dependent.id,
+        ...attributeFields("Atributo dependente", dependent.key),
+        showWhen: null,
+      });
+
+      expect(detached.showWhen).toBeNull();
+
+      const removed = await caller.admin.categories.removeAttribute({
+        categoryId: category.id,
+        attributeId: attribute.id,
+      });
+
+      expect(removed.id).toBe(attribute.id);
+    } finally {
+      await db.offer.deleteMany({ where: { categoryId: category.id } });
+      await db.need.deleteMany({ where: { categoryId: category.id } });
+
+      if (organizationId) {
+        await db.organization.deleteMany({ where: { id: organizationId } });
+      }
+
+      await db.category.deleteMany({ where: { id: category.id } });
+    }
+  });
+});
+
 describe("moderação auditável (D4)", () => {
   it("arquiva com motivo, é idempotente e não duplica auditoria", async () => {
     const db = getPrisma();

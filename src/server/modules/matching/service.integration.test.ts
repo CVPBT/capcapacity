@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/server/db/client";
 import { toVectorLiteral } from "@/server/modules/embeddings/provider";
-import { listMatches } from "@/server/modules/matching/service";
+import { getMatch, listMatches } from "@/server/modules/matching/service";
 
 const db = getPrisma();
 const createdOrganizationIds: string[] = [];
@@ -249,6 +249,61 @@ describe("contactos nas correspondências", () => {
 
     expect(pair).toBeDefined();
     expect(pair?.contact).toBeNull();
+  });
+});
+
+describe("detalhe de uma correspondência", () => {
+  it("devolve o par às empresas participantes e esconde-o de terceiros", async () => {
+    const orgA = await createOrganization("Empresa H", {
+      name: "Contacto H",
+      email: "h@example.com",
+      phone: "910000008",
+    });
+    const orgB = await createOrganization("Empresa I", {
+      name: "Contacto I",
+      email: "i@example.com",
+      phone: "910000009",
+    });
+    const outsider = await createOrganization("Empresa J", {
+      name: "Contacto J",
+      email: "j@example.com",
+      phone: "910000010",
+    });
+    const { offer, need } = await createPair(orgA, orgB);
+
+    const fromOwnOffer = await getMatch({
+      db,
+      organizationId: orgA,
+      offerId: offer.id,
+      needId: need.id,
+    });
+    expect(fromOwnOffer?.id).toBe(`${offer.id}:${need.id}`);
+    expect(fromOwnOffer?.ownKind).toBe("offer");
+
+    const fromOwnNeed = await getMatch({
+      db,
+      organizationId: orgB,
+      offerId: offer.id,
+      needId: need.id,
+    });
+    expect(fromOwnNeed?.id).toBe(`${offer.id}:${need.id}`);
+    expect(fromOwnNeed?.ownKind).toBe("need");
+
+    const hidden = await getMatch({
+      db,
+      organizationId: outsider,
+      offerId: offer.id,
+      needId: need.id,
+    });
+    expect(hidden).toBeNull();
+
+    const reversed = await getMatch({
+      db,
+      organizationId: orgA,
+      offerId: need.id,
+      needId: offer.id,
+    });
+    expect(reversed).toBeNull();
   });
 });
 

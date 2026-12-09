@@ -77,6 +77,7 @@ async function searchHybridPage(args: {
       categoryId,
       filters,
       scope: "public",
+      excludeOrganizationId: args.viewerOrganizationId,
       lexicalLimit: Math.min(
         Math.max(candidateLimit * 4, 20),
         SEARCH_MAX_OFFSET,
@@ -107,6 +108,7 @@ async function searchHybridPage(args: {
       query: parsedQuery,
       categoryId,
       filters,
+      viewerOrganizationId: args.viewerOrganizationId,
     }),
   ]);
 
@@ -196,6 +198,7 @@ export async function searchListings(args: {
     db,
     kind: input.kind,
     categoryId: input.categoryId,
+    viewerOrganizationId: args.viewerOrganizationId,
   });
 
   let page: RepositoryPage;

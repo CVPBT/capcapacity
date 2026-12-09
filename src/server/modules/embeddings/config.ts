@@ -3,7 +3,7 @@ import {
   EmbeddingProviderError,
 } from "@/server/modules/embeddings/provider";
 
-export type EmbeddingProviderKind = "local" | "mock";
+export type EmbeddingProviderKind = "local" | "mock" | "cloudflare";
 
 export type EmbeddingRuntimeConfig = {
   provider: EmbeddingProviderKind;
@@ -15,6 +15,9 @@ export type EmbeddingRuntimeConfig = {
   loadTimeoutMs: number;
   vectorEnabled: boolean;
   hybridEnabled: boolean;
+  cloudflareAccountId: string;
+  cloudflareApiToken: string;
+  cloudflareApiBaseUrl: string;
 };
 
 const DEFAULTS = {
@@ -25,7 +28,14 @@ const DEFAULTS = {
   localModelId: "Xenova/multilingual-e5-small",
   timeoutMs: 30_000,
   loadTimeoutMs: 300_000,
+  cloudflareApiBaseUrl: "https://api.cloudflare.com/client/v4",
 };
+
+const CLOUDFLARE_DEFAULTS = {
+  model: "@cf/google/embeddinggemma-2",
+  modelRevision: "cloudflare-embeddinggemma-2-2026-11",
+  dimensions: 768,
+} as const;
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value.trim() === "") {
@@ -59,13 +69,17 @@ function parsePositiveInteger(
 function parseProvider(value: string | undefined): EmbeddingProviderKind {
   const normalized = (value ?? DEFAULTS.provider).trim().toLowerCase();
 
-  if (normalized === "local" || normalized === "mock") {
+  if (
+    normalized === "local" ||
+    normalized === "mock" ||
+    normalized === "cloudflare"
+  ) {
     return normalized;
   }
 
   throw new EmbeddingProviderError(
     "UNSUPPORTED",
-    `EMBEDDING_PROVIDER="${value}" não suportado. Usa "local" ou "mock".`,
+    `EMBEDDING_PROVIDER="${value}" não suportado. Usa "local", "mock" ou "cloudflare".`,
   );
 }
 
@@ -76,19 +90,25 @@ function parseProvider(value: string | undefined): EmbeddingProviderKind {
 export function getEmbeddingConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): EmbeddingRuntimeConfig {
+  const provider = parseProvider(env.EMBEDDING_PROVIDER);
+  const cloudflare = provider === "cloudflare";
+
   const dimensions = assertDimensions(
     parsePositiveInteger(
       env.EMBEDDING_DIMENSIONS,
-      DEFAULTS.dimensions,
+      cloudflare ? CLOUDFLARE_DEFAULTS.dimensions : DEFAULTS.dimensions,
       "EMBEDDING_DIMENSIONS",
     ),
   );
 
   return {
-    provider: parseProvider(env.EMBEDDING_PROVIDER),
-    model: env.EMBEDDING_MODEL?.trim() || DEFAULTS.model,
+    provider,
+    model:
+      env.EMBEDDING_MODEL?.trim() ||
+      (cloudflare ? CLOUDFLARE_DEFAULTS.model : DEFAULTS.model),
     modelRevision:
-      env.EMBEDDING_MODEL_REVISION?.trim() || DEFAULTS.modelRevision,
+      env.EMBEDDING_MODEL_REVISION?.trim() ||
+      (cloudflare ? CLOUDFLARE_DEFAULTS.modelRevision : DEFAULTS.modelRevision),
     dimensions,
     localModelId: env.EMBEDDING_LOCAL_MODEL_ID?.trim() || DEFAULTS.localModelId,
     timeoutMs: parsePositiveInteger(
@@ -104,6 +124,10 @@ export function getEmbeddingConfig(
     // As flags são opt-in: sem configuração explícita, a pesquisa fica lexical.
     vectorEnabled: parseBoolean(env.SEARCH_VECTOR_ENABLED, false),
     hybridEnabled: parseBoolean(env.SEARCH_HYBRID_ENABLED, false),
+    cloudflareAccountId: env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? "",
+    cloudflareApiToken: env.CLOUDFLARE_API_TOKEN?.trim() ?? "",
+    cloudflareApiBaseUrl:
+      env.CLOUDFLARE_AI_BASE_URL?.trim() || DEFAULTS.cloudflareApiBaseUrl,
   };
 }
 

@@ -14,7 +14,7 @@ A revisão foi feita sobre a app integrada, a 1440 px e 390 px, com dados reais 
 - A criação de oferta e necessidade usa o **mesmo** `ListingForm`; as duas rotas são wrappers finos.
 - Com sessão, o CTA “Ver correspondências” do detalhe aponta para `/market?tab=offers` em vez das correspondências.
 - Em mobile, o painel de filtros ocupa ~551 px e os resultados começam abaixo da primeira dobra; no detalhe, a caixa de contacto aparece a ~1479 px.
-- Localização, tipo, material, capacidade, certificações, temperatura e disponibilidade são filtrados no cliente sobre as páginas carregadas; “Maior capacidade” também.
+- Localização, tipo, material, capacidade, certificações (da empresa), temperatura e disponibilidade são filtrados no cliente sobre as páginas carregadas; “Maior capacidade” também.
 - Uma publicação `PAUSED` é editada como “Rascunho” (o select não tem `PAUSED`).
 - “Arquivar” dispara sem confirmação nem undo.
 - A quota é verificada fora da transação de criação.
@@ -70,10 +70,10 @@ A revisão foi feita sobre a app integrada, a 1440 px e 390 px, com dados reais 
 | ID | Tarefa | Ficheiros principais | Aceitação |
 |---|---|---|---|
 | **C1** | `publishedAt` em `Offer`/`Need` + migração com backfill (`createdAt` para `ACTIVE`), índice `(status, publishedAt DESC, id)`; usar no sort “recentes”, boost de recência e sitemap | `prisma/schema.prisma`, migração, `search/repository.ts`, `offers/service.ts`, `needs/service.ts`, `sitemap.ts` | Rascunho publicado hoje aparece como recente; detalhe/sitemap coerentes |
-| **C2** | Filtros server-side: `location`, `type`, `material`, `minCapacity`, `certifications`, `temperature`, `availability`, `sort=capacity` no `search.listings`; SQL parametrizado sobre JSONB/perfil | `search/types.ts`, `query.ts`, `repository.ts`, `service.ts`, `routers/search.ts` | Filtrar devolve resultados de todo o catálogo, não só da página carregada |
+| **C2** | Filtros server-side: `location`, `type`, `material`, `minCapacity`, `certifications`, `temperature`, `availability`, `sort=capacity` no `search.listings`; SQL parametrizado sobre JSONB/perfil (certificações via empresa) | `search/types.ts`, `query.ts`, `repository.ts`, `service.ts`, `routers/search.ts` | Filtrar devolve resultados de todo o catálogo, não só da página carregada |
 | **C3** | `total` + facetas (categorias, localizações, tipos, materiais, certificações, disponibilidade) calculados sobre `ACTIVE`; UI usa facetas em vez de opções derivadas dos cards | `search/**`, `public-listings.tsx` | Contagem e opções corretas; “sem resultados” não é falso |
 | **C4** | UI: enviar todos os filtros/ordenação ao servidor; remover `filteredItems`/`visibleItems` de cliente (exceto demo `radius`/`verified`); filtros em sheet/drawer no mobile; pesquisa no topo | `public-listings.tsx`, `messages/*` | Mobile vê resultados sem passar por 551 px de filtros; sort “Maior capacidade” é global |
-| **C5** | Índices: GIN em `attributes` (`jsonb_path_ops`), expressões para `productionType`/`storageType`/`equipmentType`/`availability`, GIN em `materials`/`certifications`, expressões numéricas/booleanas para capacidade/temperatura; documentar `CREATE INDEX CONCURRENTLY` em produção | migração | `EXPLAIN` usa índice no filtro; migração limpa aplica |
+| **C5** | Índices: GIN em `attributes` (`jsonb_path_ops`), expressões para `productionType`/`storageType`/`equipmentType`/`availability`, GIN em `materials`, expressões numéricas/booleanas para capacidade/temperatura; documentar `CREATE INDEX CONCURRENTLY` em produção | migração | `EXPLAIN` usa índice no filtro; migração limpa aplica |
 | **C6** | Quota concorrente: `SELECT ... FOR UPDATE` na organização (ou advisory lock) dentro da transação antes do `count`; remover a verificação fora da transação | `billing/limits.ts`, `offers/service.ts`, `needs/service.ts` | Duas criações concorrentes não passam de 3 |
 | **C7** | Testes: integração de filtros/facetas/total, `publishedAt`, quota concorrente (best effort), unitários do query builder | `search/*.integration.test.ts`, `billing/*.test.ts` | Gate verde |
 | **C8** | Docs 07/17/09 + nota operacional de índices | docs | Contrato `search.listings` atualizado |
