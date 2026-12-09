@@ -1,5 +1,9 @@
 import type { Viewport } from "next";
-import { Barlow_Condensed, Source_Sans_3 } from "next/font/google";
+import {
+  Barlow_Condensed,
+  IBM_Plex_Mono,
+  Source_Sans_3,
+} from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";

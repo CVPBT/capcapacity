@@ -22,12 +22,6 @@ function resolve(name, depth = 0) {
   return reference ? resolve(reference[1], depth + 1) : value;
 }
 
-function toLinear(channel) {
-  return channel <= 0.04045
-    ? channel / 12.92
-    : ((channel + 0.055) / 1.055) ** 2.4;
-}
-
 function parseOklch(value) {
   const match = value.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
 

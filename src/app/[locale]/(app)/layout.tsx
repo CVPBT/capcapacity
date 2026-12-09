@@ -33,9 +33,6 @@ export default async function AppLayout({ children, params }: Props) {
     getTranslations("Nav"),
   ]);
   const publicBase = publicSiteUrl();
-  const contactHref = `${publicBase}/${locale}/${
-    locale === "en" ? "contact" : "contacto"
-  }`;
   const privacyHref = `${publicBase}/${locale}/${
     locale === "en" ? "legal/privacy" : "legal/privacidade"
   }`;
