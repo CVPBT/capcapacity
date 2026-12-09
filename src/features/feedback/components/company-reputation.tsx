@@ -1,7 +1,9 @@
 "use client";
 
+import { cn } from "cn";
 import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 
 export type ReputationDimensions = {
@@ -20,6 +22,7 @@ export type ReputationPanelData = {
 type Props = {
   reputation: ReputationPanelData;
   className?: string;
+  action?: ReactNode;
 };
 
 /**
@@ -27,7 +30,11 @@ type Props = {
  * médias nem dimensões: apenas a contagem e a explicação da regra. Os
  * comentários e as avaliações individuais nunca chegam ao cliente.
  */
-export function CompanyReputationPanel({ reputation, className }: Props) {
+export function CompanyReputationPanel({
+  reputation,
+  className,
+  action,
+}: Props) {
   const t = useTranslations("Feedback");
   const locale = useLocale();
   const published =
@@ -59,10 +66,10 @@ export function CompanyReputationPanel({ reputation, className }: Props) {
   return (
     <section
       aria-label={t("company.title")}
-      className={[
-        "rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6",
-        className ?? "",
-      ].join(" ")}
+      className={cn(
+        "flex flex-col rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6",
+        className,
+      )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -88,51 +95,46 @@ export function CompanyReputationPanel({ reputation, className }: Props) {
           </div>
 
           {dimensions.length > 0 ? (
-            <>
-              <p className="mt-5 border-t border-border pt-4 text-xs font-medium tracking-[0.04em] text-muted-foreground uppercase">
-                {t("company.dimensionsTitle")}
-              </p>
-              <dl className="mt-2 grid gap-3 sm:grid-cols-3">
-                {dimensions.map((dimension) => {
-                  const value = dimension.value ?? 0;
-                  const formatted = new Intl.NumberFormat(
-                    locale === "pt" ? "pt-PT" : "en-GB",
-                    {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                    },
-                  ).format(value);
-                  const width = `${Math.min(100, Math.max(0, (value / 5) * 100))}%`;
+            <dl className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
+              {dimensions.map((dimension) => {
+                const value = dimension.value ?? 0;
+                const formatted = new Intl.NumberFormat(
+                  locale === "pt" ? "pt-PT" : "en-GB",
+                  {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  },
+                ).format(value);
+                const width = `${Math.min(100, Math.max(0, (value / 5) * 100))}%`;
 
-                  return (
-                    <div key={dimension.key} className="min-w-0">
-                      <dt className="text-xs font-medium tracking-[0.04em] text-muted-foreground uppercase">
-                        {dimension.label}
-                      </dt>
-                      <dd className="mt-1 flex items-center gap-2">
-                        <span className="text-sm font-semibold text-foreground tabular-nums">
-                          {formatted}
-                        </span>
+                return (
+                  <div key={dimension.key} className="min-w-0">
+                    <dt className="text-xs font-medium tracking-[0.04em] text-muted-foreground uppercase">
+                      {dimension.label}
+                    </dt>
+                    <dd className="mt-1 flex items-center gap-2">
+                      <span className="text-sm font-semibold text-foreground tabular-nums">
+                        {formatted}
+                      </span>
+                      <span
+                        role="progressbar"
+                        aria-label={dimension.label}
+                        aria-valuemin={0}
+                        aria-valuemax={5}
+                        aria-valuenow={value}
+                        aria-valuetext={formatted}
+                        className="h-1 flex-1 overflow-hidden rounded-sm bg-border"
+                      >
                         <span
-                          role="progressbar"
-                          aria-label={dimension.label}
-                          aria-valuemin={0}
-                          aria-valuemax={5}
-                          aria-valuenow={value}
-                          aria-valuetext={formatted}
-                          className="h-1 flex-1 overflow-hidden rounded-sm bg-border"
-                        >
-                          <span
-                            className="block h-full bg-primary"
-                            style={{ width }}
-                          />
-                        </span>
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </>
+                          className="block h-full bg-primary"
+                          style={{ width }}
+                        />
+                      </span>
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
           ) : null}
         </>
       ) : (
@@ -145,6 +147,10 @@ export function CompanyReputationPanel({ reputation, className }: Props) {
           </p>
         </div>
       )}
+
+      {action ? (
+        <div className="mt-auto border-t border-border pt-4">{action}</div>
+      ) : null}
     </section>
   );
 }

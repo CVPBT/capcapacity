@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ActivateCompany from "@/features/company/components/activate-company";
 import { ContractGate } from "@/features/contracts/components/contract-gate";
+import { CompanyReputationPanel } from "@/features/feedback/components/company-reputation";
 import { ListingReputation } from "@/features/listings/components/listing-reputation";
 import { Link } from "@/i18n/navigation";
 import { createCaller } from "@/server/api/caller";
@@ -81,11 +82,6 @@ async function DashboardContent({ params }: Props) {
   const activeOffers = offers.filter((offer) => offer.status === "ACTIVE");
   const activeNeeds = needs.filter((need) => need.status === "ACTIVE");
   const topMatches = matches.slice(0, 3);
-  const completedProfileFields =
-    Number(Boolean(profile.profile?.description)) +
-    Number(Boolean(profile.profile?.website)) +
-    Number(Boolean(profile.profile?.city));
-  const completeness = Math.round((completedProfileFields / 3) * 100);
   const roleLabels: Record<string, string> = {
     owner: teamT("roles.owner"),
     admin: teamT("roles.admin"),
@@ -101,10 +97,19 @@ async function DashboardContent({ params }: Props) {
           <h2 className="text-h1 text-balance">{profile.name}</h2>
         </div>
 
-        <Badge variant="outline">{roleLabel}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">{roleLabel}</Badge>
+          <Link
+            href="/company/profile"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Settings aria-hidden="true" className="size-3.5" />
+            {t("dashboard.editProfile")}
+          </Link>
+        </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-px overflow-hidden border-y border-border bg-border sm:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi
           icon={FileText}
           label={t("dashboard.kpiOffers")}
@@ -131,8 +136,8 @@ async function DashboardContent({ params }: Props) {
         />
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(15rem,0.85fr)] lg:gap-10">
-        <section className="flex min-w-0 flex-col gap-3">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,0.85fr)]">
+        <section className="order-2 flex min-w-0 flex-col gap-3 rounded-lg border border-border border-t-2 border-t-primary bg-surface p-5 shadow-xs lg:order-1">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
             <h2 className="text-h3">{t("dashboard.recentMatches")}</h2>
             <Link
@@ -195,71 +200,28 @@ async function DashboardContent({ params }: Props) {
           )}
         </section>
 
-        <section className="flex flex-col gap-4 border-t border-border pt-5 lg:border-t-0 lg:border-l lg:border-border lg:pl-8 lg:pt-0">
-          <h2 className="text-h3">{t("dashboard.profileTitle")}</h2>
-
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-sm text-muted-foreground">
-              {t("dashboard.completeness")}
-            </span>
-            <span className="font-heading text-2xl leading-none font-semibold tabular-nums">
-              {completeness}%
-            </span>
-          </div>
-
-          <div
-            role="progressbar"
-            aria-label={t("dashboard.completeness")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={completeness}
-            className="h-1.5 overflow-hidden rounded-sm bg-border"
-          >
-            <span
-              className="block h-full bg-primary"
-              style={{ width: `${completeness}%` }}
-            />
-          </div>
-
-          <Link
-            href="/company/profile"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <Settings aria-hidden="true" className="size-3.5" />
-            {t(
-              completeness < 100
-                ? "dashboard.completeProfile"
-                : "dashboard.editProfile",
-            )}
-          </Link>
-
-          <div className="mt-1 flex flex-col gap-2 border-t border-border pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm text-muted-foreground">
-                {t("dashboard.reputation")}
-              </span>
-              <ListingReputation
-                reputation={{
-                  average: reputation.averageOverall,
-                  count: reputation.count,
-                  published: reputation.published,
-                }}
-              />
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {reputation.published
-                ? t("dashboard.reputationPublished")
-                : t("dashboard.reputationPending")}
-            </p>
+        <CompanyReputationPanel
+          reputation={{
+            average: reputation.averageOverall,
+            count: reputation.count,
+            published: reputation.published,
+            dimensions: reputation.dimensions,
+          }}
+          className="order-1 h-full rounded-lg border-t-2 border-t-primary lg:order-2"
+          action={
             <Link
               href="/company/reputation"
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "w-full",
+              })}
             >
               {t("dashboard.reputationCta")}
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
-          </div>
-        </section>
+          }
+        />
       </div>
     </div>
   );
@@ -272,21 +234,24 @@ function DashboardSkeleton() {
         <div className="flex min-w-0 flex-col gap-2">
           <Skeleton className="h-10 w-64 max-w-full" />
         </div>
-        <Skeleton className="h-6 w-16 shrink-0" />
+        <div className="flex shrink-0 items-center gap-2">
+          <Skeleton className="h-6 w-16" />
+          <Skeleton className="h-8 w-24" />
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-px overflow-hidden border-y border-border bg-border sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {["a", "b", "c", "d"].map((key) => (
           <div
             key={key}
-            className="flex flex-col justify-between gap-5 bg-background p-4 sm:p-5"
+            className="flex flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-4 shadow-xs sm:p-5"
           >
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-9 w-12" />
           </div>
         ))}
       </div>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(15rem,0.85fr)] lg:gap-10">
-        <div className="flex flex-col gap-3">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,0.85fr)]">
+        <div className="order-2 flex flex-col gap-3 rounded-lg border border-border border-t-2 border-t-primary bg-surface p-5 shadow-xs lg:order-1">
           <div className="flex items-center justify-between gap-4 border-b border-border pb-3">
             <Skeleton className="h-6 w-56" />
             <Skeleton className="h-4 w-16" />
@@ -294,7 +259,7 @@ function DashboardSkeleton() {
           {["one", "two", "three"].map((key) => (
             <div
               key={key}
-              className="flex items-center justify-between gap-4 border-b border-border py-3"
+              className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-0"
             >
               <div className="flex min-w-0 flex-col gap-2">
                 <Skeleton className="h-4 w-64 max-w-full" />
@@ -304,11 +269,15 @@ function DashboardSkeleton() {
             </div>
           ))}
         </div>
-        <div className="flex flex-col gap-4 border-t border-border pt-5 lg:border-t-0 lg:border-l lg:border-border lg:pl-8 lg:pt-0">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-1.5 w-full" />
-          <Skeleton className="h-8 w-36" />
+        <div className="order-1 flex flex-col gap-4 rounded-lg border border-border border-t-2 border-t-primary bg-surface p-5 shadow-xs lg:order-2">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-5 w-20" />
+          </div>
+          <Skeleton className="h-10 w-24" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-8 w-full" />
         </div>
       </div>
     </div>
@@ -329,7 +298,7 @@ function Kpi({
   return (
     <Link
       href={href}
-      className="group flex min-w-0 flex-col justify-between gap-5 bg-background p-4 transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/35 sm:p-5"
+      className="group flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-4 shadow-xs transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-sm focus-visible:ring-[3px] focus-visible:ring-ring/35 focus-visible:outline-none sm:p-5"
     >
       <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground group-hover:text-foreground">
         <Icon aria-hidden="true" className="size-3.5 shrink-0" />

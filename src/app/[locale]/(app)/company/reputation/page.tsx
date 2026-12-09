@@ -79,10 +79,10 @@ async function ReputationContent({ params }: Props) {
         titleAs="h2"
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start">
-        <CompanyReputationPanel reputation={reputation} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <CompanyReputationPanel reputation={reputation} className="h-full" />
 
-        <section className="rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6">
+        <section className="flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-xs sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h2 className="text-h3">{t("distributionTitle")}</h2>
             <Badge variant="neutral">

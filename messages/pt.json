@@ -643,12 +643,6 @@
       "recentMatches": "Correspondências recentes",
       "viewAll": "Ver todas",
       "noMatches": "Ainda não há correspondências. Publique uma oferta ou necessidade para começar.",
-      "profileTitle": "Perfil da empresa",
-      "completeness": "Completude",
-      "completeProfile": "Completar perfil",
-      "reputation": "Reputação",
-      "reputationPublished": "A sua reputação pública já está visível no mercado e nas correspondências.",
-      "reputationPending": "A reputação só se torna pública a partir de 3 avaliações.",
       "reputationCta": "Ver avaliações"
     },
     "reputationPage": {
@@ -839,7 +833,6 @@
       "outOfFive": "de 5",
       "count": "{count, plural, =0 {Sem avaliações} one {# avaliação} other {# avaliações}}",
       "anonymousNote": "Avaliações anónimas e agregadas. Os comentários não são publicados.",
-      "dimensionsTitle": "Por dimensão",
       "dimensions": {
         "communication": "Comunicação",
         "quality": "Qualidade",
