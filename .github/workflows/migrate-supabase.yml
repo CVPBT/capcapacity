@@ -1,0 +1,61 @@
+name: Supabase migrations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prisma/migrations/**"
+      - "prisma/schema.prisma"
+      - "prisma.config.ts"
+      - ".github/workflows/migrate-supabase.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-migrations
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Aplicar migrações
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Aplicar migrações na Supabase
+        env:
+          DIRECT_URL: ${{ secrets.SUPABASE_DIRECT_URL }}
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "Secret SUPABASE_DIRECT_URL não configurado." >&2
+            exit 1
+          fi
+
+          case "$DIRECT_URL" in
+            *supabase*) ;;
+            *)
+              echo "DIRECT_URL não parece ser uma URL da Supabase." >&2
+              exit 1
+              ;;
+          esac
+
+          # O pooler da Supabase usa uma cadeia self-signed; a versão atual
+          # do pg-connection-string interpreta require como verify-full.
+          if [[ "$DIRECT_URL" == *"sslmode=require"* && "$DIRECT_URL" != *"uselibpqcompat"* ]]; then
+            export DIRECT_URL="${DIRECT_URL}&uselibpqcompat=true"
+          fi
+
+          pnpm db:deploy
