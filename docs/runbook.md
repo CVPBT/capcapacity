@@ -106,7 +106,7 @@ Notas:
 - Usar tags imutáveis (SHA). `latest` não serve para rollback.
 - `NEXT_PUBLIC_*` é inlined no build; uma imagem por ambiente se os valores diferirem.
 - **`NEXT_PUBLIC_APP_URL` tem de coincidir com o URL público** (e com `BETTER_AUTH_URL`). O Better Auth valida a `Origin` contra esse valor; uma imagem construída para outro domínio rejeita mutações autenticadas. Em caso de dúvida, reconstruir a imagem com o build-arg correto.
-- O build corre `pnpm db:generate` e `pnpm build` (que usa `next build --webpack` como workaround do bug de `next/font`).
+- O build corre `pnpm db:generate` e `pnpm build` (Turbopack). O Tailwind v4 depende do loader `@tailwindcss/turbopack`; não compilar com `--webpack`, que gera CSS sem utilitários.
 - A imagem `runner` não tem Prisma CLI; a `migrator` tem `prisma` + `prisma/` e corre `migrate deploy` no entrypoint. `RUN_MIGRATIONS=false` salta as migrações.
 - A imagem de runtime recusa `RUN_MIGRATIONS=true` com uma mensagem explícita — as migrações nunca são aplicadas implicitamente pela app.
 

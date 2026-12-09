@@ -91,6 +91,7 @@ Estas decisões não bloqueiam o Sprint 0, mas bloqueiam os sprints indicados. C
 - [x] Trocar `build` para `next build --webpack` e adicionar `build:turbo` para testar quando o Next corrigir.
 - [x] Documentar o workaround no README e neste plano.
 - [x] Confirmar que `pnpm dev` compila a fonte sem erro.
+- [x] Resolvido em 2026-12-09: com Next 16.4.6 o build com Turbopack passa; `build` voltou a `next build`.
 
 **Aceitação:** `pnpm build` termina com exit 0 numa máquina limpa.
 

@@ -34,8 +34,7 @@ Plataforma B2B que liga empresas com **capacidade disponível** (produção, arm
 pnpm install          # instalar dependências
 pnpm dev              # app de desenvolvimento (http://localhost:3000)
 pnpm dev:all          # app + site público (http://localhost:3000 + :3001)
-pnpm build            # build de produção (webpack; ver nota abaixo)
-pnpm build:turbo      # build com Turbopack (bloqueado por bug do next/font no Next 16.4.2)
+pnpm build            # build de produção (Turbopack)
 pnpm start            # servir o build
 pnpm clean            # limpar .next (necessário após mover/apagar páginas)
 pnpm typecheck        # verificação de tipos (tsc --noEmit)
@@ -47,7 +46,7 @@ pnpm test:e2e         # testes end-to-end (Playwright)
 pnpm verify           # lint + tipos + unitários + build
 ```
 
-> O `build` usa `next build --webpack` como workaround de um bug do Turbopack com `next/font/google` no Next 16.4.2. Remover quando o Next corrigir (ver [docs/16](./docs/16-plano-de-execucao.md)).
+> O `build` usa Turbopack. O Tailwind v4 está ligado pelo loader `@tailwindcss/turbopack` em `next.config.ts`; compilar com `--webpack` produz CSS sem utilitários (a página de login fica só com a imagem). O workaround antigo para o bug de `next/font/google` no Next 16.4.2 já não é necessário no 16.4.6.
 
 > `pnpm dev:all` assume o site público em `../capcapacity-site`. Se estiver noutro sítio, define `CAPCAPACITY_SITE_DIR=/caminho/para/capcapacity-site`.
 
