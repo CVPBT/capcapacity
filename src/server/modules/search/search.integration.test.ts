@@ -86,10 +86,11 @@ async function createOffer(input: {
   description?: string;
   status?: "DRAFT" | "ACTIVE" | "PAUSED" | "ARCHIVED";
   category?: string;
+  organizationId?: string;
 }) {
   const offer = await db.offer.create({
     data: {
-      organizationId,
+      organizationId: input.organizationId ?? organizationId,
       categoryId: input.category ?? categoryId,
       title: input.title,
       description: input.description,
@@ -273,6 +274,15 @@ beforeAll(async () => {
     key: "otherCategory",
     title: "Armazém frigorificado noutra categoria",
     category: otherCategoryId,
+  });
+
+  // A pesquisa autenticada exclui as publicações da própria organização.
+  // Esta oferta pertence à empresa B para que o teste de leitura autenticada
+  // (com a empresa A como viewer) tenha pelo menos um resultado.
+  await createOffer({
+    key: "otherOrgFrio",
+    title: "Câmara frigorífica de outra empresa",
+    organizationId: otherOrganizationId,
   });
 
   for (let index = 1; index <= 51; index += 1) {

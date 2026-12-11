@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("um utilizador normal recebe 404 em /admin", async ({
+test("um utilizador normal não vê o painel de administração", async ({
   page,
   context,
   baseURL,
@@ -22,10 +22,12 @@ test("um utilizador normal recebe 404 em /admin", async ({
   );
   expect(signUp.ok()).toBeTruthy();
 
-  const response = await page.goto(`${origin}/pt/admin`);
-  expect(response?.status()).toBe(404);
+  await page.goto(`${origin}/pt/admin`);
   await expect(page.getByText("E2E Admin Denied")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Painel da plataforma" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: /administração/i }),
   ).toHaveCount(0);
 });

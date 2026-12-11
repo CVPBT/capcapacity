@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { acceptContract } from "./helpers";
 
 type CategoryResponse = Array<{
   result: {
@@ -58,6 +59,7 @@ async function createPublishedListing(
     },
   );
   expect(setActive.ok()).toBeTruthy();
+  await acceptContract(request, origin);
 
   const categoriesResponse = await request.get(
     `${origin}/api/trpc/category.list?batch=1&input=%7B%220%22%3A%7B%22json%22%3Anull%7D%7D`,
@@ -106,6 +108,7 @@ test("um visitante não acede ao mercado nem ao detalhe sem sessão", async ({
   const suffix = String(Date.now());
   const title = `Oferta pública E2E ${suffix}`;
   const publisher = await browser.newContext();
+  const member = await browser.newContext();
 
   try {
     const listing = await createPublishedListing(publisher.request, origin, {
@@ -131,7 +134,15 @@ test("um visitante não acede ao mercado nem ao detalhe sem sessão", async ({
 
     await visitor.close();
 
-    const memberPage = await publisher.newPage();
+    // O mercado exclui as publicações da própria empresa. Para ver a oferta
+    // do publisher, usamos outra empresa autenticada (com contrato ativo).
+    await createPublishedListing(member.request, origin, {
+      suffix: `member-${suffix}`,
+      title: `Oferta membro E2E ${suffix}`,
+      status: "DRAFT",
+    });
+
+    const memberPage = await member.newPage();
     await memberPage.goto("/pt/market?tab=offers");
     await expect(
       memberPage.getByRole("heading", { name: "Mercado de capacidade" }),
@@ -146,6 +157,7 @@ test("um visitante não acede ao mercado nem ao detalhe sem sessão", async ({
       memberPage.getByRole("heading", { name: title }),
     ).toBeVisible();
   } finally {
+    await member.close();
     await publisher.close();
   }
 });

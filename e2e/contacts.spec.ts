@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { acceptContract } from "./helpers";
 
 type TrpcEnvelope = Array<{
   result?: { data?: { json?: unknown } };
@@ -65,6 +66,18 @@ async function signUpAndCreateOrganization(
     },
   );
   expect(organization.ok()).toBeTruthy();
+  const org = (await organization.json()) as { id: string };
+
+  const setActive = await request.post(
+    `${origin}/api/auth/organization/set-active`,
+    {
+      headers: { Origin: origin },
+      data: { organizationId: org.id },
+    },
+  );
+  expect(setActive.ok()).toBeTruthy();
+
+  await acceptContract(request, origin);
 }
 
 type MatchPayload = {
@@ -77,7 +90,7 @@ type MatchPayload = {
   } | null;
 };
 
-test("os contactos das correspondências são partilhados diretamente", async ({
+test("os contactos não são expostos nas correspondências", async ({
   browser,
   baseURL,
 }) => {
@@ -194,13 +207,14 @@ test("os contactos das correspondências são partilhados diretamente", async ({
       (item) => item.offerId === offer.id && item.needId === need.id,
     );
     expect(pairA).toBeDefined();
-    expect(pairA?.contact).toEqual({
-      name: "Ana Contacto",
-      email: "ana-contacto@example.com",
-      phone: "912345678",
-    });
+    expect(pairA?.contact ?? null).toBeNull();
 
-    // O contacto é partilhado nos dois sentidos do par.
+    const payloadA = JSON.stringify(matchesA);
+    expect(payloadA).not.toContain("ana-contacto@example.com");
+    expect(payloadA).not.toContain("bruno-oferta@example.com");
+
+    // O contacto não é partilhado nas correspondências; só é revelado
+    // depois de uma introdução aceite por ambas as empresas.
     const matchB = await query(contextB.request, origin, "match.list", {
       scope: "all",
     });
@@ -208,11 +222,11 @@ test("os contactos das correspondências são partilhados diretamente", async ({
     const pairB = matchesB.find(
       (item) => item.offerId === offer.id && item.needId === need.id,
     );
-    expect(pairB?.contact).toEqual({
-      name: "Bruno Oferta",
-      email: "bruno-oferta@example.com",
-      phone: "912345670",
-    });
+    expect(pairB?.contact ?? null).toBeNull();
+
+    const payloadB = JSON.stringify(matchesB);
+    expect(payloadB).not.toContain("ana-contacto@example.com");
+    expect(payloadB).not.toContain("bruno-oferta@example.com");
 
     // Uma empresa sem publicações no par não recebe os contactos.
     const matchC = await query(contextC.request, origin, "match.list", {
