@@ -1,5 +1,6 @@
-// Interruptor temporário do produto: com `false`, o registo inicia sessão
-// imediatamente e não são enviados emails de confirmação — mesmo em produção.
-// Para reativar, voltar a `true`; o comportamento passa novamente a depender
-// de `REQUIRE_EMAIL_VERIFICATION` / `NODE_ENV` (`isEmailVerificationRequired`).
-export const EMAIL_VERIFICATION_ENABLED = false;
+// Interruptor global da verificação de email. Com `true`, o comportamento
+// depende de `REQUIRE_EMAIL_VERIFICATION` / `NODE_ENV`
+// (`isEmailVerificationRequired`). Com `false`, funciona como bypass
+// temporário: o registo inicia sessão imediatamente e não sai email de
+// confirmação, mesmo em produção.
+export const EMAIL_VERIFICATION_ENABLED = true;
