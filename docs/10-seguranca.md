@@ -186,7 +186,7 @@ O mercado, os detalhes de publicações e os perfis de empresa exigem sessão. A
 - Segredos **distintos** por ambiente.
 - Apenas variáveis `NEXT_PUBLIC_*` chegam ao cliente — e nunca para segredos.
 - Em produção, `requireServerEnv()` corre no arranque (`src/instrumentation.ts`) e falha cedo se faltar `DATABASE_URL`, `BETTER_AUTH_SECRET` ou `BETTER_AUTH_URL`.
-- A imagem de produção (`output: "standalone"`) não inclui `.env`, segredos nem `node_modules` de desenvolvimento. As migrações correm numa imagem `migrator` separada (`prisma migrate deploy`, nunca `db push`). Procedimento completo em [runbook](./runbook.md).
+- A app de produção corre na **Vercel** a partir da branch `main`; as variáveis e os segredos vivem no projeto da Vercel, não na imagem nem no repositório. As migrações correm com `prisma migrate deploy` (`pnpm db:deploy`, nunca `db push`). Procedimento completo em [runbook](./runbook.md).
 
 ### 10.1 Cabeçalhos de segurança e CSP
 

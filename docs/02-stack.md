@@ -30,7 +30,8 @@ A stack é **TypeScript full-stack numa única aplicação Next.js**: o App Rout
 | Testes | **Vitest + Testing Library + Playwright** | Unitário, componentes e E2E |
 | Qualidade | **Biome, `tsc --noEmit`** | Lint, formatação e segurança de tipos |
 | Gestor de pacotes | **pnpm** | Instalação e scripts reprodutíveis |
-| Ambiente | **Docker + Docker Compose** | Reprodutibilidade local |
+| Ambiente local | **Docker Compose** | PostgreSQL 18 + MailDev |
+| Alojamento | **Vercel** | Build, preview deployments e produção |
 | Versionamento | **Git** | Controlo de versões |
 
 ---
@@ -183,32 +184,41 @@ Versionadas em `prisma/migrations/`. Na v7, `migrate dev` **não** corre `genera
 
 ---
 
-## 7. Infraestrutura e Docker
+## 7. Infraestrutura e ambiente
 
 | Ferramenta | Uso |
 |---|---|
-| **Docker** | PostgreSQL local de desenvolvimento (via Compose) |
-| **Docker Compose** | Serviço `db` (PostgreSQL 18) |
-| **Git** | Controlo de versões |
+| **Vercel** | Build, preview deployments e produção da app |
+| **Docker Compose** | PostgreSQL 18 + MailDev no desenvolvimento local |
+| **Supabase/PostgreSQL** | Base de dados gerida em produção |
+| **Git + GitHub Actions** | Controlo de versões, CI e migrações |
 
 ### 7.1 Desenvolvimento
 
-O Compose serve **apenas a base de dados**; a app corre no host:
+O Compose serve **apenas a base de dados e o MailDev**; a app corre no host:
 
 ```bash
-docker compose up -d     # só o PostgreSQL 18
+docker compose up -d     # PostgreSQL 18
 pnpm dev                 # app no host, com hot reload
 ```
 
-**Porquê:** evita reconstruir uma imagem a cada alteração e o problema da "imagem velha" (o contentor continuar a servir código antigo). O `docker-compose.yml` define um único serviço:
+**Porquê:** evita reconstruir uma imagem a cada alteração e mantém o ciclo de
+desenvolvimento rápido. O `docker-compose.yml` define:
 
-- `db` — PostgreSQL 18 com `healthcheck` e volume persistente (host na porta 5433).
+- `db` — PostgreSQL 18 com `healthcheck` e volume persistente (host na porta 5433);
+- `maildev` — SMTP/UI local, opcional (perfil `mail`).
 
-### 7.2 Imagem de produção (adiada)
+### 7.2 Deploy
 
-Não existe `Dockerfile` enquanto a plataforma de alojamento não estiver decidida ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento)). Quando for preciso (self-hosting com contentores), será criado um `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root e `prisma migrate deploy` num passo de *release* ([D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app)).
+A produção corre na **Vercel**, a partir da branch `main`; cada PR gera um
+preview deployment. As migrações são aplicadas com `prisma migrate deploy`
+(`pnpm db:deploy`), nunca `db push`. O workflow
+[`Supabase migrations`](../.github/workflows/migrate-supabase.yml) aplica
+migrações pendentes em `main`.
 
-**Deliberadamente fora:** Kubernetes, `Redis`, microserviços, *service mesh*, filas distribuídas. Serão reconsiderados apenas com necessidade real (ver [11 §6 — O que não fazer agora](./11-planeamento.md#6-o-que-não-fazer-agora)).
+**Deliberadamente fora:** Kubernetes, contentores da app em produção, `Redis`,
+microserviços, *service mesh* e filas distribuídas. Serão reconsiderados apenas
+com necessidade real (ver [11 §6 — O que não fazer agora](./11-planeamento.md#6-o-que-não-fazer-agora)).
 
 ---
 
@@ -240,11 +250,11 @@ Não existe `Dockerfile` enquanto a plataforma de alojamento não estiver decidi
 | React | 19+ |
 | TypeScript | 5.x |
 | PostgreSQL | 18+ |
-| Prisma | 6+ |
+| Prisma | 7+ |
 | Better Auth | 1.x |
-| next-intl | 3+ |
-| pnpm | 9+ |
-| Docker | 24+ |
+| next-intl | 4+ |
+| pnpm | 12+ |
+| Docker | 24+ (apenas desenvolvimento local) |
 
 > Fixar versões exatas no início da implementação (`package.json`, `docker-compose.yml`, `.nvmrc`).
 

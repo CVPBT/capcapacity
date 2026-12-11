@@ -4,6 +4,8 @@
 >
 > **Data de referência:** 2026-11-22. **Estado:** Sprints 0–5 concluídos; **Sprint 6 (UX/dados) em [documento 19](./19-melhorias-ux-dados.md)**.
 > **Regra de ouro:** este documento manda sobre a ordem de trabalho; os documentos 05–17 continuam a mandar sobre o desenho.
+>
+> **Atualização (2026-12-11):** o deploy passou a ser na Vercel; a imagem Docker e o job de CI `docker` foram removidos. As referências a Docker neste documento são históricas.
 
 ---
 

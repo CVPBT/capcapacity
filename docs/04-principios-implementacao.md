@@ -194,11 +194,12 @@ Antes de integrar qualquer alteração, confirmar:
 - O atributo `lang` do `<html>` reflete o locale.
 - Conteúdo gerado por utilizadores não é traduzido automaticamente.
 
-### 15.2 Docker
+### 15.2 Ambiente local e deploy
 
-- Em desenvolvimento, o Compose serve **apenas o PostgreSQL** (`db`); a app corre no host.
-- Não existe `Dockerfile` enquanto o alojamento não estiver decidido ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento)).
-- Quando existir, a imagem será multi-stage (`output: "standalone"`), não-root, com `prisma migrate deploy` num passo de *release*.
+- Em desenvolvimento, o Compose serve **apenas o PostgreSQL e o MailDev**; a app corre no host.
+- A produção corre na **Vercel** a partir da branch `main`; cada PR gera um preview deployment.
+- O `output: "standalone"` serve o `pnpm start` local, não uma imagem de contentor.
+- As migrações correm com `prisma migrate deploy` (`pnpm db:deploy`), nunca `db push`.
 
 ---
 

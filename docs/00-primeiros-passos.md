@@ -145,10 +145,10 @@ pnpm start            # http://localhost:3000
 ```
 
 O `pnpm start` (via `scripts/start-local.mjs`) carrega o `.env`, copia `public/`
-e `.next/static/` para dentro de `.next/standalone` (como a imagem Docker) e
-arranca o servidor. O `pnpm local:up` arranca também o MailDev e envia os
-emails por SMTP para <http://localhost:1080>; sem MailDev, os emails são
-impressos no terminal. Variáveis úteis:
+e `.next/static/` para dentro de `.next/standalone` (como o build standalone de
+produção) e arranca o servidor. O `pnpm local:up` arranca também o MailDev e
+envia os emails por SMTP para <http://localhost:1080>; sem MailDev, os emails
+são impressos no terminal. Variáveis úteis:
 
 ```bash
 PORT=3100 pnpm start          # outra porta (alinha BETTER_AUTH_URL no .env)

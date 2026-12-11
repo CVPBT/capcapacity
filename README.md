@@ -27,7 +27,7 @@ O MVP autenticado está implementado e publicado em `https://app.capcapacity.tec
 - mercado, pesquisa lexical e matching com pontuação e explicação;
 - contactos protegidos e negócios geridos (introduções, termos, comissão e feedback);
 - administração da plataforma, páginas legais, emails transacionais e health checks;
-- imagem Docker de produção, migrações controladas e runbook de operação.
+- deploy contínuo na Vercel, migrações controladas e runbook de operação.
 
 A pesquisa lexical está em produção. A pesquisa híbrida (lexical + vetorial) foi validada tecnicamente na Fase 1, mas a relevância ainda está em avaliação no *golden set* — a decisão e os critérios estão no [ADR 0001](./docs/adr/0001-vector-search.md). O estado detalhado vive em [docs/18](./docs/18-execucao-paralela.md) e [docs/19](./docs/19-melhorias-ux-dados.md).
 
@@ -44,7 +44,7 @@ A pesquisa lexical está em produção. A pesquisa híbrida (lexical + vetorial)
 | Email | Resend ou SMTP (MailDev em desenvolvimento) |
 | Pesquisa | Full-text search em PostgreSQL; embeddings opcionais via Cloudflare Workers AI |
 | Qualidade | Biome, Vitest, Playwright, GitHub Actions |
-| Infra | Docker multi-stage, Vercel, Supabase/PostgreSQL |
+| Infra | Vercel, Supabase/PostgreSQL, Docker Compose para desenvolvimento local |
 
 ## Começar por aqui
 
@@ -214,29 +214,23 @@ O índice completo, com todos os documentos e ADRs, está em [`docs/README.md`](
 
 ## Produção
 
-A app tem uma imagem multi-stage ([`Dockerfile`](./Dockerfile)) com
-`output: "standalone"`, utilizador non-root, `HEALTHCHECK` e sem segredos nem
-devDependencies. As migrações correm numa imagem `migrator` separada com
-`prisma migrate deploy` — **nunca** `db push`.
+O deploy é feito na **Vercel** a partir da branch `main`. A base de dados é um
+PostgreSQL gerido (Supabase no ambiente atual). Cada pull request gera um
+*preview deployment*; o merge em `main` promove para produção.
 
-```bash
-docker build --target runner \
-  --build-arg NEXT_PUBLIC_APP_URL=https://app.capcapacity.tech \
-  --build-arg NEXT_PUBLIC_SITE_URL=https://www.capcapacity.tech \
-  -t capcapacity:local .
-
-docker build --target migrator -t capcapacity:local-migrator .
-
-ENV_FILE=.env.production scripts/deploy.sh capcapacity:local capcapacity:local-migrator
-```
-
+- **Build:** `pnpm build` (Next.js 16 + Turbopack). As variáveis `NEXT_PUBLIC_*` são inlined no build — alterá-las exige novo deploy.
+- **Variáveis:** configuradas no projeto Vercel (`DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` e credenciais de email). Ver [`.env.example`](./.env.example) e o [runbook](./docs/runbook.md).
+- **Migrações:** `pnpm db:deploy` (`prisma migrate deploy`) — **nunca** `db push`. O workflow [`Supabase migrations`](./.github/workflows/migrate-supabase.yml) aplica migrações pendentes em `main`; também pode ser corrido manualmente.
+- **Rollback:** Vercel → *Deployments* → *Instant Rollback* para a versão anterior. Se a migração for incompatível, restaurar a base de dados a partir de backup/PITR (ver runbook).
 - **Health:** `/api/health/live` (processo), `/api/health/ready` (BD) e `/api/health` (contrato completo).
 - **Observabilidade:** logs JSON com `requestId` e redação de PII; error tracking opcional via `SENTRY_DSN`.
 - **Segurança:** CSP conservadora, HSTS em produção, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy` e `Permissions-Policy`; `x-powered-by` desativado.
-- **Rate limiting:** em memória, 60/min por utilizador; assume **uma instância** — antes de escalar horizontalmente, migrar para PostgreSQL/Redis ([D25](./docs/12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting)).
+- **Rate limiting:** em memória, 60/min por utilizador. Na Vercel podem existir várias instâncias, pelo que o limite é por instância — antes de confiar nele, migrar para PostgreSQL/Redis ou usar o WAF da plataforma ([D25](./docs/12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting)).
 
 O procedimento completo — incluindo backups, restauro, staging e rollback — está
-no [runbook de produção](./docs/runbook.md).
+no [runbook de produção](./docs/runbook.md). O `docker-compose.yml` é apenas
+para desenvolvimento local (PostgreSQL + MailDev); não é usado em produção.
+
 
 ## Segurança
 

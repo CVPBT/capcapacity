@@ -276,6 +276,8 @@ Ficheiro: `src/features/listings/format.ts`.
 
 **Objetivo:** Fase 7 do planeamento.
 
+> **Atualização (2026-12-11):** o deploy passou a ser integralmente na Vercel; a imagem Docker, o `migrator` e o `scripts/deploy.sh` foram removidos. As referências a Docker abaixo são históricas.
+
 ### Build e deploy
 
 - [x] `Dockerfile` multi-stage com `output: "standalone"`, utilizador não-root e healthcheck.

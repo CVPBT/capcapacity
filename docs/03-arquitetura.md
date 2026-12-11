@@ -91,7 +91,7 @@ project/
 │   ├── pt.json                     # traduções (pt-PT)
 │   └── en.json                     # traduções (inglês)
 ├── public/
-├── docker-compose.yml              # apenas o serviço `db` (PostgreSQL)
+├── docker-compose.yml              # PostgreSQL 18 + MailDev (desenvolvimento local)
 ├── next.config.ts
 ├── package.json
 ├── tsconfig.json

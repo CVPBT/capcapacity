@@ -263,8 +263,8 @@ Garantir que os documentos de `docs/`:
 |---|---|
 | Docker | Removidos `Dockerfile` e `.dockerignore`; `docker-compose.yml` só com `db` |
 | Next.js | Removido `output: "standalone"` do `next.config.ts` |
-| Decisões | [D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app) reformulada como adiada |
-| Docs | [02 §7](./02-stack.md#7-infraestrutura-e-docker), [03](./03-arquitetura.md), [04 §15.2](./04-principios-implementacao.md#152-docker), [11](./11-planeamento.md) e README |
+| Decisões | [D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app--removida) reformulada como removida |
+| Docs | [02 §7](./02-stack.md#7-infraestrutura-e-ambiente), [03](./03-arquitetura.md), [04 §15.2](./04-principios-implementacao.md#152-ambiente-local-e-deploy), [11](./11-planeamento.md) e README |
 
 ### 10.2 Problemas encontrados e resolvidos
 
