@@ -1,179 +1,275 @@
-# CapCapacity — Plataforma B2B de Partilha de Capacidade
+# CapCapacity
 
-Plataforma B2B que liga empresas com **capacidade disponível** (produção, armazenamento, equipamentos, etc.) a empresas que **precisam dessa capacidade**.
+**Plataforma B2B que liga empresas com capacidade disponível a empresas que precisam dessa capacidade.**
 
-> Este repositório é a **app autenticada** (`app.capcapacity.tech`). O site público — landing, ajuda e páginas legais — vive no projeto separado `capcapacity-site` (`capcapacity.com`).
+[![CI](https://github.com/CVPBT/capcapacity/actions/workflows/ci.yml/badge.svg)](https://github.com/CVPBT/capcapacity/actions/workflows/ci.yml)
+[![Licença: proprietária](https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-red)](./LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)](https://www.typescriptlang.org)
+[![pnpm](https://img.shields.io/badge/pnpm-12-F69220)](https://pnpm.io)
 
-> **Estado atual: Sprints 0–6 concluídos; pesquisa lexical em produção e vector search em avaliação.** Autenticação, empresas/equipas, ofertas, necessidades, matching, mercado reservado a utilizadores autenticados, contactos protegidos, email transacional, administração/legal, preparação para produção e a revisão de UX/dados (mercado vs. correspondências, publicação e filtros server-side) estão implementados. A pesquisa híbrida (Fase 1 local) está tecnicamente validada, mas a relevância aguarda julgamentos no *golden set*; a decisão está registada no [ADR 0001](./docs/adr/0001-vector-search.md). Execução e gates em [docs/18](./docs/18-execucao-paralela.md), [docs/19](./docs/19-melhorias-ux-dados.md) e [docs/16](./docs/16-plano-de-execucao.md). O desenho está consolidado em [`docs/`](./docs/README.md).
+[App](https://app.capcapacity.tech) · [Site](https://www.capcapacity.tech) · [Documentação](./docs/README.md) · [Contribuir](./CONTRIBUTING.md) · [Segurança](./SECURITY.md)
+
+> Este repositório contém a **app autenticada** (`app.capcapacity.tech`). O site público — landing, ajuda e páginas legais — vive no projeto separado `capcapacity-site` (`www.capcapacity.tech`).
+
+## O que é
+
+A CapCapacity é um mercado B2B de capacidade produtiva. Uma empresa publica a capacidade que tem disponível — produção, armazenagem, equipamento ou serviços — e outra publica a capacidade de que precisa. A plataforma encontra correspondências, explica a pontuação e só revela os contactos depois de ambas as partes aceitarem os termos.
+
+**Para quem:** PMEs industriais, oficinas, armazenistas e prestadores de serviços que têm capacidade subutilizada ou precisam de capacidade pontual.
+
+## Estado atual
+
+O MVP autenticado está implementado e publicado em `https://app.capcapacity.tech`. Inclui:
+
+- contas, empresas/equipas, papéis, convites e verificação de email;
+- ofertas e necessidades com atributos configuráveis por categoria;
+- mercado, pesquisa lexical e matching com pontuação e explicação;
+- contactos protegidos e negócios geridos (introduções, termos, comissão e feedback);
+- administração da plataforma, páginas legais, emails transacionais e health checks;
+- imagem Docker de produção, migrações controladas e runbook de operação.
+
+A pesquisa lexical está em produção. A pesquisa híbrida (lexical + vetorial) foi validada tecnicamente na Fase 1, mas a relevância ainda está em avaliação no *golden set* — a decisão e os critérios estão no [ADR 0001](./docs/adr/0001-vector-search.md). O estado detalhado vive em [docs/18](./docs/18-execucao-paralela.md) e [docs/19](./docs/19-melhorias-ux-dados.md).
 
 ## Stack
 
-**Next.js (App Router) + TypeScript · React Server/Client Components · tRPC · Prisma · Better Auth · PostgreSQL 18 · Tailwind CSS + shadcn/ui · next-intl · Biome · pnpm · Docker**
+| Camada | Tecnologia |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript strict |
+| API | tRPC 11, Zod, superjson |
+| Autenticação | Better Auth (sessões, organizações, convites, verificação de email) |
+| Dados | PostgreSQL 18 + pgvector, Prisma 7 com driver adapter |
+| UI | Tailwind CSS 4, shadcn/ui, Base UI, lucide-react |
+| i18n | next-intl (`pt` e `en`, por URL) |
+| Email | Resend ou SMTP (MailDev em desenvolvimento) |
+| Pesquisa | Full-text search em PostgreSQL; embeddings opcionais via Cloudflare Workers AI |
+| Qualidade | Biome, Vitest, Playwright, GitHub Actions |
+| Infra | Docker multi-stage, Vercel, Supabase/PostgreSQL |
 
 ## Começar por aqui
 
 1. [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md) — pôr a app a correr na tua máquina.
 2. [`docs/README.md`](./docs/README.md) — índice e ordem de leitura.
 3. [`docs/01-visao-geral.md`](./docs/01-visao-geral.md) — problema, âmbito e glossário.
-4. [`docs/11-planeamento.md`](./docs/11-planeamento.md) — fases e primeiro objetivo concreto.
-5. [`docs/16-plano-de-execucao.md`](./docs/16-plano-de-execucao.md) — plano de trabalho por sprint, com prioridades e critérios de aceitação.
+4. [`docs/03-arquitetura.md`](./docs/03-arquitetura.md) — arquitetura e fronteiras dos módulos.
+5. [`docs/runbook.md`](./docs/runbook.md) — deploy, rollback, backups e observabilidade.
 
 ## Desenvolvimento
 
-> **Primeira vez no projeto?** Segue o guia passo a passo em [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
-
 ### Requisitos
 
-- Node.js 20+ (LTS recomendado — ver `.nvmrc`)
-- pnpm 9+
-- Docker + Docker Compose
+- Node.js 20+ (recomendado 24 — ver [`.nvmrc`](./.nvmrc));
+- pnpm 9+ (o projeto fixa a versão em `packageManager`);
+- Docker + Docker Compose.
 
-### Comandos
+### Setup rápido
 
 ```bash
-pnpm install          # instalar dependências
-pnpm dev              # app de desenvolvimento (http://localhost:3000)
-pnpm dev:all          # app + site público (http://localhost:3000 + :3001)
-pnpm local:up         # BD Docker + MailDev + migrações + seed + build + start
-pnpm build            # build de produção (Turbopack)
-pnpm start            # servir o build standalone (carrega o .env)
-pnpm clean            # limpar .next (necessário após mover/apagar páginas)
-pnpm typecheck        # verificação de tipos (tsc --noEmit)
-pnpm lint             # Biome (lint + formatação, sem escrever)
-pnpm format           # Biome (formatação, escreve)
-pnpm test             # testes unitários (Vitest, sem base de dados)
-pnpm test:integration # testes de integração (Vitest + PostgreSQL)
-pnpm test:e2e         # testes end-to-end (Playwright)
-pnpm verify           # lint + tipos + unitários + build
+corepack enable
+pnpm install
+cp .env.example .env
+
+# Gera o segredo de autenticação e cola-o em BETTER_AUTH_SECRET
+openssl rand -base64 32
 ```
 
-> O `build` usa Turbopack. O Tailwind v4 está ligado pelo loader `@tailwindcss/turbopack` em `next.config.ts`; compilar com `--webpack` produz CSS sem utilitários (a página de login fica só com a imagem). O workaround antigo para o bug de `next/font/google` no Next 16.4.2 já não é necessário no 16.4.6.
-
-> `pnpm dev:all` assume o site público em `../capcapacity-site`. Se estiver noutro sítio, define `CAPCAPACITY_SITE_DIR=/caminho/para/capcapacity-site`.
-
-### Base de dados
-
-A app funciona com **qualquer PostgreSQL**: local (Docker), um Postgres direto ou **Supabase**. A escolha é feita pelas variáveis `DATABASE_URL` (app, com pooling) e `DIRECT_URL` (CLI Prisma, ligação direta para migrações). Ver os três perfis em [`.env.example`](./.env.example).
+Depois, com o PostgreSQL local:
 
 ```bash
-cp .env.example .env      # escolhe o perfil (A local / B direto / C Supabase)
-pnpm db:generate          # gera o cliente Prisma em src/generated/prisma
-pnpm db:migrate           # cria/aplica migrações (dev)
-pnpm db:deploy            # aplica migrações (produção/Supabase)
-pnpm db:push              # aplica o schema sem migração (protótipo)
-pnpm db:seed              # catálogo inicial (categorias + atributos)
-pnpm db:seed:mockups      # dados de demonstração (limpa dados de domínio — só em local/demo)
-pnpm db:seed:reputation   # avaliações sintéticas para ver a reputação no market/matching (só em local)
-pnpm db:studio            # explorar dados
-```
-
-O `/api/health` verifica também a ligação à base de dados (200 se OK, 503 se falhar). `/api/health/live` testa apenas o processo e `/api/health/ready` é o readiness com BD; ver [runbook](./docs/runbook.md#81-health-endpoints).
-
-#### Como apontar para Supabase
-
-1. Cria um projeto em [supabase.com](https://supabase.com) e abre **Settings → Database → Connection string**.
-2. Copia as duas ligações:
-   - **Transaction pooler** (porta `6543`) → `DATABASE_URL` (usada pela app).
-   - **Direct connection** (porta `5432`) → `DIRECT_URL` (usada pelas migrações).
-3. Põe as duas no `.env` com `?sslmode=require` no fim.
-4. Aplica as migrações e o seed (usa `deploy`, não `migrate dev`, que precisa de uma *shadow database*):
-
-```bash
-pnpm db:deploy
-pnpm db:seed      # opcional
+docker compose up -d db
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
 pnpm dev
 ```
 
-> No Prisma 7 (driver adapter) **não** é preciso `?pgbouncer=true`. Se vires erros de *prepared statements*, usa o **Session pooler** (porta 5432) também na `DATABASE_URL`.
+A app fica em <http://localhost:3000>. Para carregar o cenário de demonstração
+(24 empresas, mercado preenchido e matching), corre `pnpm db:seed:mockups` —
+**atenção:** este comando limpa os dados de domínio.
 
-> Os modelos de domínio são adicionados na Fase 2; nesta fase a configuração serve para testar a ligação a Supabase ou a um Postgres direto.
-
-### Rotas
-
-- `/pt` e `/en` — páginas (i18n **por URL**, ambos os locales com prefixo).
-- `/` — redireciona para o locale do utilizador (fallback `pt`).
-- `/api/health` — health check completo (processo + BD).
-- `/api/health/live` — liveness (só processo).
-- `/api/health/ready` — readiness (processo + BD).
-
-### Docker
-
-Em desenvolvimento usamos **por omissão apenas o PostgreSQL** em Docker; a app corre no host com `pnpm dev` (hot reload, sem rebuild). O MailDev é opcional:
+### Um comando
 
 ```bash
-docker compose up -d        # arranca o PostgreSQL 18
-pnpm db:generate            # gera o cliente Prisma
-pnpm dev                    # app no host (http://localhost:3000)
-
-# Opcional: verificação/reset/convites numa caixa local
-docker compose --profile mail up -d
-# UI: http://localhost:1080 · SMTP: localhost:1025
-```
-
-Para usar o MailDev com o `pnpm dev`, define `EMAIL_PROVIDER=smtp`, `EMAIL_SMTP_HOST=localhost`, `EMAIL_SMTP_PORT=1025` no `.env` e, se quiseres testar o bloqueio de login, `REQUIRE_EMAIL_VERIFICATION=true`. Ver [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
-
-### Build de produção local
-
-O build usa `output: "standalone"`, por isso `next start` não serve. Usa o wrapper (que carrega o `.env` e copia `public/` + `.next/static/` para dentro do standalone):
-
-```bash
-pnpm build
-pnpm start          # http://localhost:3000
-
-# Ou tudo de uma vez: PostgreSQL + MailDev + migrações + seed + build + start
 pnpm local:up
 ```
 
-O `pnpm local:up` arranca o MailDev e configura-o por omissão (`EMAIL_PROVIDER=smtp` em `localhost:1025`); os emails aparecem em <http://localhost:1080>. Sem MailDev, o `pnpm start` imprime os emails no terminal. `PORT=3100` e `SKIP_BUILD=1` são suportados.
+Arranca PostgreSQL + MailDev, aplica migrações, faz seed, compila e serve o build
+standalone. Os emails ficam em <http://localhost:1080>. Para parar, `Ctrl+C`.
+
+> `pnpm dev:all` também arranca o site público, assumindo que ele está em
+> `../capcapacity-site`. Define `CAPCAPACITY_SITE_DIR` se estiver noutro sítio.
+
+### Scripts
+
+| Comando | O que faz |
+|---|---|
+| `pnpm dev` | Servidor de desenvolvimento em `localhost:3000` |
+| `pnpm dev:all` | App + site público em `:3000` e `:3001` |
+| `pnpm local:up` | PostgreSQL + MailDev + migrações + seed + build + start |
+| `pnpm build` | Build de produção (Turbopack + standalone) |
+| `pnpm start` | Serve o build standalone (carrega o `.env`) |
+| `pnpm verify` | Lint + tipos + testes unitários + build |
+| `pnpm lint` / `pnpm format` | Biome (verificação / formatação) |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm test` | Testes unitários (Vitest, sem base de dados) |
+| `pnpm test:integration` | Testes de integração (PostgreSQL) |
+| `pnpm test:e2e` | Testes end-to-end (Playwright) |
+| `pnpm db:generate` | Gera o cliente Prisma em `src/generated/prisma` |
+| `pnpm db:migrate` | Cria/aplica migrações em desenvolvimento |
+| `pnpm db:deploy` | Aplica migrações em produção (`prisma migrate deploy`) |
+| `pnpm db:seed` | Catálogo inicial (categorias + atributos) |
+| `pnpm db:seed:mockups` | Dados de demonstração (limpa dados de domínio) |
+| `pnpm db:seed:reputation` | Avaliações sintéticas para ver a reputação |
+| `pnpm demo:reset` / `pnpm demo:verify` | Recria e valida o cenário de demonstração |
+| `pnpm licenses:generate` | Regenera `THIRD_PARTY_NOTICES.md` |
+
+### Base de dados
+
+A app funciona com **qualquer PostgreSQL**: local (Docker), um Postgres direto
+ou **Supabase**. A escolha é feita por `DATABASE_URL` (app, com pooling) e
+`DIRECT_URL` (CLI Prisma, ligação direta para migrações). Os três perfis estão
+documentados no [`.env.example`](./.env.example).
+
+```bash
+pnpm db:generate
+pnpm db:migrate      # desenvolvimento
+pnpm db:deploy       # produção/Supabase
+pnpm db:studio       # explorar dados
+```
+
+No Supabase, usa a **Transaction pooler** (porta 6543) em `DATABASE_URL` e a
+**Direct connection** (porta 5432) em `DIRECT_URL`, ambas com
+`?sslmode=require`. Detalhe em [`docs/00-primeiros-passos.md`](./docs/00-primeiros-passos.md).
+
+### Rotas principais
+
+| Rota | Descrição |
+|---|---|
+| `/pt`, `/en` | Aplicação (i18n por URL) |
+| `/market` | Mercado de ofertas e necessidades |
+| `/matches` | Correspondências da empresa |
+| `/company/*` | Publicações, equipa, conta e negócios |
+| `/admin/*` | Administração da plataforma (allowlist) |
+| `/api/trpc/*` | API tRPC |
+| `/api/auth/*` | Better Auth |
+| `/api/health`, `/api/health/live`, `/api/health/ready` | Health checks |
+| `/api/cron/embeddings` | Cron de embeddings (autenticado) |
+
+## Arquitetura
+
+Monólito modular em Next.js: os **Route Handlers** e as **páginas RSC** chamam
+routers tRPC, que delegam em módulos de domínio. O Prisma é a única porta de
+acesso à base de dados; a autorização é sempre verificada no servidor.
+
+```mermaid
+flowchart LR
+  B[Browser] --> N[Next.js App Router]
+  N --> T[tRPC routers]
+  T --> M[Módulos de domínio]
+  M --> P[Prisma]
+  P --> DB[(PostgreSQL 18 + pgvector)]
+  N --> A[Better Auth]
+  A --> DB
+  M --> E[Email transacional]
+  W[Cloudflare Worker cron] --> M
+```
+
+### Estrutura
+
+```text
+src/
+  app/            # App Router: páginas, layouts e route handlers
+  components/     # UI partilhada (shadcn/ui)
+  features/       # Módulos de produto (auth, listings, matching, deals, ...)
+  i18n/           # next-intl: routing, navegação e mensagens
+  lib/            # auth, cliente tRPC, utilitários
+  server/         # API tRPC, módulos de domínio e platform
+prisma/           # schema, migrações e seeds
+docs/             # documentação de produto, engenharia e operação
+e2e/              # testes Playwright
+scripts/          # operações locais, deploy e avaliação
+cloudflare/       # worker de embeddings
+```
+
+As fronteiras e convenções estão em [`docs/03-arquitetura.md`](./docs/03-arquitetura.md)
+e [`docs/04-principios-implementacao.md`](./docs/04-principios-implementacao.md).
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [00 — Primeiros passos](./docs/00-primeiros-passos.md) | Setup local e resolução de problemas |
+| [01 — Visão geral](./docs/01-visao-geral.md) | Problema, âmbito, atores e glossário |
+| [03 — Arquitetura](./docs/03-arquitetura.md) | Monólito modular, módulos e fronteiras |
+| [05 — Funcionalidades](./docs/05-funcionalidades.md) | Catálogo de features e prioridades |
+| [06 — Modelo de dados](./docs/06-modelo-de-dados.md) | Prisma, Better Auth, JSONB e índices |
+| [07 — API](./docs/07-api.md) | tRPC, procedures, erros e paginação |
+| [08 — Matching](./docs/08-matching.md) | Candidatos, scoring e explicações |
+| [10 — Segurança](./docs/10-seguranca.md) | Autenticação, autorização e isolamento |
+| [16 — Plano de execução](./docs/16-plano-de-execucao.md) | Sprints, critérios de aceitação e backlog |
+| [18 — Execução paralela](./docs/18-execucao-paralela.md) | Tarefas, workstreams e gates |
+| [Runbook](./docs/runbook.md) | Deploy, rollback, backups, staging e observabilidade |
+
+O índice completo, com todos os documentos e ADRs, está em [`docs/README.md`](./docs/README.md).
 
 ## Produção
 
-A app tem uma imagem de produção multi-stage (`Dockerfile`) com `output: "standalone"`, utilizador non-root, `HEALTHCHECK` e sem segredos/devDependencies. As migrações correm numa imagem `migrator` separada, com `prisma migrate deploy` — **nunca** `db push`.
+A app tem uma imagem multi-stage ([`Dockerfile`](./Dockerfile)) com
+`output: "standalone"`, utilizador non-root, `HEALTHCHECK` e sem segredos nem
+devDependencies. As migrações correm numa imagem `migrator` separada com
+`prisma migrate deploy` — **nunca** `db push`.
 
 ```bash
-# Imagem da app (o URL público é inlined no build; reconstrói por ambiente)
 docker build --target runner \
   --build-arg NEXT_PUBLIC_APP_URL=https://app.capcapacity.tech \
   --build-arg NEXT_PUBLIC_SITE_URL=https://www.capcapacity.tech \
   -t capcapacity:local .
 
-# Imagem de migrações
 docker build --target migrator -t capcapacity:local-migrator .
 
-# Migrar + arrancar (usa scripts/deploy.sh e espera por /api/health/ready)
 ENV_FILE=.env.production scripts/deploy.sh capcapacity:local capcapacity:local-migrator
 ```
 
-> `NEXT_PUBLIC_APP_URL` e `BETTER_AUTH_URL` têm de coincidir com o URL público. Se a imagem for construída com outro URL, as mutações autenticadas podem ser rejeitadas como origem não confiável — reconstrói a imagem por ambiente.
-
-- **Release:** `prisma migrate deploy` antes de arrancar a app; a imagem de runtime recusa `RUN_MIGRATIONS=true`.
 - **Health:** `/api/health/live` (processo), `/api/health/ready` (BD) e `/api/health` (contrato completo).
-- **Observabilidade:** logs JSON com `requestId` e redação de PII; error tracking opcional via `SENTRY_DSN` (sem SDK).
-- **Segurança:** CSP conservadora (sem `unsafe-eval` em produção), HSTS em produção, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy` e `Permissions-Policy`; `x-powered-by` desativado. Ver [docs/10](./docs/10-seguranca.md) e [docs/runbook.md](./docs/runbook.md).
-- **Backups/restauro, staging, rollback e rate limiting:** procedimento completo no [runbook de produção](./docs/runbook.md).
+- **Observabilidade:** logs JSON com `requestId` e redação de PII; error tracking opcional via `SENTRY_DSN`.
+- **Segurança:** CSP conservadora, HSTS em produção, `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy` e `Permissions-Policy`; `x-powered-by` desativado.
+- **Rate limiting:** em memória, 60/min por utilizador; assume **uma instância** — antes de escalar horizontalmente, migrar para PostgreSQL/Redis ([D25](./docs/12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting)).
 
-> O rate limiting de mutações é em memória (60/min por utilizador) e assume **uma instância**; antes de escalar horizontalmente, migrar para PostgreSQL/Redis ([D25](./docs/12-decisoes-abertas.md#d25-armazenamento-do-rate-limiting)).
+O procedimento completo — incluindo backups, restauro, staging e rollback — está
+no [runbook de produção](./docs/runbook.md).
 
-## Estrutura da documentação
+## Segurança
 
-| Documento | Conteúdo |
-|---|---|
-| [01 — Visão geral](./docs/01-visao-geral.md) | Problema, âmbito, atores, glossário, riscos |
-| [02 — Stack](./docs/02-stack.md) | Tecnologias e justificações |
-| [03 — Arquitetura](./docs/03-arquitetura.md) | Monólito modular Next.js, módulos, fronteiras |
-| [04 — Princípios de implementação](./docs/04-principios-implementacao.md) | Convenções TypeScript, tRPC, Prisma, testes, DoD |
-| [05 — Funcionalidades](./docs/05-funcionalidades.md) | Catálogo de features (MVP vs. depois) |
-| [06 — Modelo de dados](./docs/06-modelo-de-dados.md) | Prisma, Better Auth, JSONB, índices, migrações |
-| [07 — API](./docs/07-api.md) | tRPC, procedures, erros, paginação |
-| [08 — Matching](./docs/08-matching.md) | Candidatos, scoring, explicações |
-| [09 — Frontend](./docs/09-frontend.md) | App Router, RSC vs Client, páginas, design system |
-| [10 — Segurança](./docs/10-seguranca.md) | Better Auth, sessões, autorização, isolamento |
-| [11 — Planeamento](./docs/11-planeamento.md) | Fases, marcos, critérios de saída |
-| [12 — Decisões abertas](./docs/12-decisoes-abertas.md) | O que falta decidir e quando |
-| [13 — Revisão de consistência](./docs/13-revisao-consistencia.md) | Registo das passagens de revisão |
-| [16 — Plano de execução](./docs/16-plano-de-execucao.md) | Sprints, critérios de aceitação e backlog |
-| [Runbook de produção](./docs/runbook.md) | Deploy, rollback, backups/restauro, staging e observabilidade |
+Não abras issues públicas para vulnerabilidades. Usa o
+[reporte privado do GitHub](https://github.com/CVPBT/capcapacity/security/advisories/new)
+e segue a política em [`SECURITY.md`](./SECURITY.md).
 
-## Princípios em uma linha
+- Nunca commites `.env` nem segredos; usa [`.env.example`](./.env.example) como referência.
+- O repositório é público, mas o código é **proprietário** — a visualização não concede direito de reutilização.
+- Se um segredo for exposto, revoga-o, roda-o e remove-o do histórico com apoio dos maintainers.
 
-Começar simples sem sacrificar segurança; monólito modular em Next.js; PostgreSQL como fonte de verdade; Prisma como acesso a dados com SQL explícito quando necessário; atributos configuráveis por categoria; matching determinístico antes de IA; autorização sempre no servidor; nunca expor contactos protegidos sem verificar o acesso.
+## Contribuir
+
+Lê [`CONTRIBUTING.md`](./CONTRIBUTING.md) antes de abrir um PR. Em resumo:
+
+```bash
+pnpm install
+pnpm verify          # lint + tipos + testes + build
+```
+
+- Usa branches curtas e commits convencionais (`feat:`, `fix:`, `docs:`, `chore:`).
+- Abre um PR pequeno, com contexto e checklist preenchida.
+- Alterações de schema exigem migração Prisma e revisão dos efeitos em produção.
+- Texto visível ao utilizador passa sempre por `messages/pt.json` e `messages/en.json`.
+
+## Licença
+
+Copyright © 2026 CVPBT. **Todos os direitos reservados.**
+
+Este repositório é público para consulta, mas o código, a documentação e os
+restantes materiais são proprietários. Não é concedida qualquer licença de
+utilização, cópia, modificação ou distribuição sem autorização escrita. Ver
+[`LICENSE`](./LICENSE).
+
+As dependências de terceiros mantêm as respetivas licenças, listadas em
+[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

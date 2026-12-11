@@ -1,0 +1,39 @@
+name: Funcionalidade
+description: Propor uma melhoria ou nova funcionalidade
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema
+      description: Que problema ou necessidade queres resolver?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solução proposta
+      description: Descreve o comportamento desejado, sem entrar em detalhe de implementação.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
+    validations:
+      required: false
+  - type: textarea
+    id: scope
+    attributes:
+      label: Âmbito e impacto
+      description: Quem é afetado? Há impacto em dados, migrações, i18n ou segurança?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmação
+      options:
+        - label: Procurei issues e documentação existentes e não encontrei duplicados.
+          required: true

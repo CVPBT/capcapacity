@@ -1,0 +1,29 @@
+# Licença Proprietária — CapCapacity
+
+Copyright © 2026 CVPBT. Todos os direitos reservados.
+
+O código-fonte, a documentação, os designs, os textos e os restantes materiais
+deste repositório (doravante, os "Materiais") são propriedade da CVPBT e estão
+protegidos pelas leis aplicáveis de direitos de autor e propriedade intelectual.
+
+Não é concedida qualquer licença, expressa ou implícita, para copiar, modificar,
+distribuir, publicar, sublicenciar, vender, alugar, emprestar ou criar obras
+derivadas dos Materiais, nem para os utilizar, total ou parcialmente, por
+qualquer meio, sem autorização prévia e escrita da CVPBT.
+
+A visualização pública deste repositório no GitHub não constitui autorização
+para reutilização. A CVPBT reserva-se o direito de alterar estes termos a
+qualquer momento.
+
+## Dependências e marcas de terceiros
+
+As dependências de terceiros mantêm as respetivas licenças e condições. A lista
+de dependências de produção e das respetivas licenças está em
+[`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md). Marcas, logótipos e nomes
+comerciais de terceiros pertencem aos respetivos titulares.
+
+## Contacto
+
+Para pedidos de autorização ou questões sobre licenciamento, contacta os
+maintainers através do repositório no GitHub ou de
+<https://capcapacity.tech>.
