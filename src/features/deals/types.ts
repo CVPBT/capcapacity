@@ -177,18 +177,6 @@ export type CommissionPolicy = {
   nonCircumventionMonths: number;
 };
 
-/** Terms fetched from `intro.terms` plus the platform policy for display. */
-export type DealTerms = {
-  version: string;
-  policy: CommissionPolicy;
-};
-
-/** Server action result used by the match CTA to load the terms server-side. */
-export type ManagedDealsContext = {
-  enabled: boolean;
-  terms: DealTerms | null;
-};
-
 /**
  * Listing and company that a new introduction request is addressed to.
  * Deliberately has no contact: the request dialog does not need it and the

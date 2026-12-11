@@ -6,6 +6,7 @@ build
 coverage
 src/generated
 tsconfig.tsbuildinfo
+.turbo
 
 # Segredos e configuração local (nunca entram na imagem)
 .env
@@ -26,7 +27,6 @@ test-results
 playwright-report
 blob-report
 docs
-institucional
 
 # Ficheiros de desenvolvimento
 Dockerfile
