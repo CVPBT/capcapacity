@@ -60,7 +60,7 @@ Todos os preços estão em USD, sem IVA. A conversão para EUR não é feita por
 2. **Texto:** descrições curtas, 80–150 tokens; assumimos **150 tokens/listagem** (título + descrição + categoria + atributos permitidos) e **15 tokens/consulta**.
 3. **Atualização:** 20% do catálogo muda por mês e é re-embedado; o resto só muda quando o conteúdo muda.
 4. **Idioma:** pt-PT é o default; inglês é uma minoria (assumimos 10% das consultas). O catálogo pode ter termos ingleses (“co-packing”, “cold storage”).
-5. **Infra:** PostgreSQL 18, Prisma 7.10.x, Next.js 16.4.x; sem Redis, sem fila dedicada, sem pgvector instalado hoje. Produção provavelmente em contentor Node + PostgreSQL gerido, possivelmente Supabase (D13/D33).
+5. **Infra:** PostgreSQL 18, Prisma 7.10.x, Next.js 16.4.x; sem Redis, sem fila dedicada, sem pgvector instalado hoje. Produção na Vercel + PostgreSQL gerido (Supabase) ([D13/D33](./12-decisoes-abertas.md)).
 6. **Dados externos:** enviar descrições para uma API de embeddings só é permitido com DPA, base legal e mecanismo de transferência adequado; caso contrário, usar modelo local.
 7. **Isolamento:** pesquisa pública é cross-tenant por desenho, mas só pode expor listagens `ACTIVE` e campos públicos; pesquisa privada e matching filtram sempre por `organizationId`.
 8. **PII:** contactos, emails, telefones, NIF/IBAN e notas internas não entram no texto a embedar nem nos logs.
@@ -756,7 +756,7 @@ flowchart LR
 5. **Model migration:** dual-write do modelo novo e do antigo; backfill; avaliação offline; switch de `activeModel` por env/flag; manter o antigo para rollback; apagar depois de 30 dias.
 6. **Apagar:** `ON DELETE CASCADE` remove embeddings; jobs pendentes do listing são marcados/ignorados; o worker valida a existência antes de chamar o provider.
 
-**Síncrono vs assíncrono (R):** nunca embedar de forma síncrona no caminho de escrita. A escrita deve ser rápida e não falhar por causa do fornecedor; a pesquisa lexical funciona sem embedding. O `after()` do Next.js 16 pode ser usado para “acordar” o worker depois da resposta, mas **não** é a fonte de verdade (11); a fonte de verdade é a tabela de jobs. Em contentor persistente (D33), correr `worker.ts` num processo/loop separado; em serverless, um cron autenticado a cada minuto chama a rota de processamento.
+**Síncrono vs assíncrono (R):** nunca embedar de forma síncrona no caminho de escrita. A escrita deve ser rápida e não falhar por causa do fornecedor; a pesquisa lexical funciona sem embedding. O `after()` do Next.js 16 pode ser usado para “acordar” o worker depois da resposta, mas **não** é a fonte de verdade (11); a fonte de verdade é a tabela de jobs. Na Vercel (serverless), um cron autenticado a cada minuto chama a rota de processamento; não há worker em contentor persistente.
 
 **Idempotência:** o `contentHash` é SHA-256 do texto normalizado + modelo + revisão + versão do template. A chave única `("listingKind", "listingId", model, "contentHash")` evita trabalho duplicado; o upsert em `("offerId", model)` é idempotente.
 

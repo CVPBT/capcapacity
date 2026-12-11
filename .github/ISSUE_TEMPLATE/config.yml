@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentação
+    url: https://github.com/CVPBT/capcapacity/blob/main/docs/README.md
+    about: Guias de setup, arquitetura, API, matching e operação.
+  - name: Vulnerabilidades de segurança
+    url: https://github.com/CVPBT/capcapacity/security/advisories/new
+    about: Reporta vulnerabilidades em privado; não abras uma issue pública.
+  - name: Guia de contribuição
+    url: https://github.com/CVPBT/capcapacity/blob/main/CONTRIBUTING.md
+    about: Fluxo de branches, commits, qualidade e revisão.

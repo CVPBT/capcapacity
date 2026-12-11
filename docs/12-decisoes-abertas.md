@@ -58,7 +58,7 @@
 | **Fase 3** | D8 (email em dev), D22 (papéis/access control), D25 (rate limiting) |
 | **Fase 4/5** | D9 (formato dos pesos), D10 (estratégia de cálculo), D23 (serialização de Decimal) |
 | **Fase 6** | D11 (pagamentos), D12 (modelo comercial), D30 (acesso público), D31 (contactos/limites), D32 (email), D35 (verificação de email) |
-| **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker), D33 (runtime), D34 (admin) |
+| **Fase 7** | D13 (alojamento), D14 (monitorização), D15 (ficheiros), D16 (jobs), D29 (imagem Docker — removida), D33 (runtime), D34 (admin) |
 | **Pós-MVP** | D17 (PostGIS), D18 (pgvector), D19 (serviço Python de IA), D20 (microserviços), D28 (tradução de conteúdo) |
 
 > **Resolvida em 2026-11-22:** D30 (acesso público só de leitura), no Workstream A do Sprint 2. Ver §4.
@@ -115,7 +115,7 @@
 - **Contexto:** onde correr em produção.
 - **Opções:** Vercel · contentores geridos · VPS.
 - **Critério:** suporte a runtime Node com Prisma, ligações persistentes à BD, backups geridos.
-- **Decisão-base (Sprint 5):** **contentor Node + PostgreSQL gerido**, atrás de reverse proxy com TLS; o fornecedor concreto (Fly/Railway/Render/VPS) fica por escolher. A app corre numa única instância — ver [D33](#d33-runtime-de-produção-da-app).
+- **Decisão (2026-12-11):** **Vercel** para a app e **PostgreSQL gerido (Supabase)** para os dados. Cada PR gera um preview deployment; o merge em `main` promove a produção. Não há contentores da app em produção.
 - **Quando:** Fase 7. **Impacto:** médio.
 
 ### D14. Monitorização e alertas
@@ -192,11 +192,11 @@
 - **Critério:** simplicidade com dois locales; fallback previsível.
 - **Quando:** Pós-MVP. **Impacto:** médio.
 
-### D29. Imagem Docker da app
-- **Contexto:** o Compose serve apenas o PostgreSQL; faltava a imagem de produção.
-- **Decisão (Sprint 5):** implementado `Dockerfile` multi-stage com `output: "standalone"`, utilizador non-root (`nextjs`, uid 1001), `HEALTHCHECK` em `/api/health/live` e stage `migrator` separado para `prisma migrate deploy`. A imagem `runner` não tem Prisma CLI, devDependencies nem segredos. `.dockerignore` exclui `.env*`, `.next`, `node_modules` e testes.
-- **Release:** migrações correm com a imagem `migrator` (`RUN_MIGRATIONS=true`) antes de arrancar a app; a imagem de runtime recusa esse flag. Ver [runbook](./runbook.md).
-- **Quando:** Sprint 5. **Impacto:** médio.
+### D29. Imagem Docker da app — removida
+- **Contexto:** durante o Sprint 5 foi criada uma imagem multi-stage com `runner` e `migrator` para um alojamento em contentores.
+- **Decisão (2026-12-11):** **removida**. O deploy passou a ser integralmente na Vercel; `Dockerfile`, `.dockerignore`, `scripts/deploy.sh` e o job de CI da imagem deixaram de existir. O `docker-compose.yml` mantém-se apenas para PostgreSQL e MailDev locais.
+- **Alternativa:** se for necessário self-hosting no futuro, recuperar a implementação do histórico Git e tratar o deploy como um alvo separado.
+- **Quando:** Sprint 5 (removida em dezembro de 2026). **Impacto:** baixo.
 
 ### D30. Acesso público às publicações
 - **Contexto:** as listagens, detalhes e perfis de empresa foram desenhados como públicos (F-DISC-01), mas a implementação atual coloca-os na área autenticada. É preciso decidir se a descoberta exige conta.
@@ -211,7 +211,7 @@
 - **Contexto:** os contactos são partilhados com empresas que tenham uma correspondência; não há quota nem registo de desbloqueios.
 - **Opções consideradas:** desbloqueio por correspondência com quota mensal · créditos por organização · contactos sempre públicos.
 - **Decisão original:** **3 ofertas + 3 necessidades não arquivadas; 5 desbloqueios de contacto/mês por empresa**, registados em `MatchAccess`.
-- **Estado:** **desbloqueio removido (2026-11-23)** e **limites de publicações removidos (2026-12-09).** O contacto da contraparte é devolvido diretamente em `match.list`; não existem quotas nem limites por empresa.
+- **Estado:** **desbloqueio removido (2026-11-23)**, **limites de publicações removidos (2026-12-09)** e **contactos removidos de `match.list` (2026-12-11)**. O contacto da contraparte só é revelado por `intro.get`/`deal.get` depois de ambas as partes aceitarem; nas correspondências o campo `contact` é `null`. Não existem quotas nem limites por empresa.
 - **Critério:** proteger o valor do produto sem bloquear os primeiros utilizadores.
 - **Quando:** Sprint 1. **Impacto:** alto.
 
@@ -224,9 +224,9 @@
 - **Quando:** Sprint 3. **Impacto:** médio.
 
 ### D33. Runtime de produção da app
-- **Contexto:** consolida [D13](#d13-plataforma-de-alojamento) e [D29](#d29-imagem-docker-da-app). O build usa `--webpack` como workaround do bug de `next/font` no Turbopack.
-- **Decisão (Sprint 5):** **contentor Node com `output: "standalone"`, uma instância, PostgreSQL gerido**, `prisma migrate deploy` no release e imagem `migrator` dedicada. O deploy usa `scripts/deploy.sh`, com readiness obrigatório e rollback automático para a imagem anterior. Migrações são forward-only; rollback de BD só por restauro validado.
-- **Critério:** compatibilidade com Prisma/Better Auth, ligações persistentes, rollback simples. Limitações (rate limit em memória, cache local, sem zero-downtime) em [runbook §11](./runbook.md#11-limitações-conhecidas-e-próximos-passos).
+- **Contexto:** consolida [D13](#d13-plataforma-de-alojamento) e [D29](#d29-imagem-docker-da-app--removida). O build usa Turbopack.
+- **Decisão (2026-12-11):** **Vercel** (runtime Node/serverless) + **PostgreSQL gerido (Supabase)**. As migrações são aplicadas com `prisma migrate deploy` pelo workflow de migrações ou manualmente; o rollback da app é feito pela Vercel. Migrações são forward-only; rollback de BD só por restauro validado.
+- **Critério:** compatibilidade com Prisma/Better Auth, preview deployments, rollback simples e menos infraestrutura para manter. Limitações (rate limit em memória por instância, cache gerido, sem contentores) em [runbook §11](./runbook.md#11-limitações-conhecidas-e-próximos-passos).
 - **Quando:** Sprint 5. **Impacto:** médio.
 
 ### D34. Identidade de administrador da plataforma — resolvida
@@ -259,7 +259,7 @@ Outras decisões assumidas nesta documentação:
 | App Router + RSC por defeito | [09 §2](./09-frontend.md#2-regra-de-fronteira-rsc-vs-client-components) |
 | i18n **por URL** (`/pt`, `/en`) com `next-intl` | [02 §3.4](./02-stack.md#34-internacionalização-i18n) |
 | Lint/formatação com **Biome** (sem ESLint/Prettier) | [02 §2](./02-stack.md#2-stack-por-camada) |
-| Compose só com PostgreSQL (imagem da app adiada) | [02 §7](./02-stack.md#7-infraestrutura-e-docker) |
+| Vercel + PostgreSQL gerido; Compose só para dev local | [02 §7](./02-stack.md#7-infraestrutura-e-ambiente) |
 | PostgreSQL 18 | [02 §9](./02-stack.md#9-versões-mínimas-proposta) |
 | `proxy.ts` (Next.js 16+) em vez de middleware | [09 §4](./09-frontend.md#4-estrutura-de-pastas) |
 | Idioma inicial pt-PT | [09 §10](./09-frontend.md#10-i18n-e-formatação) |

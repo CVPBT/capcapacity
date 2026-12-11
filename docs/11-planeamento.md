@@ -146,13 +146,13 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 - [x] Backups e teste de recuperação: procedimento, dono, retenção e RPO/RTO definidos no runbook; primeiro *drill* de restauro tem de ser executado antes do go-live.
 - [x] Gestão de segredos e variáveis de ambiente: validação no arranque, segredos fora da imagem e por ambiente.
 - [ ] HTTPS (terminado no proxy; HSTS configurado na app; validar no ambiente real).
-- [x] Imagem de produção (multi-stage, `standalone`, não-root) e `prisma migrate deploy` no *release* ([D29](./12-decisoes-abertas.md#d29-imagem-docker-da-app), [D33](./12-decisoes-abertas.md#d33-runtime-de-produção-da-app)).
-- [x] Processo de *deploy* e *rollback* (`scripts/deploy.sh` + runbook).
+- [x] Deploy na **Vercel** e `prisma migrate deploy` no *release* ([D13](./12-decisoes-abertas.md#d13-plataforma-de-alojamento), [D33](./12-decisoes-abertas.md#d33-runtime-de-produção-da-app)).
+- [x] Processo de *deploy* e *rollback* documentado no [runbook](./runbook.md).
 - [ ] Revisão de privacidade, proteção de dados e requisitos legais.
 - [x] Health checks de liveness/readiness e cabeçalhos de segurança (CSP/HSTS/nosniff/frame-ancestors/permissions; `x-powered-by` desativado).
-- [x] Rate limiting decidido e documentado (memória, instância única — D25).
+- [x] Rate limiting decidido e documentado (memória, por instância — D25).
 
-**Critérios de saída:** aplicação observável, recuperável e auditável em produção. A verificação final (Docker smoke, E2E no CI, restauro real e alertas) pertence ao gate de integração.
+**Critérios de saída:** aplicação observável, recuperável e auditável em produção. A verificação final (smoke de produção, E2E no CI, restauro real e alertas) pertence ao gate de integração.
 
 ---
 
@@ -160,7 +160,7 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 > O primeiro marco **não** é a plataforma completa. É executar localmente uma aplicação que:
 
-1. Arranca com **Docker**.
+1. Arranca com **PostgreSQL local (Docker Compose)**.
 2. Liga ao **PostgreSQL**.
 3. Executa as **migrações** Prisma.
 4. **Regista** um utilizador com Better Auth.
@@ -170,7 +170,7 @@ Desenvolvimento **incremental por fases**, cada uma com um resultado verificáve
 
 ### Critérios de aceitação (M1)
 
-- [ ] `docker compose up` levanta app + base de dados sem passos manuais.
+- [ ] `docker compose up -d db` + `pnpm dev` levantam a app e a base de dados sem passos manuais.
 - [ ] `/api/health` confirma app e ligação à base de dados.
 - [ ] A aplicação serve `/pt` e `/en` com o locale correto no `<html lang>`.
 - [ ] Registo cria utilizador e conta de credenciais via Better Auth.

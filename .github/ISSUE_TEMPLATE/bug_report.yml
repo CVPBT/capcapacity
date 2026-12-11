@@ -1,0 +1,64 @@
+name: Bug
+description: Reportar um comportamento incorreto ou uma regressão
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo reporte. Não incluas segredos, dados pessoais ou detalhes
+        de vulnerabilidades — para isso usa a política em `SECURITY.md`.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição
+      description: O que aconteceu?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. Entrar em ...
+        2. Clicar em ...
+        3. Ver o erro ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Comportamento atual
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Ambiente
+      description: Browser, sistema operativo, versão/commit ou URL.
+      placeholder: "Ex.: Chrome 131, macOS 15, main@2e10c91, localhost:3000"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs ou screenshots
+      description: Remove segredos e dados pessoais antes de colar.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmação
+      options:
+        - label: Procurei issues existentes e não encontrei duplicados.
+          required: true
+        - label: Este reporte não é uma vulnerabilidade de segurança.
+          required: true

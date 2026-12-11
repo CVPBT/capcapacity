@@ -1,12 +1,12 @@
 # Documentação — CapCapacity
 
-Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, escrita **antes de iniciar a implementação**. O objetivo é fixar objetivos, decisões, fronteiras e expectativas para que o desenvolvimento avance de forma consistente e verificável.
+Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, mantida ao longo da implementação. O objetivo é fixar objetivos, decisões, fronteiras e expectativas para que o desenvolvimento avance de forma consistente e verificável.
 
 ---
 
 ## 1. Estado e âmbito desta documentação
 
-- **Fase:** Fases 0–6 implementadas e **Sprints 0–6 concluídos** (MVP autenticado, descoberta pública, email de produção, admin/legal, preparação para produção e revisão de UX/dados). A pesquisa lexical (Fase 0) está implementada e a Fase 1 local foi validada tecnicamente; a relevância aguarda julgamentos no golden set. Estado detalhado em [18 — Execução paralela](./18-execucao-paralela.md) e [19 — Melhorias de UX e dados](./19-melhorias-ux-dados.md); plano original em [16 — Plano de execução](./16-plano-de-execucao.md).
+- **Estado:** MVP autenticado, descoberta pública, matching, deals geridos, admin/legal e preparação de produção implementados. A pesquisa lexical está em produção; a pesquisa híbrida (lexical + vetorial) foi validada tecnicamente na Fase 1 e aguarda julgamentos de relevância no *golden set*. Estado detalhado em [18 — Execução paralela](./18-execucao-paralela.md) e [19 — Melhorias de UX e dados](./19-melhorias-ux-dados.md); decisão em [ADR 0001](./adr/0001-vector-search.md).
 - **Stack de referência:** Next.js (App Router) + TypeScript, tRPC, Prisma, Better Auth, PostgreSQL, Tailwind CSS + shadcn/ui.
 - **Objetivo:** servir de contrato interno entre quem concebe, implementa e revê o projeto.
 - **Manutenção:** qualquer decisão que altere comportamento deve ser refletida aqui **antes** de chegar ao código (ver [Princípios de Implementação](./04-principios-implementacao.md#13-documentação-e-evolução)).
@@ -36,6 +36,7 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | 16 | [Plano de execução](./16-plano-de-execucao.md) | O que fazer a seguir, por sprint, com critérios de aceitação |
 | 17 | [Pesquisa e vector search](./17-pesquisa-vector-search.md) | Research, decisão, arquitetura e custos da pesquisa híbrida |
 | 17a | [PoC de vector search](./17a-vector-search-poc.md) | Plano de PoC, golden set e critérios go/no-go |
+| 17b | [Resultados da PoC](./17b-poc-results.md) | Métricas, avaliação e conclusões da PoC |
 | 18 | [Execução paralela](./18-execucao-paralela.md) | Quadro canónico de tarefas, 5 workstreams, donos de ficheiros e gates de integração |
 | 19 | [Melhorias de UX e dados](./19-melhorias-ux-dados.md) | Sprint 6: correspondências, publicação, pesquisa server-side e dados |
 | 20 | [Redesign visual](./20-redesign-visual.md) | Direção, tokens, páginas redesenhadas e validação 1440/390 |
@@ -43,8 +44,10 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | 22 | [Modelo de negócio: comissão](./22-modelo-comissao.md) | Comissão sobre negócios geridos, escrow, incentivos e não-circunvenção |
 | 23 | [Deals geridos: Fase 1](./23-deals-fase-1.md) | Introdução, deal room, pagamento manual e comissão |
 | 24 | [Auditoria de deals e contactos](./24-deals-audit.md) | Riscos de contacto, autorização, flag, cache e testes |
+| 25 | [Termos de deals geridos](./25-managed-deals-terms.md) | Termos, comissão e não-circunvenção |
 | 26 | [Embeddings na Cloudflare](./26-embeddings-cloudflare.md) | Workers AI, cron na Vercel/Cloudflare, backfill e rollout |
 | 27 | [Revisão de UX: Negócios](./27-revisao-ux-deals.md) | Hierarquia de ações e informação, fecho, confirmação e feedback |
+| 28 | [Reset do cenário de demonstração](./28-demo-reset.md) | Reset local e Supabase do cenário demo |
 | — | [Runbook de produção](./runbook.md) | Deploy, rollback, backups/restauro, staging, health, logs e rate limiting |
 
 ### ADRs
@@ -52,6 +55,14 @@ Documentação de referência da **Plataforma B2B de Partilha de Capacidade**, e
 | # | Decisão | Estado |
 |---|---|---|
 | [0001](./adr/0001-vector-search.md) | Pesquisa vetorial: lexical primeiro, pgvector condicional, sem vector DB dedicado | `proposed` |
+
+### Perfis
+
+| Perfil | Começa por |
+|---|---|
+| Desenvolvimento | [00](./00-primeiros-passos.md) → [03](./03-arquitetura.md) → [04](./04-principios-implementacao.md) → [06](./06-modelo-de-dados.md) → [07](./07-api.md) → [09](./09-frontend.md) → [10](./10-seguranca.md) |
+| Produto | [01](./01-visao-geral.md) → [05](./05-funcionalidades.md) → [08](./08-matching.md) → [16](./16-plano-de-execucao.md) → [18](./18-execucao-paralela.md) → [19](./19-melhorias-ux-dados.md) |
+| Operações | [Runbook](./runbook.md) → [10](./10-seguranca.md) → [28](./28-demo-reset.md) |
 
 ---
 

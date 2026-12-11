@@ -1,6 +1,6 @@
 # 23 — Deals geridos: Fase 1 (concierge)
 
-> **Estado:** implementação em curso na branch `feat/managed-deals`.
+> **Estado:** implementação integrada na linha principal; ver [27 — Revisão de UX: Negócios](./27-revisao-ux-deals.md) para o acompanhamento.
 > **Âmbito:** introdução registada, deal room simples, pagamento manual e comissão.
 > **Não inclui:** escrow automático, PSP integrado, chat, ranking complexo, financiamento.
 

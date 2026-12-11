@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { acceptContract } from "./helpers";
 
 type CategoryResponse = Array<{
   result: {
@@ -55,6 +56,7 @@ async function setupCompany(
     },
   );
   expect(setActive.ok()).toBeTruthy();
+  await acceptContract(request, origin);
 
   return payload.id;
 }
@@ -153,7 +155,7 @@ test("criar oferta, arquivar com confirmação e ficar em leitura", async ({
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Publicar" }).click();
 
-  await expect(page).toHaveURL(/\/pt\/company\/offers$/);
+  await expect(page).toHaveURL(/\/pt\/company\/publications\?type=offer$/);
   const row = page.locator("main li").filter({ hasText: title });
   await expect(row).toBeVisible();
   await expect(row.getByText("Publicado")).toBeVisible();
@@ -204,7 +206,7 @@ test("editar uma publicação em pausa mostra Em pausa e guarda", async ({
   await page.getByLabel("Título").fill(updatedTitle);
   await page.getByRole("button", { name: "Guardar alterações" }).click();
 
-  await expect(page).toHaveURL(/\/pt\/company\/offers$/);
+  await expect(page).toHaveURL(/\/pt\/company\/publications\?type=offer$/);
   const row = page.locator("main li").filter({ hasText: updatedTitle });
   await expect(row).toBeVisible();
   await expect(row.getByText("Em pausa")).toBeVisible();
@@ -292,7 +294,6 @@ test("publicar Armazenagem com opções, condições e preview", async ({
   await page.getByLabel("Temperatura controlada").check();
   await page.getByLabel("Temperatura mínima suportada").fill("-18");
   await page.getByLabel("Temperatura máxima suportada").fill("4");
-  await page.getByLabel("ISO 9001").check();
 
   await page.getByRole("button", { name: "Continuar" }).click();
 
@@ -304,7 +305,7 @@ test("publicar Armazenagem com opções, condições e preview", async ({
 
   await page.getByRole("button", { name: "Publicar" }).click();
 
-  await expect(page).toHaveURL(/\/pt\/company\/offers$/);
+  await expect(page).toHaveURL(/\/pt\/company\/publications\?type=offer$/);
   const publishedRow = page.locator("main li").filter({ hasText: title });
   await expect(publishedRow).toBeVisible();
 
